@@ -7,6 +7,7 @@ export default {
         "./vendor/laravel/framework/src/Illuminate/Pagination/resources/views/*.blade.php",
         "./storage/framework/views/*.php",
         "./resources/views/**/*.blade.php",
+        "./app/View/Components/**/*.php",
     ],
 
     theme: {
@@ -17,59 +18,50 @@ export default {
             },
 
             colors: {
+                // Brand
                 primary: {
-                    DEFAULT: "#2563EB",
-                    dark: "#1D4ED8",
-                    light: "#60A5FA",
-                    subtle: "#EFF6FF",
+                    DEFAULT: "#1D4ED8", // Royal Sapphire
+                    dark: "#1E40AF",
+                    container: "#2563EB", // Cobalt (hover / focus)
+                    soft: "#DBEAFE",
                 },
-                secondary: "#0284C7",
-                tertiary: "#E0F2FE",
+                secondary: "#0284C7", // Cyan operasional
+                tertiary: "#E0F2FE", // Sky surface (chip telemetri)
+                cyan: { ops: "#0EA5E9" },
+
+                // Netral (cool slate)
                 ink: "#0F172A",
                 muted: "#64748B",
                 canvas: "#F8FAFC",
                 line: "#E2E8F0",
 
-                success: { bg: "#DCFCE7", text: "#15803D" },
-                warning: { bg: "#FEF3C7", text: "#B45309" },
-                danger: { bg: "#FEE2E2", text: "#B91C1C" },
-                info: { bg: "#EFF6FF", text: "#1D4ED8" },
-
+                // Latar gradient body (dipakai di layout: from-wash-from, dst.)
                 wash: {
                     from: "#F8FAFC",
-                    via: "#FFFFFF",
-                    to: "#F1F5F9",
+                    via: "#EFF6FF",
+                    to: "#E0F2FE",
                 },
+
+                // Sidebar gelap
+                sidebar: {
+                    start: "#0F172A",
+                    end: "#1E3A8A",
+                },
+
+                // Status semantik
+                success: { bg: "#ECFDF5", border: "#A7F3D0", text: "#047857" },
+                warning: { bg: "#FFFBEB", border: "#FDE68A", text: "#B45309" },
+                danger: { bg: "#FEF2F2", border: "#FECACA", text: "#B91C1C" },
+                info: { bg: "#EFF6FF", border: "#BFDBFE", text: "#1D4ED8" },
             },
 
             fontSize: {
-                h1: [
-                    "32px",
-                    {
-                        lineHeight: "40px",
-                        letterSpacing: "-0.02em",
-                        fontWeight: "600",
-                    },
-                ],
-                h2: [
-                    "22px",
-                    {
-                        lineHeight: "28px",
-                        letterSpacing: "-0.01em",
-                        fontWeight: "600",
-                    },
-                ],
-                h3: ["18px", { lineHeight: "24px", fontWeight: "600" }],
+                h1: ["32px", { lineHeight: "40px", letterSpacing: "-0.02em", fontWeight: "600" }],
+                h2: ["22px", { lineHeight: "28px", letterSpacing: "-0.01em", fontWeight: "600" }],
+                h3: ["18px", { lineHeight: "24px", letterSpacing: "-0.005em", fontWeight: "600" }],
                 body: ["14px", { lineHeight: "20px" }],
                 small: ["13px", { lineHeight: "18px" }],
-                label: [
-                    "11px",
-                    {
-                        lineHeight: "16px",
-                        letterSpacing: "0.05em",
-                        fontWeight: "700",
-                    },
-                ],
+                label: ["12px", { lineHeight: "16px", letterSpacing: "0.06em", fontWeight: "700" }],
             },
 
             borderRadius: {
@@ -79,9 +71,10 @@ export default {
             },
 
             boxShadow: {
-                card: "0 1px 3px 0 rgba(15, 23, 42, 0.05), 0 1px 2px -1px rgba(15, 23, 42, 0.03)",
-                cardHover: "0 4px 6px -1px rgba(15, 23, 42, 0.07), 0 2px 4px -2px rgba(15, 23, 42, 0.04)",
-                dropdown: "0 10px 15px -3px rgba(15, 23, 42, 0.08), 0 4px 6px -4px rgba(15, 23, 42, 0.04)",
+                card: "0px 4px 20px -2px rgba(37, 99, 235, 0.05), 0px 2px 6px -1px rgba(15, 23, 42, 0.04)",
+                popover: "0px 12px 32px -4px rgba(37, 99, 235, 0.10), 0px 4px 12px -2px rgba(15, 23, 42, 0.06)",
+                modal: "0px 24px 48px -8px rgba(15, 23, 42, 0.28)",
+                glow: "0px 4px 14px rgba(29, 78, 216, 0.35)",
             },
         },
     },

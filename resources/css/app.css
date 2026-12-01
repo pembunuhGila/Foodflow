@@ -13,62 +13,68 @@
     h3 {
         @apply font-display;
     }
-}
 
-@keyframes blobMove1 {
-    0%   { transform: translate(0, 0) scale(1); }
-    33%  { transform: translate(-120px, 90px) scale(1.15); }
-    66%  { transform: translate(60px, 160px) scale(0.92); }
-    100% { transform: translate(0, 0) scale(1); }
-}
-
-@keyframes blobMove2 {
-    0%   { transform: translate(0, 0) scale(1); }
-    33%  { transform: translate(130px, -100px) scale(1.18); }
-    66%  { transform: translate(-60px, -170px) scale(0.9); }
-    100% { transform: translate(0, 0) scale(1); }
-}
-
-/* HERO */
-#beranda > .pointer-events-none > div:nth-child(1) {
-    animation: blobMove1 16s ease-in-out infinite;
-    will-change: transform;
-}
-#beranda > .pointer-events-none > div:nth-child(2) {
-    animation: blobMove2 20s ease-in-out infinite;
-    will-change: transform;
-}
-
-/* CTA / Portal Akses */
-section.relative.overflow-hidden.py-20 > .pointer-events-none > div:nth-child(1) {
-    animation: blobMove2 20s ease-in-out infinite;
-    will-change: transform;
-}
-section.relative.overflow-hidden.py-20 > .pointer-events-none > div:nth-child(2) {
-    animation: blobMove1 16s ease-in-out infinite;
-    will-change: transform;
-}
-
-@keyframes blobMoveA {
-    0%   { transform: translate(0, 0) scale(1); }
-    33%  { transform: translate(-140px, 100px) scale(1.15); }
-    66%  { transform: translate(70px, 170px) scale(0.92); }
-    100% { transform: translate(0, 0) scale(1); }
-}
-
-@keyframes blobMoveB {
-    0%   { transform: translate(0, 0) scale(1); }
-    33%  { transform: translate(140px, -110px) scale(1.18); }
-    66%  { transform: translate(-70px, -180px) scale(0.9); }
-    100% { transform: translate(0, 0) scale(1); }
-}
-
-.blob-a { animation: blobMoveA 14s ease-in-out infinite; will-change: transform; }
-.blob-b { animation: blobMoveB 18s ease-in-out infinite; will-change: transform; }
-
-@media (prefers-reduced-motion: reduce) {
-    #beranda > .pointer-events-none > div,
-    section.relative.overflow-hidden.py-20 > .pointer-events-none > div {
-        animation: none;
+    /* Angka rata untuk kg, porsi, Rp, dst. */
+    table,
+    .tabular {
+        font-variant-numeric: tabular-nums;
     }
+
+    /* Input: border slate, fokus cobalt + ring */
+    [type="text"],
+    [type="email"],
+    [type="password"],
+    [type="number"],
+    [type="date"],
+    [type="search"],
+    [type="tel"],
+    select,
+    textarea {
+        @apply rounded-input border-slate-300 text-ink placeholder:text-slate-400;
+    }
+
+    [type="text"]:focus,
+    [type="email"]:focus,
+    [type="password"]:focus,
+    [type="number"]:focus,
+    [type="date"]:focus,
+    [type="search"]:focus,
+    [type="tel"]:focus,
+    select:focus,
+    textarea:focus {
+        @apply border-primary-container ring-[3px] ring-primary-container/20;
+    }
+
+    [type="checkbox"],
+    [type="radio"] {
+        @apply h-[18px] w-[18px] border-slate-400 text-primary focus:ring-primary-container/30;
+    }
+}
+
+@layer components {
+    .btn {
+        @apply inline-flex items-center justify-center gap-2 rounded-full px-5 py-2.5 text-body font-medium transition active:scale-[0.98];
+    }
+    .btn-primary {
+        @apply btn bg-primary text-white hover:bg-primary-container hover:shadow-glow;
+    }
+    .btn-secondary {
+        @apply btn border border-primary-container/25 bg-primary-container/5 text-primary hover:bg-primary-container/10;
+    }
+    .btn-accent {
+        @apply btn bg-secondary text-white hover:bg-cyan-ops;
+    }
+
+    .card {
+        @apply rounded-card border border-line bg-white shadow-card;
+    }
+
+    /* Chip status */
+    .chip {
+        @apply inline-flex items-center rounded-full border px-3 py-1 font-display text-label uppercase;
+    }
+    .chip-success { @apply chip border-success-border bg-success-bg text-success-text; }
+    .chip-warning { @apply chip border-warning-border bg-warning-bg text-warning-text; }
+    .chip-danger  { @apply chip border-danger-border bg-danger-bg text-danger-text; }
+    .chip-info    { @apply chip border-info-border bg-info-bg text-info-text; }
 }
