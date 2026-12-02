@@ -155,4 +155,27 @@ class SeoOptimizationTest extends TestCase
             $response->assertSee('aria-label="Nama owner atau direktur operasional"', false);
         }
     }
+
+    public function test_landing_login_and_admin_dashboard_preload_fonts_and_label_progressbars(): void
+    {
+        $landing = $this->get('/');
+        $landing->assertOk();
+        $landing->assertSee('rel="preload" as="style" href="https://fonts.googleapis.com/css2', false);
+        $landing->assertSee('<noscript>', false);
+        $landing->assertSee('role="progressbar"', false);
+        $landing->assertSee('aria-label="Progres masak dapur sentral hari ini"', false);
+
+        $login = $this->get('/login');
+        $login->assertOk();
+        $login->assertSee('rel="preload" as="style" href="https://fonts.googleapis.com/css2', false);
+        $login->assertSee('rel="preconnect" href="https://fonts.gstatic.com" crossorigin', false);
+
+        $admin = User::factory()->create(['role' => UserRole::Admin]);
+        $this->actingAs($admin)->get('/dashboard')->assertRedirect(route('admin.dashboard'));
+
+        $dashboard = $this->actingAs($admin)->get(route('admin.dashboard'));
+        $dashboard->assertOk();
+        $dashboard->assertSee('rel="preload" as="style" href="https://fonts.googleapis.com/css2', false);
+        $dashboard->assertSee('role="progressbar" aria-label="', false);
+    }
 }

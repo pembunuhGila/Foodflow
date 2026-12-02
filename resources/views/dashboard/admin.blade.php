@@ -187,8 +187,8 @@
         ['label' => 'Perlu Tindakan',    'value' => $fmt($actionTotal),   'unit' => 'item',    'caption' => 'Permintaan, reset password, stok, draft', 'href' => '#perlu-tindakan',                'icon' => 'warning',   'valueClass' => $actionTotal > 0 ? 'text-danger-text' : 'text-ink'],
     ];
 
-    $bar = fn (int $p) => new \Illuminate\Support\HtmlString(
-        '<div class="h-2 overflow-hidden rounded-full bg-canvas" role="progressbar" aria-valuenow="' . $p . '" aria-valuemin="0" aria-valuemax="100">'
+    $bar = fn (int $p, string $label = 'Progres') => new \Illuminate\Support\HtmlString(
+        '<div class="h-2 overflow-hidden rounded-full bg-canvas" role="progressbar" aria-label="' . e($label) . '" aria-valuenow="' . $p . '" aria-valuemin="0" aria-valuemax="100">'
         . '<div class="h-full rounded-full bg-primary" style="width: ' . $p . '%"></div></div>'
     );
 
@@ -265,7 +265,7 @@
                         </div>
                         <div class="mt-1 text-small text-muted">{{ $step['caption'] }}</div>
                         @if ($step['progress'] !== null && $step['has'])
-                        <div class="mt-3">{{ $bar($step['progress']) }}</div>
+                        <div class="mt-3">{{ $bar($step['progress'], 'Progres ' . $step['title']) }}</div>
                         @endif
                     </a>
                 </li>
@@ -287,7 +287,7 @@
                         <span class="text-small text-muted">{{ $d['bar']['label'] }}</span>
                         <span class="font-display text-body font-semibold text-ink">{{ $d['bar']['text'] }}</span>
                     </div>
-                    <div class="mt-2">{{ $bar($d['bar']['pct']) }}</div>
+                    <div class="mt-2">{{ $bar($d['bar']['pct'], $d['bar']['label']) }}</div>
                 </div>
 
                 <dl class="mt-4 divide-y divide-line">
