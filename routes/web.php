@@ -19,6 +19,7 @@ use App\Http\Controllers\ProductionRealizationController;
 use App\Http\Controllers\ProductRecipeController;
 use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\PurchaseOrderController;
+use App\Http\Controllers\SitemapController;
 use App\Http\Controllers\StockCardController;
 use App\Http\Controllers\SupplierController;
 use App\Models\Ingredient;
@@ -29,6 +30,8 @@ use Illuminate\Support\Facades\Route;
 Route::get('/', function () {
     return view('welcome');
 })->name('welcome');
+
+Route::get('/sitemap.xml', SitemapController::class)->name('sitemap');
 
 // Redirect generic dashboard ke dashboard sesuai role
 Route::get('/dashboard', function (Request $request) {

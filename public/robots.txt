@@ -1,2 +1,18 @@
 User-agent: *
-Disallow:
+Allow: /
+Disallow: /admin/
+Disallow: /gudang/
+Disallow: /produksi/
+Disallow: /owner/
+Disallow: /dashboard
+Disallow: /profile
+Disallow: /export/
+Disallow: /demo/
+Disallow: /api/
+Disallow: /login
+Disallow: /register
+Disallow: /forgot-password
+Disallow: /reset-password
+Disallow: /auth/
+
+Sitemap: https://foodflow-app.duckdns.org/sitemap.xml

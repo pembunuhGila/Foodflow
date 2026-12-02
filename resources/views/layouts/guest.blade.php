@@ -5,8 +5,13 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="csrf-token" content="{{ csrf_token() }}">
+    <meta name="description" content="Portal autentikasi staf operasional FoodFlow — Sistem ERP Manajemen Katering, Stok Bahan Baku, dan Produksi Dapur.">
+    <meta name="robots" content="noindex, nofollow">
+    <meta name="theme-color" content="#1D4ED8">
+    <link rel="icon" type="image/png" href="{{ asset('images/Logo.png') }}">
+    <link rel="apple-touch-icon" href="{{ asset('images/Logo.png') }}">
 
-    <title>{{ config('app.name', 'FoodFlow') }} — Sistem Katering</title>
+    <title>{{ config('app.name', 'FoodFlow') }} — Portal Akses Sistem Katering</title>
 
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Plus+Jakarta+Sans:wght@500;600;700&display=swap" rel="stylesheet">
@@ -42,10 +47,10 @@
                     <span class="h-1.5 w-1.5 rounded-full bg-blue-400"></span>
                     Sistem Operasional Katering
                 </div>
-                <h2 class="font-display text-3xl font-bold leading-tight tracking-tight text-white sm:text-4xl">
+                <p class="font-display text-3xl font-bold leading-tight tracking-tight text-white sm:text-4xl">
                     Kelola pesanan dapur,
                     <span class="text-blue-300">presisi di setiap porsi.</span>
-                </h2>
+                </p>
                 <p class="mt-4 text-sm leading-relaxed text-blue-100/75">
                     Platform terpadu untuk mengontrol pesanan katering, kalkulasi komposisi resep, mutasi stok gudang, hingga realisasi masak dapur harian.
                 </p>
@@ -89,7 +94,7 @@
                 <div class="mb-8 flex items-center gap-3 lg:hidden">
                     <x-brand-logo class="h-10 w-14" />
                     <span class="font-display text-2xl font-bold text-ink">FoodFlow</span>
-                    <span class="rounded bg-primary/10 px-2 py-0.5 text-xs font-semibold text-primary">Katering</span>
+                    <span class="rounded bg-primary/10 px-2 py-0.5 text-xs font-semibold text-blue-700">Katering</span>
                 </div>
 
                 @isset($intro)
@@ -101,7 +106,7 @@
                 </div>
 
                 <p class="mt-6 text-center text-xs text-muted">
-                    Membutuhkan akun staf operasional? <span class="font-medium text-primary">Hubungi Admin Dapur</span>
+                    Membutuhkan akun staf operasional? <a href="tel:+62341491234" class="inline-flex min-h-[44px] items-center font-semibold text-blue-700 hover:underline">Hubungi Admin Dapur</a>
                     <br>&copy; {{ date('Y') }} FoodFlow Katering
                 </p>
             </div>
