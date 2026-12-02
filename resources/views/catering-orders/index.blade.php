@@ -42,12 +42,14 @@
         <x-slot name="actions">
             <div class="flex flex-wrap items-center gap-2">
                 <a href="{{ route('export.data', ['module' => 'catering-orders', 'format' => 'excel', 'search' => request('search')]) }}"
+                    target="_blank"
                     class="inline-flex items-center gap-1.5 rounded-full border border-line bg-white px-3.5 py-2 text-small font-medium text-ink shadow-sm transition hover:bg-primary/5"
                     title="Ekspor format Excel / Spreadsheet">
                     <x-icon name="file" class="h-4 w-4 text-success-text" />
                     <span>Excel</span>
                 </a>
                 <a href="{{ route('export.data', ['module' => 'catering-orders', 'format' => 'pdf', 'search' => request('search')]) }}"
+                    target="_blank"
                     class="inline-flex items-center gap-1.5 rounded-full border border-line bg-white px-3.5 py-2 text-small font-medium text-ink shadow-sm transition hover:bg-primary/5"
                     title="Cetak Laporan / Simpan PDF">
                     <x-icon name="printer" class="h-4 w-4 text-primary" />

@@ -60,7 +60,7 @@
     </style>
 </head>
 
-<body class="min-h-screen bg-canvas p-6 font-sans text-ink" x-data="digitalSignatureApp('', '')" x-init="initSignatures()">
+<body class="min-h-screen bg-canvas p-6 font-sans text-ink" x-data="digitalSignatureApp('Staff Dapur & Produksi', '{{ auth()->user()?->name ?? 'Owner FoodFlow' }}')" x-init="initSignatures()">
 
     <div class="print-container mx-auto max-w-4xl rounded-card bg-white p-8 shadow-card print:rounded-none print:p-0 print:shadow-none">
 
@@ -79,17 +79,19 @@
                     <span>Tanda Tangan Digital</span>
                 </button>
                 <button type="button" @click="validateAndExport()" 
-                        :class="canExport() ? 'bg-primary hover:bg-primary-dark text-white cursor-pointer shadow-card' : 'bg-slate-200 text-slate-400 cursor-not-allowed border border-slate-300'"
-                        class="inline-flex items-center gap-2 rounded-full px-5 py-2 text-small font-semibold transition">
+                        class="inline-flex items-center gap-2 rounded-full bg-primary hover:bg-primary-dark text-white cursor-pointer shadow-card px-5 py-2 text-small font-semibold transition">
                     <x-icon name="printer" class="h-4 w-4" />
                     <span>Cetak Dokumen / Simpan PDF</span>
                 </button>
             </div>
 
-            <div x-show="!canExport()" class="w-full mt-2 flex items-center justify-between rounded-lg border border-amber-300 bg-amber-50 px-3.5 py-2 text-xs text-amber-800">
+            <div class="w-full mt-2 flex items-center justify-between rounded-lg border border-primary/20 bg-primary/5 px-3.5 py-2 text-xs text-ink">
                 <span class="flex items-center gap-2">
-                    <svg class="h-4 w-4 text-amber-600 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"/></svg>
-                    <span><strong>Validasi Wajib:</strong> Lengkapi nama dan bubuhkan tanda tangan digital pada kedua kolom penanggung jawab di bawah untuk mengaktifkan cetak/ekspor.</span>
+                    <svg class="h-4 w-4 text-primary shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+                    <span><strong>Mode Cetak Fleksibel:</strong> Anda dapat membubuhkan tanda tangan digital (klik <em>Tanda Tangani Digital</em>), atau langsung mencetak dokumen untuk tanda tangan manual (basah) dengan pena. Nama penanggung jawab dapat diedit langsung.</span>
+                </span>
+                <span x-show="signatures.signer1 || signatures.signer2" class="inline-flex items-center gap-1 rounded bg-emerald-100 px-2 py-0.5 text-[11px] font-semibold text-emerald-800">
+                    <span>✓ Ttd Digital Aktif</span>
                 </span>
             </div>
         </div>

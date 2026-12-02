@@ -125,7 +125,9 @@ function digitalSignatureApp(defaultSigner1 = '', defaultSigner2 = '') {
             this.hasDrawn = false;
 
             this.$nextTick(() => {
-                this.setupCanvas();
+                setTimeout(() => {
+                    this.setupCanvas();
+                }, 50);
             });
         },
 
@@ -134,8 +136,11 @@ function digitalSignatureApp(defaultSigner1 = '', defaultSigner2 = '') {
             if (!this.canvas) return;
 
             const rect = this.canvas.getBoundingClientRect();
-            this.canvas.width = rect.width * 2;
-            this.canvas.height = rect.height * 2;
+            const w = rect.width > 0 ? rect.width : (this.canvas.offsetWidth || 448);
+            const h = rect.height > 0 ? rect.height : (this.canvas.offsetHeight || 192);
+
+            this.canvas.width = w * 2;
+            this.canvas.height = h * 2;
             this.ctx = this.canvas.getContext('2d');
             this.ctx.scale(2, 2);
 
@@ -262,31 +267,10 @@ function digitalSignatureApp(defaultSigner1 = '', defaultSigner2 = '') {
         },
 
         canExport() {
-            return Boolean(
-                this.signer1Name && this.signer1Name.trim() !== '' &&
-                this.signer2Name && this.signer2Name.trim() !== '' &&
-                this.signatures.signer1 &&
-                this.signatures.signer2
-            );
+            return true;
         },
 
         validateAndExport() {
-            if (!this.signer1Name || this.signer1Name.trim() === '') {
-                alert('Nama Penanggung Jawab pertama wajib diisi sebelum mencetak atau menyimpan dokumen.');
-                return;
-            }
-            if (!this.signatures.signer1) {
-                alert('Tanda tangan digital Penanggung Jawab pertama wajib dibubuhkan sebelum mencetak atau menyimpan dokumen.');
-                return;
-            }
-            if (!this.signer2Name || this.signer2Name.trim() === '') {
-                alert('Nama Pimpinan / Penanggung Jawab kedua wajib diisi sebelum mencetak atau menyimpan dokumen.');
-                return;
-            }
-            if (!this.signatures.signer2) {
-                alert('Tanda tangan digital Pimpinan / Penanggung Jawab kedua wajib dibubuhkan sebelum mencetak atau menyimpan dokumen.');
-                return;
-            }
             window.print();
         }
     };

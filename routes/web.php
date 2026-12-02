@@ -97,8 +97,8 @@ Route::middleware(['auth', 'role:admin,owner'])->group(function () {
         ->name('owner.production-monitoring.index');
 });
 
-// Monitoring Evaluasi Gizi Menu & Fasilitas Cetak Laporan PDF Owner (URUTAN 18, FR-39, FR-40, UC-11, UC-12)
-Route::middleware(['auth', 'role:admin,owner'])->group(function () {
+// Monitoring Evaluasi Gizi Menu & Fasilitas Cetak Laporan PDF Owner (URUTAN 18, FR-39, FR-40, UC-11, UC-12: Khusus Owner)
+Route::middleware(['auth', 'role:owner'])->group(function () {
     Route::get('/owner/nutrition-monitoring', [OwnerReportController::class, 'nutrition'])
         ->name('owner.nutrition.index');
     Route::get('/owner/reports', [OwnerReportController::class, 'index'])
@@ -107,6 +107,8 @@ Route::middleware(['auth', 'role:admin,owner'])->group(function () {
         ->name('owner.reports.production');
     Route::get('/owner/reports/inventory', [OwnerReportController::class, 'inventory'])
         ->name('owner.reports.inventory');
+    Route::get('/owner/reports/suppliers', [OwnerReportController::class, 'suppliers'])
+        ->name('owner.reports.suppliers');
 });
 
 // Master Bahan Baku (UC-04: Kelola oleh Admin & Gudang, Lihat oleh Produksi & Owner)

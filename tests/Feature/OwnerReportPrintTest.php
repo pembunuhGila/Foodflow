@@ -40,31 +40,54 @@ class OwnerReportPrintTest extends TestCase
         $this->get(route('owner.reports.index'))->assertRedirect(route('login'));
         $this->get(route('owner.reports.production'))->assertRedirect(route('login'));
         $this->get(route('owner.reports.inventory'))->assertRedirect(route('login'));
+        $this->get(route('owner.reports.suppliers'))->assertRedirect(route('login'));
     }
 
-    public function test_owner_and_admin_can_access_nutrition_and_reports(): void
+    public function test_owner_can_access_nutrition_and_reports(): void
     {
-        foreach ([$this->owner, $this->admin] as $user) {
-            $this->actingAs($user)
-                ->get(route('owner.nutrition.index'))
-                ->assertOk()
-                ->assertSee('Evaluasi Kepatuhan Gizi');
+        $this->actingAs($this->owner)
+            ->get(route('owner.nutrition.index'))
+            ->assertOk()
+            ->assertSee('Evaluasi Kepatuhan Gizi');
 
-            $this->actingAs($user)
-                ->get(route('owner.reports.index'))
-                ->assertOk()
-                ->assertSee('Pusat Cetak Laporan');
+        $this->actingAs($this->owner)
+            ->get(route('owner.reports.index'))
+            ->assertOk()
+            ->assertSee('Pusat Cetak Laporan');
 
-            $this->actingAs($user)
-                ->get(route('owner.reports.production'))
-                ->assertOk()
-                ->assertSeeText('LAPORAN REKAPITULASI CAPAIAN PRODUKSI MASAK');
+        $this->actingAs($this->owner)
+            ->get(route('owner.reports.production'))
+            ->assertOk()
+            ->assertSeeText('LAPORAN REKAPITULASI CAPAIAN PRODUKSI MASAK');
 
-            $this->actingAs($user)
-                ->get(route('owner.reports.inventory'))
-                ->assertOk()
-                ->assertSeeText('LAPORAN MUTASI & PERSEDIAAN BAHAN BAKU GUDANG');
-        }
+        $this->actingAs($this->owner)
+            ->get(route('owner.reports.inventory'))
+            ->assertOk()
+            ->assertSeeText('LAPORAN MUTASI & PERSEDIAAN BAHAN BAKU GUDANG');
+
+        $this->actingAs($this->owner)
+            ->get(route('owner.reports.suppliers'))
+            ->assertOk()
+            ->assertSeeText('LAPORAN REKAPITULASI & EVALUASI MITRA SUPPLIER');
+    }
+
+    public function test_admin_is_forbidden_from_owner_reports(): void
+    {
+        $this->actingAs($this->admin)
+            ->get(route('owner.reports.index'))
+            ->assertForbidden();
+
+        $this->actingAs($this->admin)
+            ->get(route('owner.reports.production'))
+            ->assertForbidden();
+
+        $this->actingAs($this->admin)
+            ->get(route('owner.reports.inventory'))
+            ->assertForbidden();
+
+        $this->actingAs($this->admin)
+            ->get(route('owner.reports.suppliers'))
+            ->assertForbidden();
     }
 
     public function test_gudang_and_produksi_are_forbidden_from_owner_reports(): void
@@ -84,6 +107,10 @@ class OwnerReportPrintTest extends TestCase
 
             $this->actingAs($user)
                 ->get(route('owner.reports.inventory'))
+                ->assertForbidden();
+
+            $this->actingAs($user)
+                ->get(route('owner.reports.suppliers'))
                 ->assertForbidden();
         }
     }
@@ -178,5 +205,23 @@ class OwnerReportPrintTest extends TestCase
             ->assertSee('+100,00')
             ->assertSee('-20,00')
             ->assertSee('80,00');
+    }
+
+    public function test_owner_reports_support_dual_signature_mode(): void
+    {
+        $routes = [
+            route('owner.reports.production'),
+            route('owner.reports.inventory'),
+            route('owner.reports.suppliers'),
+        ];
+
+        foreach ($routes as $url) {
+            $response = $this->actingAs($this->owner)->get($url);
+            $response->assertOk()
+                ->assertSee('Mode Cetak Fleksibel')
+                ->assertSee('Tanda Tangani Digital')
+                ->assertSee('Cetak Dokumen / Simpan PDF')
+                ->assertSee('digitalSignatureApp');
+        }
     }
 }

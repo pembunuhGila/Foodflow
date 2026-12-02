@@ -15,6 +15,13 @@
     'route' => 'owner.reports.inventory',
     'button' => 'Buka & Cetak Laporan Persediaan (PDF)',
     ],
+    [
+    'icon' => 'users',
+    'title' => 'Laporan Rekapitulasi Mitra Supplier',
+    'desc' => 'Merekapitulasi profil vendor pemasok bahan, akumulasi pesanan pembelian (PO), nominal belanja pengadaan bahan, serta status keaktifan mitra.',
+    'route' => 'owner.reports.suppliers',
+    'button' => 'Buka & Cetak Laporan Supplier (PDF)',
+    ],
     ];
     @endphp
 
@@ -24,7 +31,7 @@
         </x-slot>
     </x-page-header>
 
-    <div class="grid grid-cols-1 gap-6 md:grid-cols-2">
+    <div class="grid grid-cols-1 gap-6 md:grid-cols-2 lg:grid-cols-3">
         @foreach ($reports as $i => $report)
         <x-card class="flex flex-col justify-between gap-5 sm:p-8">
             <div>
