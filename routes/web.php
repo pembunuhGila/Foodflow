@@ -4,6 +4,7 @@ use App\Http\Controllers\Admin\PasswordResetRequestController;
 use App\Http\Controllers\Admin\UserController;
 use App\Http\Controllers\CateringOrderController;
 use App\Http\Controllers\CustomerController;
+use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\DemoRoleSwitcherController;
 use App\Http\Controllers\ExportController;
 use App\Http\Controllers\IngredientController;
@@ -22,30 +23,20 @@ use App\Http\Controllers\PurchaseOrderController;
 use App\Http\Controllers\SitemapController;
 use App\Http\Controllers\StockCardController;
 use App\Http\Controllers\SupplierController;
-use App\Models\Ingredient;
-use App\Models\User;
-use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
 
-Route::get('/', function () {
-    return view('welcome');
-})->name('welcome');
+Route::view('/', 'welcome')->name('welcome');
 
 Route::get('/sitemap.xml', SitemapController::class)->name('sitemap');
 
 // Redirect generic dashboard ke dashboard sesuai role
-Route::get('/dashboard', function (Request $request) {
-    /** @var User $user */
-    $user = $request->user();
-
-    return redirect()->route($user->getDashboardRoute());
-})->middleware(['auth'])->name('dashboard');
+Route::get('/dashboard', [DashboardController::class, 'index'])
+    ->middleware(['auth'])
+    ->name('dashboard');
 
 // 1. Admin / Staff Operasional
 Route::middleware(['auth', 'role:admin'])->prefix('admin')->name('admin.')->group(function () {
-    Route::get('/dashboard', function () {
-        return view('dashboard.admin');
-    })->name('dashboard');
+    Route::view('/dashboard', 'dashboard.admin')->name('dashboard');
 
     // Manajemen Pengguna & Hak Akses (UC-21 & UC-22)
     Route::get('/users', [UserController::class, 'index'])->name('users.index');
@@ -64,17 +55,7 @@ Route::middleware(['auth', 'role:admin'])->prefix('admin')->name('admin.')->grou
 
 // 2. Staff Gudang / Inventory
 Route::middleware(['auth', 'role:gudang'])->prefix('gudang')->name('gudang.')->group(function () {
-    Route::get('/dashboard', function () {
-        $criticalIngredients = Ingredient::active()
-            ->lowStock()
-            ->orderBy('current_stock')
-            ->get();
-
-        return view('dashboard.gudang', [
-            'criticalIngredients' => $criticalIngredients,
-            'criticalCount' => $criticalIngredients->count(),
-        ]);
-    })->name('dashboard');
+    Route::get('/dashboard', [DashboardController::class, 'gudang'])->name('dashboard');
 });
 
 // 3. Staff Produksi / Ahli Gizi
@@ -87,11 +68,8 @@ Route::middleware(['auth', 'role:produksi'])
     });
 
 // 4. Owner / Manager
-// 4. Owner / Manager
 Route::middleware(['auth', 'role:owner'])->prefix('owner')->name('owner.')->group(function () {
-    Route::get('/dashboard', function () {
-        return view('dashboard.owner');
-    })->name('dashboard');
+    Route::view('/dashboard', 'dashboard.owner')->name('dashboard');
 });
 
 // Dashboard Monitoring Live Capaian Produksi Owner (URUTAN 17, FR-37, UC-10: Khusus Owner & Admin)
