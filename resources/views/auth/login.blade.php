@@ -61,8 +61,8 @@
         <div class="flex items-center justify-between pt-1">
             <label for="remember_me" class="inline-flex min-h-[44px] cursor-pointer items-center gap-2.5 py-2 text-xs text-slate-600">
                 <input id="remember_me" type="checkbox" name="remember"
-                       class="h-4 w-4 rounded border-line text-primary focus:ring-primary/20">
-                Ingat sesi saya
+                       class="h-4 w-4 shrink-0">
+                <span>Ingat sesi saya</span>
             </label>
 
             @if (Route::has('password.request'))

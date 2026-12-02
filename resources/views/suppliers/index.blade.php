@@ -67,43 +67,43 @@
 
         <!-- Suppliers Table -->
         <x-card :padding="false" class="overflow-hidden">
-            <div class="overflow-x-auto">
+            <div tabindex="0" role="region" aria-label="Daftar data supplier" class="table-region">
                 <table class="min-w-full text-body">
                     <thead class="bg-primary/5">
                         <tr>
-                            <th scope="col" class="px-6 py-3.5 text-left text-label uppercase text-muted">Nama Supplier / Vendor</th>
-                            <th scope="col" class="px-6 py-3.5 text-left text-label uppercase text-muted">Kontak (Telepon & Email)</th>
-                            <th scope="col" class="px-6 py-3.5 text-left text-label uppercase text-muted">Alamat</th>
-                            <th scope="col" class="px-6 py-3.5 text-left text-label uppercase text-muted">Status</th>
-                            <th scope="col" class="px-6 py-3.5 text-right text-label uppercase text-muted">Aksi</th>
+                            <th scope="col" class="px-3 py-3 text-left text-label uppercase text-muted">Nama Supplier / Vendor</th>
+                            <th scope="col" class="px-3 py-3 text-left text-label uppercase text-muted">Kontak</th>
+                            <th scope="col" class="px-3 py-3 text-left text-label uppercase text-muted">Alamat</th>
+                            <th scope="col" class="px-3 py-3 text-left text-label uppercase text-muted">Status</th>
+                            <th scope="col" class="px-3 py-3 text-right text-label uppercase text-muted">Aksi</th>
                         </tr>
                     </thead>
                     <tbody class="divide-y divide-line bg-white">
                         @forelse ($suppliers as $item)
                         <tr class="transition hover:bg-primary/5">
                             <!-- Nama & Catatan -->
-                            <td class="px-6 py-4">
-                                <div class="font-medium text-ink">{{ $item->name }}</div>
+                            <td class="px-3 py-3">
+                                <div class="max-w-[10.5rem] truncate font-medium text-ink" title="{{ $item->name }}">{{ $item->name }}</div>
                                 @if ($item->notes)
-                                <div class="mt-0.5 max-w-xs truncate text-small text-muted" title="{{ $item->notes }}">{{ $item->notes }}</div>
+                                <div class="mt-0.5 max-w-[10.5rem] truncate text-xs text-muted" title="{{ $item->notes }}">{{ $item->notes }}</div>
                                 @endif
                             </td>
 
                             <!-- Kontak -->
-                            <td class="whitespace-nowrap px-6 py-4">
-                                <div class="text-small font-medium text-ink">{{ $item->phone ?: '-' }}</div>
-                                <div class="text-small text-muted">{{ $item->email ?: '-' }}</div>
+                            <td class="whitespace-nowrap px-3 py-3">
+                                <div class="text-xs font-medium text-ink">{{ $item->phone ?: '-' }}</div>
+                                <div class="max-w-[9.5rem] truncate text-xs text-muted" title="{{ $item->email ?: '-' }}">{{ $item->email ?: '-' }}</div>
                             </td>
 
                             <!-- Alamat -->
-                            <td class="px-6 py-4">
-                                <div class="max-w-sm truncate text-small text-muted" title="{{ $item->address }}">
+                            <td class="px-3 py-3">
+                                <div class="max-w-[10rem] truncate text-xs text-muted" title="{{ $item->address }}">
                                     {{ $item->address ?: '-' }}
                                 </div>
                             </td>
 
                             <!-- Status -->
-                            <td class="whitespace-nowrap px-6 py-4">
+                            <td class="whitespace-nowrap px-3 py-3">
                                 @if ($item->isActive())
                                 <x-badge variant="success"><span class="h-1.5 w-1.5 rounded-full bg-success-text"></span> Aktif</x-badge>
                                 @else
@@ -112,18 +112,18 @@
                             </td>
 
                             <!-- Aksi (tombol pill nyaman sentuh) -->
-                            <td class="whitespace-nowrap px-6 py-4 text-right text-small font-medium">
-                                <div class="flex items-center justify-end gap-2">
+                            <td class="whitespace-nowrap px-3 py-3 text-right text-xs font-medium">
+                                <div class="flex items-center justify-end gap-1.5">
                                     <!-- Detail (Admin, Gudang, Owner) -->
                                     <a href="{{ route('suppliers.show', $item) }}"
-                                       class="inline-flex items-center rounded-full border border-line bg-white px-3 py-1.5 text-small font-medium text-ink shadow-sm transition hover:border-primary hover:text-primary">
+                                       class="inline-flex items-center rounded-full border border-line bg-white px-2.5 py-1 text-xs font-medium text-ink shadow-sm transition hover:border-primary hover:text-primary">
                                         Detail
                                     </a>
 
                                     @if (auth()->user()->isAdmin())
                                     <!-- Edit -->
                                     <a href="{{ route('suppliers.edit', $item) }}"
-                                       class="inline-flex items-center rounded-full bg-primary/10 px-3 py-1.5 text-small font-medium text-primary shadow-sm transition hover:bg-primary/20">
+                                       class="inline-flex items-center rounded-full bg-primary/10 px-2.5 py-1 text-xs font-medium text-primary shadow-sm transition hover:bg-primary/20">
                                         Edit
                                     </a>
 
@@ -145,7 +145,7 @@
                                         @csrf
                                         @method('PATCH')
                                         <button type="button" @click="$dispatch('open-confirm', @js($confirmData))"
-                                            class="inline-flex items-center rounded-full border px-3 py-1.5 text-small font-medium shadow-sm transition {{ $item->isActive() ? 'border-danger-text/20 bg-danger-bg/50 text-danger-text hover:bg-danger-bg' : 'border-success-text/20 bg-success-bg/50 text-success-text hover:bg-success-bg' }}">
+                                            class="inline-flex items-center rounded-full border px-2.5 py-1 text-xs font-medium shadow-sm transition {{ $item->isActive() ? 'border-danger-text/20 bg-danger-bg/50 text-danger-text hover:bg-danger-bg' : 'border-success-text/20 bg-success-bg/50 text-success-text hover:bg-success-bg' }}">
                                             {{ $item->isActive() ? 'Nonaktifkan' : 'Aktifkan' }}
                                         </button>
                                     </form>

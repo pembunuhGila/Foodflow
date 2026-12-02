@@ -11,7 +11,8 @@
 
     @php
         $appName = config('app.name', 'FoodFlow');
-        $resolvedTitle = trim((string) $__env->yieldContent('title')) ?: ($resolvedPageTitle ?? '');
+        $yieldedTitle = html_entity_decode(trim((string) $__env->yieldContent('title')), ENT_QUOTES, 'UTF-8');
+        $resolvedTitle = $yieldedTitle !== '' ? $yieldedTitle : ($resolvedPageTitle ?? '');
     @endphp
     <title>{{ $resolvedTitle !== '' && $resolvedTitle !== $appName ? "{$resolvedTitle} — {$appName}" : $appName }}</title>
 
@@ -51,28 +52,23 @@
                     </button>
                     
                     {{-- Status Operasional Dapur Katering --}}
-                    <div class="hidden items-center gap-3 md:flex">
-                        <div class="inline-flex items-center gap-2 rounded-md bg-emerald-50 px-2.5 py-1 text-xs font-semibold text-emerald-700 border border-emerald-200/60">
+                    <div class="hidden items-center gap-3 whitespace-nowrap md:flex">
+                        <div class="inline-flex shrink-0 items-center gap-2 rounded-md bg-emerald-50 px-2.5 py-1 text-xs font-semibold text-emerald-700 border border-emerald-200/60">
                             <span class="h-2 w-2 rounded-full bg-emerald-500 animate-pulse"></span>
                             <span>Operasional Katering Aktif</span>
                         </div>
-                        <span class="text-slate-200">|</span>
-                        <div class="flex items-center gap-1.5 text-xs font-medium text-slate-500">
+                        <span class="text-slate-200" aria-hidden="true">|</span>
+                        <div class="flex shrink-0 items-center gap-1.5 text-xs font-medium text-slate-500">
                             <x-icon name="calendar" class="h-3.5 w-3.5 text-slate-400" />
                             <span>{{ now()->locale('id')->translatedFormat('l, d F Y') }}</span>
                         </div>
                     </div>
                 </div>
 
-                <div class="flex items-center gap-3">
-                    {{-- 1-Click Demo Role Switcher --}}
-                    @if (!app()->isProduction())
-                        <x-demo-role-switcher />
-                    @endif
-
+                <div class="flex shrink-0 items-center gap-3">
                     {{-- User Profile Pill (bisa diklik menuju Pengaturan Profil) --}}
-                    <a href="{{ route('profile.edit') }}" title="Buka Pengaturan Akun &amp; Profil"
-                       class="flex items-center gap-3 pl-2 border-l border-line group">
+                    <a href="{{ route('profile.edit') }}" title="Buka Pengaturan Akun & Profil"
+                       class="flex items-center gap-3 group">
                         <div class="hidden text-right leading-tight sm:block">
                             <div class="text-sm font-semibold text-ink group-hover:text-primary transition-colors">{{ $user->name }}</div>
                             <div class="text-xs text-muted font-medium">{{ $roleLabel }}</div>

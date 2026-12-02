@@ -4,7 +4,6 @@ use App\Http\Controllers\Admin\PasswordResetRequestController;
 use App\Http\Controllers\Admin\UserController;
 use App\Http\Controllers\CateringOrderController;
 use App\Http\Controllers\CustomerController;
-use App\Http\Controllers\DemoRoleSwitcherController;
 use App\Http\Controllers\ExportController;
 use App\Http\Controllers\IngredientController;
 use App\Http\Controllers\MaterialReceiptController;
@@ -431,9 +430,5 @@ Route::middleware('auth')->group(function () {
     Route::get('/export/{module}/{format}', [ExportController::class, 'export'])
         ->name('export.data');
 });
-
-// Fitur Pengganti Peran Instan untuk Presentasi & Live Demo (FR-Demo)
-Route::match(['get', 'post'], '/demo/switch-role/{role}', [DemoRoleSwitcherController::class, 'switchRole'])
-    ->name('demo.switch-role');
 
 require __DIR__.'/auth.php';

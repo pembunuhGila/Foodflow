@@ -111,18 +111,18 @@
 
         <!-- Tabel kartu stok -->
         <x-card :padding="false" class="overflow-hidden">
-            <div class="overflow-x-auto">
+            <div tabindex="0" role="region" aria-label="Buku kartu mutasi stok bahan baku" class="table-region">
                 <table class="min-w-full text-body">
                     <thead class="bg-primary/5">
                         <tr>
-                            <th scope="col" class="px-6 py-3.5 text-left text-label uppercase text-muted">Tanggal</th>
-                            <th scope="col" class="px-6 py-3.5 text-left text-label uppercase text-muted">Bahan Baku</th>
-                            <th scope="col" class="px-6 py-3.5 text-left text-label uppercase text-muted">Jenis Mutasi</th>
-                            <th scope="col" class="px-6 py-3.5 text-right text-label uppercase text-muted">Masuk</th>
-                            <th scope="col" class="px-6 py-3.5 text-right text-label uppercase text-muted">Keluar</th>
-                            <th scope="col" class="px-6 py-3.5 text-right text-label uppercase text-muted">Penyesuaian Fisik</th>
-                            <th scope="col" class="px-6 py-3.5 text-left text-label uppercase text-muted">Catatan &amp; Referensi</th>
-                            <th scope="col" class="px-6 py-3.5 text-left text-label uppercase text-muted">Operator</th>
+                            <th scope="col" class="px-3 py-3 text-left text-label uppercase text-muted">Tanggal</th>
+                            <th scope="col" class="px-3 py-3 text-left text-label uppercase text-muted">Bahan Baku</th>
+                            <th scope="col" class="px-3 py-3 text-left text-label uppercase text-muted">Mutasi</th>
+                            <th scope="col" class="px-3 py-3 text-right text-label uppercase text-muted">Masuk</th>
+                            <th scope="col" class="px-3 py-3 text-right text-label uppercase text-muted">Keluar</th>
+                            <th scope="col" class="px-3 py-3 text-right text-label uppercase text-muted">Penyesuaian</th>
+                            <th scope="col" class="px-3 py-3 text-left text-label uppercase text-muted">Catatan</th>
+                            <th scope="col" class="px-3 py-3 text-left text-label uppercase text-muted">Operator</th>
                         </tr>
                     </thead>
                     <tbody class="divide-y divide-line bg-white">
@@ -133,38 +133,44 @@
                             $unit = $tx->ingredient?->unit ?? '';
                         @endphp
                         <tr class="transition hover:bg-primary/5">
-                            <td class="whitespace-nowrap px-6 py-4 text-ink">{{ $tx->transaction_date?->format('d/m/Y') }}</td>
-                            <td class="px-6 py-4 font-medium text-ink">{{ $tx->ingredient?->name ?? '-' }}</td>
-                            <td class="whitespace-nowrap px-6 py-4">
+                            <td class="whitespace-nowrap px-3 py-3 text-xs tabular-nums text-ink">{{ $tx->transaction_date?->format('d/m/Y') }}</td>
+                            <td class="px-3 py-3 font-medium text-ink">
+                                <div class="max-w-[9rem] truncate" title="{{ $tx->ingredient?->name ?? '-' }}">{{ $tx->ingredient?->name ?? '-' }}</div>
+                            </td>
+                            <td class="whitespace-nowrap px-3 py-3">
                                 @if ($type === 'in')
-                                <span class="inline-flex items-center gap-1.5 rounded-full border border-success-text/20 bg-success-bg px-2.5 py-1 text-small font-medium text-success-text">
+                                <span class="inline-flex items-center gap-1 rounded-full border border-success-text/20 bg-success-bg px-2 py-0.5 text-xs font-medium text-success-text">
                                     <span class="h-1.5 w-1.5 rounded-full bg-success-text"></span> Masuk
                                 </span>
                                 @elseif ($type === 'out')
-                                <span class="inline-flex items-center gap-1.5 rounded-full border border-danger-text/20 bg-danger-bg px-2.5 py-1 text-small font-medium text-danger-text">
+                                <span class="inline-flex items-center gap-1 rounded-full border border-danger-text/20 bg-danger-bg px-2 py-0.5 text-xs font-medium text-danger-text">
                                     <span class="h-1.5 w-1.5 rounded-full bg-danger-text"></span> Keluar
                                 </span>
                                 @else
-                                <span class="inline-flex items-center gap-1.5 rounded-full border border-info-text/20 bg-info-bg px-2.5 py-1 text-small font-medium text-info-text">
-                                    <span class="h-1.5 w-1.5 rounded-full bg-info-text"></span> Penyesuaian Fisik
+                                <span class="inline-flex items-center gap-1 rounded-full border border-info-text/20 bg-info-bg px-2 py-0.5 text-xs font-medium text-info-text">
+                                    <span class="h-1.5 w-1.5 rounded-full bg-info-text"></span> Penyesuaian
                                 </span>
                                 @endif
                             </td>
-                            <td class="whitespace-nowrap px-6 py-4 text-right font-medium text-success-text">
+                            <td class="whitespace-nowrap px-3 py-3 text-right text-xs font-medium tabular-nums text-success-text">
                                 {{ $type === 'in' ? '+' . number_format($qty, 2, ',', '.') . ' ' . $unit : '-' }}
                             </td>
-                            <td class="whitespace-nowrap px-6 py-4 text-right font-medium text-danger-text">
+                            <td class="whitespace-nowrap px-3 py-3 text-right text-xs font-medium tabular-nums text-danger-text">
                                 {{ $type === 'out' ? '-' . number_format($qty, 2, ',', '.') . ' ' . $unit : '-' }}
                             </td>
-                            <td class="whitespace-nowrap px-6 py-4 text-right font-medium {{ $qty >= 0 ? 'text-ink' : 'text-danger-text' }}">
+                            <td class="whitespace-nowrap px-3 py-3 text-right text-xs font-medium tabular-nums {{ $qty >= 0 ? 'text-ink' : 'text-danger-text' }}">
                                 @if ($type === 'adjustment')
                                 {{ ($qty >= 0 ? '+' : '') . number_format($qty, 2, ',', '.') . ' ' . $unit }}
                                 @else
                                 -
                                 @endif
                             </td>
-                            <td class="max-w-xs px-6 py-4 text-small text-muted">{{ $tx->notes ?: '-' }}</td>
-                            <td class="whitespace-nowrap px-6 py-4 text-small text-muted">{{ $tx->creator?->name ?? '-' }}</td>
+                            <td class="px-3 py-3 text-xs text-muted">
+                                <div class="max-w-[9.5rem] truncate" title="{{ $tx->notes ?: '-' }}">{{ $tx->notes ?: '-' }}</div>
+                            </td>
+                            <td class="whitespace-nowrap px-3 py-3 text-xs text-muted">
+                                <div class="max-w-[7.5rem] truncate" title="{{ $tx->creator?->name ?? '-' }}">{{ $tx->creator?->name ?? '-' }}</div>
+                            </td>
                         </tr>
                         @empty
                         <tr>

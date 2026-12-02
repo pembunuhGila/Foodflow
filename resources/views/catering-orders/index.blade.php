@@ -116,12 +116,12 @@
                 </form>
 
                 {{-- Tab status: selebar card --}}
-                <nav class="flex w-full items-center gap-1 overflow-x-auto rounded-full bg-primary/5 p-1" aria-label="Filter status pesanan">
+                <nav class="flex w-full flex-wrap items-center gap-1 rounded-2xl bg-primary/5 p-1 lg:flex-nowrap lg:rounded-full" aria-label="Filter status pesanan">
                     @foreach ($tabs as $tab)
                     @php $isCurrent = (string) $currentStatus === $tab['value']; @endphp
                     <a href="{{ $tabLink($tab['value']) }}"
                        @if ($isCurrent) aria-current="page" @endif
-                       class="flex-1 whitespace-nowrap rounded-full px-5 py-2 text-center text-small font-semibold transition {{ $isCurrent ? 'bg-primary text-white shadow-sm' : 'text-ink hover:text-primary' }}">
+                       class="flex-1 whitespace-nowrap rounded-full px-3 py-1.5 text-center text-xs font-semibold transition {{ $isCurrent ? 'bg-primary text-white shadow-sm' : 'text-ink hover:text-primary' }}">
                         {{ $tab['label'] }} ({{ $statusCounts[$tab['key']] ?? 0 }})
                     </a>
                     @endforeach
@@ -131,17 +131,17 @@
 
         <!-- Tabel Pesanan -->
         <x-card :padding="false" class="overflow-hidden">
-            <div class="overflow-x-auto">
+            <div tabindex="0" role="region" aria-label="Daftar pesanan katering" class="table-region">
                 <table class="min-w-full text-body" id="table-catering-orders">
                     <thead class="bg-primary/5">
                         <tr>
-                            <th scope="col" class="px-6 py-3.5 text-left text-label uppercase text-muted">Nomor Pesanan</th>
-                            <th scope="col" class="px-6 py-3.5 text-left text-label uppercase text-muted">Pelanggan</th>
-                            <th scope="col" class="px-6 py-3.5 text-left text-label uppercase text-muted">Tanggal Kirim</th>
-                            <th scope="col" class="px-6 py-3.5 text-left text-label uppercase text-muted">Total Porsi</th>
-                            <th scope="col" class="px-6 py-3.5 text-right text-label uppercase text-muted">Total Nominal</th>
-                            <th scope="col" class="px-6 py-3.5 text-left text-label uppercase text-muted">Status</th>
-                            <th scope="col" class="px-6 py-3.5 text-right text-label uppercase text-muted">Aksi</th>
+                            <th scope="col" class="px-4 py-3.5 text-left text-label uppercase text-muted">Nomor Pesanan</th>
+                            <th scope="col" class="px-4 py-3.5 text-left text-label uppercase text-muted">Pelanggan</th>
+                            <th scope="col" class="px-4 py-3.5 text-left text-label uppercase text-muted">Tanggal Kirim</th>
+                            <th scope="col" class="px-4 py-3.5 text-left text-label uppercase text-muted">Total Porsi</th>
+                            <th scope="col" class="px-4 py-3.5 text-right text-label uppercase text-muted">Total Nominal</th>
+                            <th scope="col" class="px-4 py-3.5 text-left text-label uppercase text-muted">Status</th>
+                            <th scope="col" class="px-4 py-3.5 text-right text-label uppercase text-muted">Aksi</th>
                         </tr>
                     </thead>
                     <tbody class="divide-y divide-line bg-white">
@@ -154,45 +154,45 @@
                         @endphp
                         <tr class="transition hover:bg-primary/5" id="order-row-{{ $order->id }}">
                             <!-- Nomor -->
-                            <td class="whitespace-nowrap px-6 py-4">
+                            <td class="whitespace-nowrap px-4 py-3.5">
                                 <a href="{{ route('catering-orders.show', $order) }}" class="font-medium text-primary transition hover:text-primary-dark">
                                     {{ $order->order_number }}
                                 </a>
                             </td>
 
                             <!-- Pelanggan -->
-                            <td class="px-6 py-4">
-                                <div class="font-medium text-ink">{{ $order->customer?->name ?? '-' }}</div>
+                            <td class="px-4 py-3.5">
+                                <div class="max-w-[12rem] truncate font-medium text-ink" title="{{ $order->customer?->name ?? '-' }}">{{ $order->customer?->name ?? '-' }}</div>
                                 <div class="text-small text-muted">{{ $order->customer?->phone ?? '-' }}</div>
                             </td>
 
                             <!-- Tanggal -->
-                            <td class="whitespace-nowrap px-6 py-4">
-                                <div class="font-medium text-ink">{{ $order->delivery_date?->format('d/m/Y') ?? '-' }}</div>
-                                <div class="text-small text-muted">Pesan: {{ $order->order_date?->format('d/m/Y') ?? '-' }}</div>
+                            <td class="whitespace-nowrap px-4 py-3.5">
+                                <div class="font-medium tabular-nums text-ink">{{ $order->delivery_date?->format('d/m/Y') ?? '-' }}</div>
+                                <div class="text-small tabular-nums text-muted">Pesan: {{ $order->order_date?->format('d/m/Y') ?? '-' }}</div>
                             </td>
 
                             <!-- Porsi -->
-                            <td class="whitespace-nowrap px-6 py-4">
-                                <div class="font-medium text-ink">{{ $order->total_portions }} porsi</div>
+                            <td class="whitespace-nowrap px-4 py-3.5">
+                                <div class="font-medium tabular-nums text-ink">{{ $order->total_portions }} porsi</div>
                                 <div class="text-small text-muted">{{ $order->details_count }} menu</div>
                             </td>
 
                             <!-- Nominal -->
-                            <td class="whitespace-nowrap px-6 py-4 text-right font-medium text-ink">
+                            <td class="whitespace-nowrap px-4 py-3.5 text-right font-medium tabular-nums text-ink">
                                 {{ $order->formattedTotal() }}
                             </td>
 
                             <!-- Status -->
-                            <td class="whitespace-nowrap px-6 py-4">
-                                <span class="inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-small font-medium {{ $badge[0] }}">
+                            <td class="whitespace-nowrap px-4 py-3.5">
+                                <span class="inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-medium {{ $badge[0] }}">
                                     <span class="h-1.5 w-1.5 rounded-full {{ $badge[1] }}"></span> {{ $order->status_label }}
                                 </span>
                             </td>
 
                             <!-- Aksi (tombol pill nyaman sentuh) -->
-                            <td class="whitespace-nowrap px-6 py-4 text-right text-small font-medium">
-                                <div class="flex items-center justify-end gap-2">
+                            <td class="whitespace-nowrap px-4 py-3.5 text-right text-small font-medium">
+                                <div class="flex items-center justify-end gap-1.5">
                                     <a href="{{ route('catering-orders.show', $order) }}"
                                        class="inline-flex items-center rounded-full border border-line bg-white px-3 py-1.5 text-small font-medium text-ink shadow-sm transition hover:border-primary hover:text-primary">
                                         Detail
