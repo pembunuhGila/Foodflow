@@ -4,8 +4,113 @@
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <meta name="description" content="FoodFlow — Sistem ERP Manajemen Katering Modern & Dapur Produksi. Kelola pesanan katering, resep menu, stok bahan baku, jadwal masak, dan rekapitulasi laporan dalam satu platform terintegrasi.">
-    <title>FoodFlow — ERP Manajemen Bisnis Katering & Dapur Produksi</title>
+    <title>FoodFlow — ERP Manajemen Bisnis Katering &amp; Dapur Produksi MBG</title>
+
+    <x-seo-meta
+        title="FoodFlow — ERP Manajemen Bisnis Katering & Dapur Produksi MBG"
+        description="FoodFlow adalah sistem ERP manajemen katering & dapur produksi MBG. Kelola pesanan, kalkulator resep gizi, stok bahan baku, dan laporan PDF A4 terpadu."
+        keywords="FoodFlow, ERP katering, sistem manajemen katering, manajemen stok bahan baku, sistem informasi gizi MBG, aplikasi dapur produksi, kalkulator resep katering, katering Malang"
+        :canonical="url('/')"
+        robots="index, follow"
+    />
+
+    @php
+        $seoSchema = [
+            '@context' => 'https://schema.org',
+            '@graph' => [
+                [
+                    '@type' => 'WebSite',
+                    '@id' => url('/') . '#website',
+                    'url' => url('/'),
+                    'name' => 'FoodFlow',
+                    'description' => 'Sistem Informasi ERP Manajemen Stok, Gizi MBG, dan Operasional Dapur Katering.',
+                    'inLanguage' => 'id-ID',
+                ],
+                [
+                    '@type' => 'SoftwareApplication',
+                    '@id' => url('/') . '#software',
+                    'name' => 'FoodFlow ERP Katering',
+                    'applicationCategory' => 'BusinessApplication',
+                    'operatingSystem' => 'Web',
+                    'url' => url('/'),
+                    'image' => asset('images/og-foodflow.png'),
+                    'description' => 'Platform ERP berbasis web untuk mengelola pesanan katering, kalkulator resep & kebutuhan bahan (MRP), stok gudang realtime, purchase order supplier, jadwal produksi dapur, hingga cetak laporan PDF A4.',
+                    'featureList' => [
+                        'Manajemen Pesanan Katering & Faktur Invoice',
+                        'Peracik Resep & Kalkulator Kebutuhan Bahan Otomatis (MRP)',
+                        'Kontrol Stok Gudang Realtime & Peringatan Stok Minimum',
+                        'Purchase Order Supplier & Penerimaan Fisik Bahan',
+                        'Kalender Jadwal Masak Dapur & Realisasi Produksi',
+                        'Analisis Varians Biaya Pangan & Evaluasi Gizi Menu',
+                        'Laporan Operasional PDF A4 dengan Tanda Tangan Digital',
+                    ],
+                    'inLanguage' => 'id-ID',
+                ],
+                [
+                    '@type' => 'FoodEstablishment',
+                    '@id' => url('/') . '#organization',
+                    'name' => 'Dapur Sentral FoodFlow Katering Malang',
+                    'url' => url('/'),
+                    'logo' => asset('images/Logo.png'),
+                    'image' => asset('images/og-foodflow.png'),
+                    'telephone' => '+62-341-491-234',
+                    'email' => 'kontak@foodflow-catering.id',
+                    'servesCuisine' => 'Indonesian Catering',
+                    'priceRange' => 'Rp22.000 - Rp45.000',
+                    'address' => [
+                        '@type' => 'PostalAddress',
+                        'streetAddress' => 'Jl. Soekarno-Hatta No. 9',
+                        'addressLocality' => 'Malang',
+                        'addressRegion' => 'Jawa Timur',
+                        'postalCode' => '65141',
+                        'addressCountry' => 'ID',
+                    ],
+                    'openingHoursSpecification' => [
+                        [
+                            '@type' => 'OpeningHoursSpecification',
+                            'dayOfWeek' => ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'],
+                            'opens' => '04:00',
+                            'closes' => '16:00',
+                        ],
+                    ],
+                    'hasOfferCatalog' => [
+                        '@type' => 'OfferCatalog',
+                        'name' => 'Paket Menu Katering FoodFlow',
+                        'itemListElement' => [
+                            [
+                                '@type' => 'Offer',
+                                'itemOffered' => [
+                                    '@type' => 'Service',
+                                    'name' => 'Paket Reguler — Nasi Kotak Harian',
+                                ],
+                                'price' => '22000',
+                                'priceCurrency' => 'IDR',
+                            ],
+                            [
+                                '@type' => 'Offer',
+                                'itemOffered' => [
+                                    '@type' => 'Service',
+                                    'name' => 'Paket Sehat — Healthy Box Gizi Seimbang',
+                                ],
+                                'price' => '28000',
+                                'priceCurrency' => 'IDR',
+                            ],
+                            [
+                                '@type' => 'Offer',
+                                'itemOffered' => [
+                                    '@type' => 'Service',
+                                    'name' => 'Paket Premium — Corporate Buffet / Prasmanan',
+                                ],
+                                'price' => '45000',
+                                'priceCurrency' => 'IDR',
+                            ],
+                        ],
+                    ],
+                ],
+            ],
+        ];
+    @endphp
+    <script type="application/ld+json">{!! json_encode($seoSchema, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE) !!}</script>
 
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -197,9 +302,12 @@
     $sectionTag = 'mb-4 inline-flex items-center rounded-full border border-primary/20 bg-primary/10 px-4 py-1.5 text-label uppercase text-primary font-bold';
     @endphp
 
-    {{-- ===== NAVBAR (melayang rapi) ===== --}}
     {{-- ===== NAVBAR (pill melayang) ===== --}}
-    <nav class="fixed left-1/2 top-3 z-50 w-[calc(100%-1.5rem)] max-w-6xl -translate-x-1/2 rounded-full border border-line transition-all duration-300 print:hidden sm:top-4 sm:w-[calc(100%-3rem)]"
+    <header>
+    <a href="#konten-utama" class="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-[60] focus:rounded-full focus:bg-primary focus:px-4 focus:py-2 focus:text-sm focus:font-semibold focus:text-white focus:shadow-lg">
+        Loncat ke konten utama
+    </a>
+    <nav aria-label="Navigasi Utama" class="fixed left-1/2 top-3 z-50 w-[calc(100%-1.5rem)] max-w-6xl -translate-x-1/2 rounded-full border border-line transition-all duration-300 print:hidden sm:top-4 sm:w-[calc(100%-3rem)]"
         :class="scrolled
         ? 'bg-white/95 shadow-[0_10px_30px_-10px_rgba(29,78,216,0.25)] backdrop-blur-md'
         : 'bg-white/80 shadow-sm backdrop-blur-md'">
@@ -207,14 +315,14 @@
         <div class="grid h-14 grid-cols-[auto_1fr] items-center gap-3 pl-3 pr-2 sm:h-16 sm:pl-4 sm:pr-3 lg:grid-cols-[1fr_auto_1fr] lg:pl-5">
 
             {{-- Logo --}}
-            <a href="#beranda" class="flex items-center gap-2.5 justify-self-start" @click="mobileMenuOpen = false">
+            <a href="#beranda" class="flex min-h-[44px] items-center gap-2.5 justify-self-start" @click="mobileMenuOpen = false">
                 <x-brand-logo class="h-8 w-11 sm:h-9 sm:w-12" />
                 <div class="leading-tight">
                     <div class="flex items-center gap-1.5 font-display text-h3 text-ink">
                         FoodFlow
-                        <span class="hidden rounded-full bg-primary/10 px-2 py-0.5 text-[10px] font-bold uppercase tracking-normal text-primary sm:inline">Katering</span>
+                        <span class="hidden rounded-full bg-primary/10 px-2 py-0.5 text-[10px] font-bold uppercase tracking-normal text-blue-700 sm:inline">Katering</span>
                     </div>
-                    <div class="hidden text-small text-muted sm:block">Sistem ERP Katering &amp; Dapur</div>
+                    <div class="hidden text-small text-slate-600 sm:block">Sistem ERP Katering &amp; Dapur</div>
                 </div>
             </a>
 
@@ -247,7 +355,7 @@
 
             {{-- Tombol hamburger (mobile) --}}
             <button type="button"
-                class="flex h-10 w-10 items-center justify-center justify-self-end rounded-full text-ink transition hover:bg-primary/10 hover:text-primary lg:hidden"
+                class="flex h-11 w-11 items-center justify-center justify-self-end rounded-full text-ink transition hover:bg-primary/10 hover:text-blue-700 lg:hidden"
                 @click="mobileMenuOpen = !mobileMenuOpen" aria-label="Menu" :aria-expanded="mobileMenuOpen">
                 <x-icon name="menu" class="h-6 w-6" x-show="!mobileMenuOpen" />
                 <x-icon name="close" class="h-6 w-6" x-show="mobileMenuOpen" x-cloak />
@@ -267,7 +375,7 @@
             <div class="flex flex-col gap-1">
                 @foreach ($nav as [$href, $label])
                 <a href="{{ $href }}" @click="mobileMenuOpen = false"
-                    class="rounded-full px-4 py-2.5 text-body font-medium text-slate-600 transition hover:bg-primary/10 hover:text-primary">
+                    class="flex min-h-[44px] items-center rounded-full px-4 py-3 text-body font-medium text-slate-700 transition hover:bg-primary/10 hover:text-blue-700">
                     {{ $label }}
                 </a>
                 @endforeach
@@ -288,7 +396,9 @@
             </div>
         </div>
     </nav>
+    </header>
 
+    <main id="konten-utama">
     {{-- ===== HERO ===== --}}
     <section id="beranda" class="relative flex min-h-[88vh] items-center overflow-hidden bg-gradient-to-br from-wash-from via-wash-via to-wash-to">
         <div class="pointer-events-none absolute inset-0 overflow-hidden">
@@ -442,7 +552,7 @@
                 @foreach ($roles as [$icon, $role, $items])
                 <div class="flex flex-col rounded-card border border-line bg-white p-5 shadow-card transition hover:-translate-y-1 hover:border-primary/40">
                     <span class="mb-3 flex h-11 w-11 items-center justify-center rounded-input bg-info-bg text-primary"><x-icon :name="$icon" class="h-6 w-6" /></span>
-                    <div class="mb-3 font-display text-h3 text-ink">{{ $role }}</div>
+                    <h3 class="mb-3 font-display text-h3 text-ink">{{ $role }}</h3>
                     <ul class="flex-1 space-y-2">
                         @foreach ($items as $item)
                         <li class="flex items-start gap-2 text-small text-muted">
@@ -478,7 +588,7 @@
                     <p class="mb-4 flex-1 text-body leading-relaxed text-muted">{{ $desc }}</p>
                     <div class="flex flex-wrap gap-1.5 border-t border-line pt-3">
                         @foreach ($tags as $tag)
-                        <span class="rounded-full bg-primary/10 px-2.5 py-1 text-small font-medium text-primary">{{ $tag }}</span>
+                        <span class="rounded-full bg-primary/10 px-2.5 py-1 text-small font-medium text-blue-700">{{ $tag }}</span>
                         @endforeach
                     </div>
                 </div>
@@ -486,14 +596,14 @@
             </div>
 
             {{-- Keamanan --}}
-            <div class="reveal mt-12 rounded-card bg-gradient-to-br from-ink to-secondary p-6 shadow-card sm:p-8">
+            <div class="reveal mt-12 rounded-card bg-gradient-to-br from-ink to-blue-950 p-6 shadow-card sm:p-8">
                 <div class="grid gap-6 sm:grid-cols-2 lg:grid-cols-4">
                     @foreach ($security as [$icon, $title, $desc])
                     <div class="flex items-start gap-3.5">
                         <span class="flex h-10 w-10 shrink-0 items-center justify-center rounded-input bg-white/10 text-white"><x-icon :name="$icon" /></span>
                         <div>
                             <div class="mb-1 text-body font-semibold text-white">{{ $title }}</div>
-                            <div class="text-small leading-relaxed text-white/60">{{ $desc }}</div>
+                            <div class="text-small leading-relaxed text-white/85">{{ $desc }}</div>
                         </div>
                     </div>
                     @endforeach
@@ -503,12 +613,12 @@
     </section>
 
     {{-- ===== PROFIL DAPUR ===== --}}
-    <section id="profil" class="bg-gradient-to-br from-ink via-ink to-secondary py-20">
+    <section id="profil" class="bg-gradient-to-br from-ink via-slate-900 to-blue-950 py-20">
         <div class="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
             <div class="reveal mb-12 text-center">
-                <div class="mb-4 inline-flex items-center rounded-full border border-white/20 bg-white/10 px-4 py-1.5 text-label uppercase text-white">Kapasitas &amp; Skala Dapur</div>
+                <div class="mb-4 inline-flex items-center rounded-full border border-white/25 bg-white/10 px-4 py-1.5 text-label uppercase text-white">Kapasitas &amp; Skala Dapur</div>
                 <h2 class="mb-3 font-display text-3xl font-bold text-white sm:text-4xl">Dapur Sentral FoodFlow Katering</h2>
-                <p class="mx-auto max-w-xl text-body text-white/70">
+                <p class="mx-auto max-w-xl text-body text-white/85">
                     Kapasitas produksi harian dan data operasional yang dikelola secara terpusat melalui sistem FoodFlow ERP.
                 </p>
             </div>
@@ -519,15 +629,15 @@
                     <span class="mx-auto mb-3.5 flex h-12 w-12 items-center justify-center rounded-input bg-white/10 text-white"><x-icon :name="$icon" class="h-6 w-6" /></span>
                     <div class="mb-1 font-display text-3xl font-bold text-white">{{ $val }}</div>
                     <div class="mb-0.5 text-body font-semibold text-white">{{ $label }}</div>
-                    <div class="text-small text-white/60">{{ $sub }}</div>
+                    <div class="text-small text-white/85">{{ $sub }}</div>
                 </div>
                 @endforeach
             </div>
 
             <div class="reveal-group grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
                 @foreach ($profile as [$label, $val])
-                <div class="rounded-input border border-white/15 bg-white/5 p-4">
-                    <div class="mb-0.5 text-label uppercase text-white/50">{{ $label }}</div>
+                <div class="rounded-input border border-white/15 bg-white/10 p-4">
+                    <div class="mb-0.5 text-label uppercase text-blue-200">{{ $label }}</div>
                     <div class="text-body font-medium text-white">{{ $val }}</div>
                 </div>
                 @endforeach
@@ -633,20 +743,21 @@
             </div>
         </div>
     </section>
+    </main>
 
     {{-- ===== FOOTER ===== --}}
-    <footer class="bg-ink text-white/60">
+    <footer class="bg-ink text-white/80">
         <div class="mx-auto max-w-7xl px-4 py-14 sm:px-6 lg:px-8">
             <div class="grid gap-10 sm:grid-cols-2 lg:grid-cols-4">
 
                 <div class="sm:col-span-2 lg:col-span-1">
                     <div class="mb-4 flex items-center gap-3">
                         <span class="flex h-10 w-14 items-center justify-center rounded-input bg-white p-1.5">
-                            <x-brand-logo class="h-full w-full" />
+                            <x-brand-logo loading="lazy" class="h-full w-full" />
                         </span>
                         <div>
                             <div class="font-display text-h3 text-white">FoodFlow</div>
-                            <div class="text-small text-white/60">ERP Katering &amp; Dapur Sentral</div>
+                            <div class="text-small text-white/80">ERP Katering &amp; Dapur Sentral</div>
                         </div>
                     </div>
                     <p class="text-small leading-relaxed">
@@ -655,25 +766,25 @@
                 </div>
 
                 <div>
-                    <h4 class="mb-4 text-body font-semibold text-white">Navigasi Halaman</h4>
-                    <ul class="space-y-2.5">
+                    <h3 class="mb-4 text-body font-semibold text-white">Navigasi Halaman</h3>
+                    <ul class="space-y-1">
                         @foreach ($nav as [$href, $label])
-                        <li><a href="{{ $href }}" class="text-body transition hover:text-white">{{ $label }}</a></li>
+                        <li><a href="{{ $href }}" class="inline-flex min-h-[44px] items-center text-body transition hover:text-white">{{ $label }}</a></li>
                         @endforeach
                     </ul>
                 </div>
 
                 <div>
-                    <h4 class="mb-4 text-body font-semibold text-white">Kontak Dapur Sentral</h4>
-                    <ul class="space-y-3 text-small leading-relaxed">
-                        <li>Jl. Soekarno-Hatta No. 9, Kota Malang 65141</li>
-                        <li>(0341) 491-234</li>
-                        <li>kontak@foodflow-catering.id</li>
+                    <h3 class="mb-4 text-body font-semibold text-white">Kontak Dapur Sentral</h3>
+                    <ul class="space-y-1 text-small leading-relaxed">
+                        <li class="py-1.5">Jl. Soekarno-Hatta No. 9, Kota Malang 65141</li>
+                        <li><a href="tel:+62341491234" class="inline-flex min-h-[44px] items-center transition hover:text-white">(0341) 491-234</a></li>
+                        <li><a href="mailto:kontak@foodflow-catering.id" class="inline-flex min-h-[44px] items-center transition hover:text-white">kontak@foodflow-catering.id</a></li>
                     </ul>
                 </div>
 
                 <div>
-                    <h4 class="mb-4 text-body font-semibold text-white">Standar &amp; Mutu Usaha</h4>
+                    <h3 class="mb-4 text-body font-semibold text-white">Standar &amp; Mutu Usaha</h3>
                     <ul class="space-y-2.5">
                         @foreach ([
                         'Sertifikat Laik Higiene Sanitasi Jasa Boga',
@@ -692,22 +803,27 @@
                 </div>
             </div>
 
-            <div class="mt-12 flex flex-col items-center justify-between gap-4 border-t border-white/10 pt-6 sm:flex-row">
-                <p class="text-small text-white/40">
+            <div class="mt-12 flex flex-col items-center justify-between gap-4 border-t border-white/15 pt-6 sm:flex-row">
+                <p class="text-small text-white/75">
                     &copy; {{ date('Y') }} FoodFlow — Sistem ERP Manajemen Katering &amp; Dapur Sentral Malang. All rights reserved.
                 </p>
-                <div class="flex items-center gap-4 text-small text-white/40">
-                    <a href="#" class="transition hover:text-white">Kebijakan Privasi</a>
-                    <span>•</span>
-                    <a href="#" class="transition hover:text-white">Syarat &amp; Ketentuan</a>
+                <div class="flex items-center gap-4 text-small text-white/80">
+                    <a href="#profil" class="inline-flex min-h-[44px] items-center transition hover:text-white">Profil &amp; Standar Mutu</a>
+                    <span aria-hidden="true">&bull;</span>
+                    <a href="{{ route('sitemap') }}" class="inline-flex min-h-[44px] items-center transition hover:text-white">Sitemap XML</a>
                 </div>
             </div>
         </div>
     </footer>
 
     <script>
-        // Munculkan elemen saat masuk layar
+        // Munculkan elemen saat mendekati viewport dengan fallback agar tidak pernah blank
         (function() {
+            const targets = document.querySelectorAll('.reveal, .reveal-group');
+            if (!('IntersectionObserver' in window)) {
+                targets.forEach((el) => el.classList.add('visible'));
+                return;
+            }
             const io = new IntersectionObserver((entries) => {
                 entries.forEach((e) => {
                     if (e.isIntersecting) {
@@ -716,9 +832,10 @@
                     }
                 });
             }, {
-                threshold: 0.12
+                threshold: 0.02,
+                rootMargin: '120px 0px'
             });
-            document.querySelectorAll('.reveal, .reveal-group').forEach((el) => io.observe(el));
+            targets.forEach((el) => io.observe(el));
         })();
     </script>
 </body>
