@@ -114,7 +114,10 @@
 
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" rel="stylesheet">
+    <link rel="preload" as="style" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" onload="this.onload=null;this.rel='stylesheet'">
+    <noscript>
+        <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" rel="stylesheet">
+    </noscript>
 
     @vite(['resources/css/app.css', 'resources/js/app.js'])
 
@@ -176,6 +179,7 @@
 
         .float-card {
             animation: floatCard 5.5s ease-in-out infinite;
+            will-change: transform;
         }
 
         @media (prefers-reduced-motion: reduce) {
@@ -307,7 +311,7 @@
     <a href="#konten-utama" class="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-[60] focus:rounded-full focus:bg-primary focus:px-4 focus:py-2 focus:text-sm focus:font-semibold focus:text-white focus:shadow-lg">
         Loncat ke konten utama
     </a>
-    <nav aria-label="Navigasi Utama" class="fixed left-1/2 top-3 z-50 w-[calc(100%-1.5rem)] max-w-6xl -translate-x-1/2 rounded-full border border-line transition-all duration-300 print:hidden sm:top-4 sm:w-[calc(100%-3rem)]"
+    <nav aria-label="Navigasi Utama" class="fixed left-1/2 top-3 z-50 w-[calc(100%-1.5rem)] max-w-6xl -translate-x-1/2 rounded-full border border-line transition-[background-color,box-shadow] duration-300 print:hidden sm:top-4 sm:w-[calc(100%-3rem)]"
         :class="scrolled
         ? 'bg-white/95 shadow-[0_10px_30px_-10px_rgba(29,78,216,0.25)] backdrop-blur-md'
         : 'bg-white/80 shadow-sm backdrop-blur-md'">
@@ -480,7 +484,7 @@
                                     <span class="font-medium">Progres Masak Dapur Sentral</span>
                                     <span class="font-semibold text-primary">847 / 1.250 porsi</span>
                                 </div>
-                                <x-progress-bar :value="68" :max="100" />
+                                <x-progress-bar :value="68" :max="100" label="Progres masak dapur sentral hari ini" />
                                 <div class="mt-1.5 flex justify-between text-small text-muted">
                                     <span>67.8% selesai</span>
                                     <span>Target distribusi pkl. 11.30 WIB</span>
