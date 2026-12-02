@@ -165,6 +165,7 @@
                             <div class="flex items-center gap-2 rounded-input border border-line bg-primary/5 p-2">
                                 <div class="flex-1">
                                     <select :name="'items[' + index + '][ingredient_id]'"
+                                            aria-label="Pilih bahan baku"
                                             x-model="item.ingredient_id"
                                             @change="updateUnit(index)"
                                             required
@@ -177,6 +178,7 @@
                                 </div>
                                 <div class="w-32">
                                     <input type="number"
+                                           aria-label="Jumlah bahan yang diminta"
                                            step="0.001"
                                            min="0.001"
                                            placeholder="Jumlah"
@@ -187,6 +189,7 @@
                                 </div>
                                 <div class="w-24">
                                     <input type="text"
+                                           aria-label="Satuan bahan"
                                            placeholder="Satuan"
                                            :name="'items[' + index + '][unit]'"
                                            x-model="item.unit"

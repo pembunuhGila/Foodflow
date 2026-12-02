@@ -105,8 +105,8 @@
 
                             <div class="grid grid-cols-1 gap-4 md:grid-cols-12">
                                 <div class="md:col-span-6">
-                                    <label class="{{ $labelClass }}">Menu Makanan <span class="text-danger-text">*</span></label>
-                                    <select :name="'items[' + index + '][product_id]'" x-model="item.product_id" required class="{{ $inputClass }}">
+                                    <label :for="'plan_product_' + index" class="{{ $labelClass }}">Menu Makanan <span class="text-danger-text">*</span></label>
+                                    <select :id="'plan_product_' + index" :name="'items[' + index + '][product_id]'" aria-label="Pilih menu masakan" x-model="item.product_id" required class="{{ $inputClass }}">
                                         <option value="">-- Pilih Menu Masakan --</option>
                                         <template x-for="p in availableProducts" :key="p.id">
                                             <option :value="p.id" :selected="item.product_id == p.id"
@@ -129,15 +129,15 @@
                                 </div>
 
                                 <div class="md:col-span-3">
-                                    <label class="{{ $labelClass }}">Target Porsi <span class="text-danger-text">*</span></label>
-                                    <input type="number" :name="'items[' + index + '][planned_quantity]'"
+                                    <label :for="'plan_qty_' + index" class="{{ $labelClass }}">Target Porsi <span class="text-danger-text">*</span></label>
+                                    <input :id="'plan_qty_' + index" type="number" :name="'items[' + index + '][planned_quantity]'" aria-label="Target porsi produksi"
                                            x-model.number="item.planned_quantity" min="1" step="1" required placeholder="50"
                                            class="{{ $inputClass }}">
                                 </div>
 
                                 <div class="md:col-span-3">
-                                    <label class="{{ $labelClass }}">Catatan Khusus (Opsional)</label>
-                                    <input type="text" :name="'items[' + index + '][notes]'" x-model="item.notes"
+                                    <label :for="'plan_notes_' + index" class="{{ $labelClass }}">Catatan Khusus (Opsional)</label>
+                                    <input :id="'plan_notes_' + index" type="text" :name="'items[' + index + '][notes]'" aria-label="Catatan khusus rencana produksi" x-model="item.notes"
                                            placeholder="Contoh: pisah kuah, rendah garam" class="{{ $inputClass }}">
                                 </div>
                             </div>

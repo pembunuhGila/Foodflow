@@ -2,10 +2,15 @@
 
 namespace Tests\Feature;
 
+use App\Enums\UserRole;
+use App\Models\User;
+use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
 class SeoOptimizationTest extends TestCase
 {
+    use RefreshDatabase;
+
     public function test_landing_page_includes_complete_seo_meta_open_graph_and_twitter_tags(): void
     {
         $response = $this->get('/');
@@ -114,5 +119,40 @@ class SeoOptimizationTest extends TestCase
         $manifest = json_decode((string) file_get_contents($manifestPath), true);
         $this->assertIsArray($manifest);
         $this->assertSame('FoodFlow', $manifest['short_name'] ?? null);
+    }
+
+    public function test_indonesian_auth_and_pagination_translations_are_loaded(): void
+    {
+        $this->assertNotSame('auth.failed', __('auth.failed', [], 'id'));
+        $this->assertNotSame('pagination.previous', __('pagination.previous', [], 'id'));
+        $this->assertNotSame('pagination.next', __('pagination.next', [], 'id'));
+    }
+
+    public function test_authenticated_pages_render_dynamic_titles_and_calendar_icons_without_empty_modal_h2(): void
+    {
+        $admin = User::factory()->create(['role' => UserRole::Admin]);
+
+        $calendar = $this->actingAs($admin)->get(route('production-plans.calendar'));
+        $calendar->assertOk();
+        $appName = config('app.name', 'FoodFlow');
+        $calendar->assertSee("<title>Kalender Jadwal Masak Dapur — {$appName}</title>", false);
+        $calendar->assertDontSee('<h2 id="confirm-title"', false);
+        $calendar->assertDontSee('<h2 id="logout-title"', false);
+        $calendar->assertSee('aria-label="Bulan sebelumnya"', false);
+        $calendar->assertSee('aria-label="Bulan berikutnya"', false);
+        $calendar->assertSee('<polyline points="15 18 9 12 15 6"/>', false);
+    }
+
+    public function test_owner_print_reports_include_main_landmark_noindex_and_labelled_signer_inputs(): void
+    {
+        $owner = User::factory()->create(['role' => UserRole::Owner]);
+
+        foreach (['owner.reports.production', 'owner.reports.inventory', 'owner.reports.suppliers'] as $routeName) {
+            $response = $this->actingAs($owner)->get(route($routeName));
+            $response->assertOk();
+            $response->assertSee('<meta name="robots" content="noindex, nofollow">', false);
+            $response->assertSee('<main class="print-container', false);
+            $response->assertSee('aria-label="Nama owner atau direktur operasional"', false);
+        }
     }
 }

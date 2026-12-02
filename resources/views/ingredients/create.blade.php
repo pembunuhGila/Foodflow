@@ -135,7 +135,7 @@
                         <x-input-label for="unit">Satuan Ukuran <span class="text-danger-text">*</span></x-input-label>
                         
                         <div x-show="group !== 'lainnya'">
-                            <select id="unit_select" x-model="unit"
+                            <select id="unit_select" x-model="unit" aria-label="Satuan bahan baku"
                                 class="mt-1.5 block w-full rounded-input border border-line bg-white px-3 py-2.5 text-body text-ink focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary">
                                 <template x-for="item in (unitsByGroup[group] || [])" :key="item.value">
                                     <option :value="item.value" x-text="item.label" :selected="item.value === unit"></option>
@@ -179,8 +179,8 @@
 
                 <!-- Status Aktif -->
                 <div class="flex items-center pt-2 md:col-span-2">
-                    <label class="inline-flex cursor-pointer items-center">
-                        <input type="checkbox" name="is_active" value="1" class="h-4 w-4 rounded border-muted/50 text-primary focus:ring-primary/20" {{ old('is_active', true) ? 'checked' : '' }}>
+                    <label for="is_active" class="inline-flex cursor-pointer items-center">
+                        <input id="is_active" type="checkbox" name="is_active" value="1" class="h-4 w-4 rounded border-muted/50 text-primary focus:ring-primary/20" {{ old('is_active', true) ? 'checked' : '' }}>
                         <span class="ms-2 text-body font-medium text-ink">Bahan Baku Aktif Digunakan dalam Operasional</span>
                     </label>
                 </div>

@@ -183,8 +183,8 @@
 
                                 <div class="grid grid-cols-1 items-end gap-4 md:grid-cols-12">
                                     <div class="md:col-span-4">
-                                        <label class="{{ $labelClass }}">Bahan Baku</label>
-                                        <select :name="`items[${index}][ingredient_id]`"
+                                        <label :for="`receipt_ingredient_${index}`" class="{{ $labelClass }}">Bahan Baku</label>
+                                        <select :id="`receipt_ingredient_${index}`" :name="`items[${index}][ingredient_id]`" aria-label="Pilih bahan baku"
                                             x-model="item.ingredient_id" @change="onIngredientChange(index)" required
                                             class="{{ $inputClass }}">
                                             <template x-for="ing in ingredients" :key="ing.id">
@@ -194,21 +194,21 @@
                                     </div>
 
                                     <div class="md:col-span-2">
-                                        <label class="{{ $labelClass }}">Jumlah</label>
-                                        <input type="number" step="0.001" min="0.001"
+                                        <label :for="`receipt_quantity_${index}`" class="{{ $labelClass }}">Jumlah</label>
+                                        <input :id="`receipt_quantity_${index}`" type="number" step="0.001" min="0.001" aria-label="Jumlah bahan diterima"
                                             :name="`items[${index}][quantity]`" x-model="item.quantity" required
                                             class="{{ $inputClass }} text-right">
                                     </div>
 
                                     <div class="md:col-span-1">
-                                        <label class="{{ $labelClass }}">Satuan</label>
-                                        <input type="text" readonly :name="`items[${index}][unit]`" x-model="item.unit"
+                                        <label :for="`receipt_unit_${index}`" class="{{ $labelClass }}">Satuan</label>
+                                        <input :id="`receipt_unit_${index}`" type="text" readonly aria-label="Satuan bahan" :name="`items[${index}][unit]`" x-model="item.unit"
                                             class="{{ $inputClass }} cursor-not-allowed bg-gray-100 text-muted">
                                     </div>
 
                                     <div class="md:col-span-2">
-                                        <label class="{{ $labelClass }}">Kondisi Fisik</label>
-                                        <select :name="`items[${index}][condition]`" x-model="item.condition" required
+                                        <label :for="`receipt_condition_${index}`" class="{{ $labelClass }}">Kondisi Fisik</label>
+                                        <select :id="`receipt_condition_${index}`" :name="`items[${index}][condition]`" aria-label="Kondisi fisik bahan" x-model="item.condition" required
                                             class="{{ $inputClass }}"
                                             :class="item.condition === 'baik' ? '' : 'font-semibold text-danger-text'">
                                             @foreach ($conditions as $c)
@@ -218,8 +218,8 @@
                                     </div>
 
                                     <div class="md:col-span-3">
-                                        <label class="{{ $labelClass }}">Keterangan / Catatan</label>
-                                        <input type="text" :name="`items[${index}][notes]`" x-model="item.notes"
+                                        <label :for="`receipt_notes_${index}`" class="{{ $labelClass }}">Keterangan / Catatan</label>
+                                        <input :id="`receipt_notes_${index}`" type="text" aria-label="Keterangan penerimaan" :name="`items[${index}][notes]`" x-model="item.notes"
                                             placeholder="Misal: Kemasan bocor..." class="{{ $inputClass }}">
                                     </div>
                                 </div>

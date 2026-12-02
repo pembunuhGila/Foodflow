@@ -48,7 +48,7 @@
                 <x-icon name="logout" class="h-6 w-6" />
             </div>
 
-            <h2 id="logout-title" class="mt-4 font-display text-xl font-bold text-ink">Keluar dari Sistem?</h2>
+            <p id="logout-title" class="mt-4 font-display text-xl font-bold text-ink">Keluar dari Sistem?</p>
             <p class="mt-1.5 text-xs text-muted leading-relaxed">
                 Sesi akses Anda akan diakhiri. Pastikan semua pencatatan operasional katering hari ini telah disimpan dengan baik.
             </p>

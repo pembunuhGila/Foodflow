@@ -1,5 +1,6 @@
 <x-app-layout>
     @php
+        view()->share('resolvedPageTitle', 'Lembar Kerja Bahan ' . $plan->plan_number);
         $canManage = in_array(Auth::user()->role?->value, ['admin', 'produksi'], true);
         $summary = $calculation['summary'];
 
@@ -132,7 +133,7 @@
         <div class="print-header-block mb-3 border-b-2 border-gray-900 pb-3">
             <div class="flex items-start justify-between">
                 <div>
-                    <h1 class="text-xl font-black uppercase leading-tight tracking-tight text-gray-900">FOODFLOW CATERING</h1>
+                    <div class="text-xl font-black uppercase leading-tight tracking-tight text-gray-900">FOODFLOW CATERING</div>
                     <p class="mt-0.5 text-[11px] font-bold uppercase tracking-wide text-gray-700">LEMBAR KERJA BAHAN BAKU PRODUKSI &amp; LOGISTIK GUDANG (MRP)</p>
                 </div>
                 <div class="text-right">
@@ -348,7 +349,7 @@
 
                     {{-- Tampilan Layar (Input Manual) --}}
                     <div class="no-print w-52 max-w-full">
-                        <input type="text" x-model="staffGudang" placeholder="Nama Staff Gudang"
+                        <input type="text" x-model="staffGudang" placeholder="Nama Staff Gudang" aria-label="Nama penandatangan Staff Gudang"
                                class="w-full rounded-md border border-line bg-canvas/50 px-2.5 py-1 text-center text-small font-medium text-ink placeholder:text-muted/60 focus:border-primary focus:bg-white focus:outline-none focus:ring-1 focus:ring-primary">
                     </div>
 
@@ -365,7 +366,7 @@
 
                     {{-- Tampilan Layar (Input Manual) --}}
                     <div class="no-print w-52 max-w-full">
-                        <input type="text" x-model="timDapur" placeholder="Nama Tim Dapur"
+                        <input type="text" x-model="timDapur" placeholder="Nama Tim Dapur" aria-label="Nama penandatangan Tim Dapur"
                                class="w-full rounded-md border border-line bg-canvas/50 px-2.5 py-1 text-center text-small font-medium text-ink placeholder:text-muted/60 focus:border-primary focus:bg-white focus:outline-none focus:ring-1 focus:ring-primary">
                     </div>
 
@@ -382,7 +383,7 @@
 
                     {{-- Tampilan Layar (Input Manual) --}}
                     <div class="no-print w-52 max-w-full">
-                        <input type="text" x-model="kepalaProduksi" placeholder="Nama Kepala Produksi"
+                        <input type="text" x-model="kepalaProduksi" placeholder="Nama Kepala Produksi" aria-label="Nama penandatangan Kepala Produksi"
                                class="w-full rounded-md border border-line bg-canvas/50 px-2.5 py-1 text-center text-small font-medium text-ink placeholder:text-muted/60 focus:border-primary focus:bg-white focus:outline-none focus:ring-1 focus:ring-primary">
                     </div>
 

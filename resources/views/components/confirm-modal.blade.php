@@ -42,7 +42,7 @@
                 </div>
                 <div class="min-w-0">
                     <div class="text-[11px] font-bold uppercase tracking-wider" :class="tone === 'danger' ? 'text-danger-text' : 'text-primary'" x-text="eyebrow"></div>
-                    <h2 id="confirm-title" class="mt-1 font-display text-xl font-bold text-ink" x-text="title"></h2>
+                    <p id="confirm-title" class="mt-1 font-display text-xl font-bold text-ink" x-text="title"></p>
                 </div>
             </div>
 
