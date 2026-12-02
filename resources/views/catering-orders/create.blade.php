@@ -138,8 +138,8 @@
 
                             <div class="grid grid-cols-1 items-end gap-4 md:grid-cols-12">
                                 <div class="md:col-span-5">
-                                    <label class="{{ $labelClass }}">Menu Makanan <span class="text-danger-text">*</span></label>
-                                    <select :name="'items[' + index + '][product_id]'" :id="'item_product_' + index"
+                                    <label :for="'item_product_' + index" class="{{ $labelClass }}">Menu Makanan <span class="text-danger-text">*</span></label>
+                                    <select :name="'items[' + index + '][product_id]'" :id="'item_product_' + index" aria-label="Pilih menu makanan"
                                             x-model="item.product_id" @change="onProductChange(index)" required
                                             class="{{ $inputClass }}">
                                         <option value="">-- Pilih Hidangan Makanan --</option>
@@ -151,27 +151,27 @@
                                 </div>
 
                                 <div class="md:col-span-2">
-                                    <label class="{{ $labelClass }}">Jumlah Porsi <span class="text-danger-text">*</span></label>
-                                    <input type="number" :name="'items[' + index + '][quantity]'" :id="'item_quantity_' + index"
+                                    <label :for="'item_quantity_' + index" class="{{ $labelClass }}">Jumlah Porsi <span class="text-danger-text">*</span></label>
+                                    <input type="number" :name="'items[' + index + '][quantity]'" :id="'item_quantity_' + index" aria-label="Jumlah porsi menu"
                                            x-model.number="item.quantity" min="1" step="1" required placeholder="1"
                                            class="{{ $inputClass }}">
                                 </div>
 
                                 <div class="md:col-span-2">
-                                    <label class="{{ $labelClass }}">Harga Satuan (Rp)</label>
-                                    <input type="number" :name="'items[' + index + '][unit_price]'" :id="'item_unit_price_' + index"
+                                    <label :for="'item_unit_price_' + index" class="{{ $labelClass }}">Harga Satuan (Rp)</label>
+                                    <input type="number" :name="'items[' + index + '][unit_price]'" :id="'item_unit_price_' + index" aria-label="Harga satuan per porsi"
                                            x-model.number="item.unit_price" min="0" step="500" placeholder="0"
                                            class="{{ $inputClass }}">
                                 </div>
 
                                 <div class="md:col-span-3">
-                                    <label class="{{ $labelClass }}">Subtotal Baris</label>
+                                    <div class="{{ $labelClass }}">Subtotal Baris</div>
                                     <div class="flex h-[2.625rem] items-center justify-end rounded-input border border-line bg-white px-3 text-body font-semibold text-primary"
                                          :id="'item_subtotal_' + index" x-text="formatRupiah(calculateSubtotal(item))"></div>
                                 </div>
 
                                 <div class="md:col-span-12">
-                                    <input type="text" :name="'items[' + index + '][notes]'" :id="'item_notes_' + index"
+                                    <input type="text" :name="'items[' + index + '][notes]'" :id="'item_notes_' + index" aria-label="Catatan khusus menu"
                                            x-model="item.notes"
                                            placeholder="Catatan khusus menu ini (contoh: kemasan box terpisah, pedas sedang, tanpa MSG)..."
                                            class="{{ $inputClass }}">

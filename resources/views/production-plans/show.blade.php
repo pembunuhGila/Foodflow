@@ -328,6 +328,7 @@
 
                 <a href="{{ route('production-plans.ingredients', $plan) }}"
                    target="_blank"
+                   rel="noopener noreferrer"
                    class="shrink-0 whitespace-nowrap text-small font-medium text-primary transition hover:text-primary-dark">Lihat &amp; cetak lembar kerja bahan</a>
             </div>
 

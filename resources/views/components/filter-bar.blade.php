@@ -10,7 +10,7 @@
                 @endif
             @endforeach
             <x-icon name="search" class="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
-            <input type="search" name="{{ $param }}" value="{{ $search }}" placeholder="{{ $placeholder }}"
+            <input type="search" name="{{ $param }}" value="{{ $search }}" placeholder="{{ $placeholder }}" aria-label="{{ $placeholder }}"
                    class="h-10 w-full rounded-lg border border-line bg-slate-50 pl-10 pr-4 text-sm text-ink placeholder:text-muted/70 focus:bg-white focus:border-primary focus:ring-2 focus:ring-primary/20">
             <button type="submit" class="sr-only">Cari</button>
         </form>

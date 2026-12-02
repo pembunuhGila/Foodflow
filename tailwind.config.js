@@ -24,6 +24,10 @@ export default {
                     subtle: "#EFF6FF",
                 },
                 secondary: "#0284C7",
+                accent: {
+                    DEFAULT: "#06B6D4",
+                    dark: "#0891B2",
+                },
                 tertiary: "#E0F2FE",
                 ink: "#0F172A",
                 muted: "#64748B",

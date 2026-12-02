@@ -14,12 +14,12 @@
         
         <div class="flex items-start justify-between border-b border-line pb-4">
             <div>
-                <h3 class="font-display text-lg font-bold text-ink">Bubuhkan Tanda Tangan Digital</h3>
+                <p class="font-display text-lg font-bold text-ink">Bubuhkan Tanda Tangan Digital</p>
                 <p class="text-xs text-muted mt-1">
                     Atas nama: <strong class="text-ink" x-text="activeName"></strong> (<span x-text="activeRole"></span>)
                 </p>
             </div>
-            <button type="button" @click="signModalOpen = false" class="text-muted hover:text-ink text-2xl font-bold leading-none p-1">&times;</button>
+            <button type="button" @click="signModalOpen = false" aria-label="Tutup modal tanda tangan" class="text-muted hover:text-ink text-2xl font-bold leading-none p-1">&times;</button>
         </div>
 
         {{-- Canvas Area --}}

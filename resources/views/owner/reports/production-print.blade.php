@@ -4,6 +4,8 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="robots" content="noindex, nofollow">
+    <link rel="icon" type="image/png" href="{{ asset('images/Logo.png') }}">
     <title>Laporan Rekapitulasi Produksi - FoodFlow</title>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Plus+Jakarta+Sans:wght@500;600;700&display=swap" rel="stylesheet">
@@ -62,7 +64,7 @@
 
 <body class="min-h-screen bg-canvas p-6 font-sans text-ink" x-data="digitalSignatureApp('Staff Dapur & Produksi', '{{ auth()->user()?->name ?? 'Owner FoodFlow' }}')" x-init="initSignatures()">
 
-    <div class="print-container mx-auto max-w-4xl rounded-card bg-white p-8 shadow-card print:rounded-none print:p-0 print:shadow-none">
+    <main class="print-container mx-auto max-w-4xl rounded-card bg-white p-8 shadow-card print:rounded-none print:p-0 print:shadow-none">
 
         {{-- Bilah atas (tidak ikut tercetak) --}}
         <div class="no-print mb-6 flex flex-wrap items-center justify-between gap-3 border-b border-line pb-4">
@@ -239,7 +241,7 @@
                 </div>
 
                 <div class="inline-block border-b border-muted px-2 pb-0.5">
-                    <input type="text" x-model="signer1Name" 
+                    <input type="text" x-model="signer1Name" aria-label="Nama penanggung jawab produksi dan dapur"
                         class="no-print bg-transparent text-center font-semibold text-ink border-0 focus:ring-1 focus:ring-primary rounded px-2 py-0.5 text-small w-64 hover:bg-slate-50 transition"
                         placeholder="Ketik nama penanggung jawab...">
                     <span class="hidden print:inline font-semibold text-ink" x-text="signer1Name || '( ............................................ )'"></span>
@@ -279,7 +281,7 @@
                 </div>
 
                 <div class="inline-block border-b border-muted px-2 pb-0.5">
-                    <input type="text" x-model="signer2Name" 
+                    <input type="text" x-model="signer2Name" aria-label="Nama owner atau direktur operasional"
                         class="no-print bg-transparent text-center font-semibold text-ink border-0 focus:ring-1 focus:ring-primary rounded px-2 py-0.5 text-small w-64 hover:bg-slate-50 transition"
                         placeholder="Ketik nama owner / direktur...">
                     <span class="hidden print:inline font-semibold text-ink" x-text="signer2Name || '( ............................................ )'"></span>
@@ -288,7 +290,7 @@
             </div>
         </div>
 
-    </div>
+    </main>
 
     @include('components.report-signature-modal')
 

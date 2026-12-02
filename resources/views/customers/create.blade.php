@@ -91,8 +91,8 @@
                 {{-- Status aktif (default tercentang) --}}
                 <div>
                     <input type="hidden" name="is_active" value="0">
-                    <label class="inline-flex items-center gap-2.5 text-body text-ink">
-                        <input type="checkbox" name="is_active" value="1"
+                    <label for="is_active" class="inline-flex items-center gap-2.5 text-body text-ink">
+                        <input id="is_active" type="checkbox" name="is_active" value="1"
                             @checked(old('is_active', true))
                             class="h-4 w-4 rounded border-line text-primary focus:ring-primary">
                         Pelanggan Aktif Memesan Katering

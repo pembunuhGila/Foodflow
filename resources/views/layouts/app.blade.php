@@ -9,7 +9,11 @@
     <meta name="theme-color" content="#1D4ED8">
     <link rel="icon" type="image/png" href="{{ asset('images/Logo.png') }}">
 
-    <title>@yield('title', config('app.name', 'FoodFlow')) — {{ config('app.name', 'FoodFlow') }}</title>
+    @php
+        $appName = config('app.name', 'FoodFlow');
+        $resolvedTitle = trim((string) $__env->yieldContent('title')) ?: ($resolvedPageTitle ?? '');
+    @endphp
+    <title>{{ $resolvedTitle !== '' && $resolvedTitle !== $appName ? "{$resolvedTitle} — {$appName}" : $appName }}</title>
 
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Plus+Jakarta+Sans:wght@500;600;700&display=swap" rel="stylesheet">

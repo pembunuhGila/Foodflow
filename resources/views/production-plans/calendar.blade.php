@@ -42,8 +42,8 @@
             {{-- Kontrol Pemilih Bulan --}}
             <div class="inline-flex items-center gap-2 rounded-card border border-line bg-white p-1.5 shadow-card">
                 <a href="{{ route('production-plans.calendar', ['month' => $prevMonth, 'year' => $prevYear]) }}"
-                   class="inline-flex h-9 w-9 items-center justify-center rounded-lg border border-line text-slate-600 hover:bg-slate-50 hover:text-primary transition"
-                   title="Bulan sebelumnya">
+                   class="inline-flex h-10 w-10 items-center justify-center rounded-lg border border-line text-slate-600 hover:bg-slate-50 hover:text-primary transition"
+                   title="Bulan sebelumnya" aria-label="Bulan sebelumnya">
                     <x-icon name="chevron-left" class="h-4 w-4" />
                 </a>
 
@@ -52,8 +52,8 @@
                 </div>
 
                 <a href="{{ route('production-plans.calendar', ['month' => $nextMonth, 'year' => $nextYear]) }}"
-                   class="inline-flex h-9 w-9 items-center justify-center rounded-lg border border-line text-slate-600 hover:bg-slate-50 hover:text-primary transition"
-                   title="Bulan berikutnya">
+                   class="inline-flex h-10 w-10 items-center justify-center rounded-lg border border-line text-slate-600 hover:bg-slate-50 hover:text-primary transition"
+                   title="Bulan berikutnya" aria-label="Bulan berikutnya">
                     <x-icon name="chevron-right" class="h-4 w-4" />
                 </a>
 

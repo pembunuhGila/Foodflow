@@ -167,6 +167,7 @@
 
                                 <td class="px-6 py-4">
                                     <input type="number" name="items[{{ $index }}][actual_quantity]"
+                                           aria-label="Porsi aktual {{ $detail->product->name }}"
                                            value="{{ $initialInput }}" min="0" step="1"
                                            placeholder="{{ $detail->planned_quantity }}" required
                                            class="{{ $inputClass }} text-right @error("items.{$index}.actual_quantity") border-danger-text @enderror">
@@ -177,6 +178,7 @@
 
                                 <td class="px-6 py-4">
                                     <input type="text" name="items[{{ $index }}][notes]"
+                                           aria-label="Catatan produksi {{ $detail->product->name }}"
                                            value="{{ old("items.{$index}.notes", $detail->production?->notes) }}"
                                            placeholder="Contoh: rasa dan kematangan sesuai SOP"
                                            class="{{ $inputClass }}">
