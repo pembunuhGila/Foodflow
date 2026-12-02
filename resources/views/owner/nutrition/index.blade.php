@@ -22,7 +22,7 @@
     <div class="space-y-6">
 
         <!-- Rata-rata nutrisi menu -->
-        <div class="grid grid-cols-2 gap-4 lg:grid-cols-5">
+        <div class="grid grid-cols-[repeat(auto-fit,minmax(10rem,1fr))] gap-4">
             @foreach ($stats as [$label, $value, $unit, $target])
             <x-card class="!p-4">
                 <div class="text-label uppercase text-muted">{{ $label }}</div>
@@ -35,11 +35,11 @@
         <!-- Tabel menu & profil gizi -->
         <x-card :padding="false" class="overflow-hidden">
             <div class="border-b border-line px-6 py-4">
-                <h3 class="font-display text-h3 text-ink">Daftar Menu Hidangan Aktif & Evaluasi Keseimbangan Gizi</h3>
+                <h3 class="font-display text-h3 text-ink">Daftar Menu Hidangan Aktif &amp; Evaluasi Keseimbangan Gizi</h3>
                 <p class="mt-0.5 text-small text-muted">Memastikan hidangan katering sehat memenuhi proporsi gizi seimbang harian.</p>
             </div>
 
-            <div class="overflow-x-auto">
+            <div tabindex="0" role="region" aria-label="Daftar menu hidangan aktif dan profil gizi" class="table-region">
                 <table class="min-w-full text-body">
                     <thead class="bg-primary/5">
                         <tr>

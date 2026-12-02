@@ -3,9 +3,28 @@
 @tailwind utilities;
 
 
+:root {
+    --brand-color: #2563eb;
+    --brand-color-dark: #1d4ed8;
+    --icon-check: url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='white' stroke-width='3.5' stroke-linecap='round' stroke-linejoin='round'%3e%3cpolyline points='20 6 9 17 4 12'/%3e%3c/svg%3e");
+    --icon-chevron-down: url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' fill='none' viewBox='0 0 20 20'%3e%3cpath stroke='%2364748b' stroke-linecap='round' stroke-linejoin='round' stroke-width='1.5' d='M6 8l4 4 4-4'/%3e%3c/svg%3e");
+    color-scheme: light;
+}
+
 @layer base {
+    html {
+        scrollbar-color: #94a3b8 #f1f5f9;
+        scrollbar-width: auto;
+    }
+
     body {
         @apply bg-canvas text-ink font-sans antialiased;
+        accent-color: var(--brand-color);
+    }
+
+    ::selection {
+        background-color: rgb(37 99 235 / 0.18);
+        color: #0f172a;
     }
 
     h1,
@@ -14,11 +33,100 @@
         @apply font-display;
     }
 
-    select {
+    textarea {
+        resize: vertical;
+    }
+
+    :is(a, button, input, select, textarea, summary, [tabindex]):focus-visible {
+        outline: 2px solid var(--brand-color-dark);
+        outline-offset: 2px;
+    }
+
+    /* Single consistent brand chevron across browsers without duplicate native arrows */
+    select:not([multiple]):not([size]) {
+        appearance: none !important;
+        -webkit-appearance: none !important;
+        -moz-appearance: none !important;
+        background-image: var(--icon-chevron-down) !important;
+        background-position: right 0.65rem center !important;
+        background-repeat: no-repeat !important;
+        background-size: 1.25em 1.25em !important;
+        padding-right: 2.5rem !important;
+    }
+
+    select:not([multiple]):not([size])::picker-icon {
+        display: none !important;
+    }
+
+    /* Accessible branded checkbox with explicit checked indicator & forced-colors support */
+    input[type="checkbox"] {
         appearance: none;
         -webkit-appearance: none;
-        -moz-appearance: none;
-        padding-right: 2.5rem !important;
+        display: inline-grid;
+        place-content: center;
+        background-color: #ffffff;
+        border: 1.5px solid #cbd5e1;
+        border-radius: 0.25rem;
+        cursor: pointer;
+        transition: background-color 150ms ease, border-color 150ms ease;
+    }
+
+    input[type="checkbox"]::before {
+        content: "";
+        inline-size: 0.75em;
+        block-size: 0.75em;
+        background-color: #ffffff;
+        mask: var(--icon-check) no-repeat center / contain;
+        -webkit-mask: var(--icon-check) no-repeat center / contain;
+        transform: scale(0);
+    }
+
+    @media (prefers-reduced-motion: no-preference) {
+        input[type="checkbox"]::before {
+            transition: transform 150ms ease;
+        }
+    }
+
+    input[type="checkbox"]:checked {
+        background-color: var(--brand-color);
+        border-color: var(--brand-color);
+        background-image: none;
+    }
+
+    input[type="checkbox"]:checked::before {
+        transform: scale(1);
+    }
+
+    @media (forced-colors: active) {
+        input[type="checkbox"]::before {
+            background-color: CanvasText;
+        }
+    }
+
+    input[type="checkbox"]:disabled {
+        cursor: not-allowed;
+        opacity: 0.5;
+    }
+}
+
+@layer components {
+    /* Accessible scrollable data table region with container-query support */
+    .table-region {
+        overflow-x: auto;
+        max-inline-size: 100%;
+        container-type: inline-size;
+        -webkit-overflow-scrolling: touch;
+    }
+
+    .table-region:focus-visible {
+        outline: 2px solid var(--brand-color-dark);
+        outline-offset: -2px;
+    }
+
+    .table-region thead th {
+        position: sticky;
+        inset-block-start: 0;
+        z-index: 1;
     }
 }
 

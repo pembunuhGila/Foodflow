@@ -34,7 +34,7 @@
         {{-- Panel kiri: branding katering operasional --}}
         <aside class="relative hidden min-h-screen overflow-hidden bg-gradient-to-br from-slate-900 via-blue-950 to-blue-900 px-10 py-10 lg:px-12 lg:py-10 text-white lg:flex lg:flex-col lg:justify-between shadow-2xl">
             <div class="relative flex items-center gap-3">
-                <span class="flex h-11 w-14 items-center justify-center rounded-lg bg-white/10 p-2 border border-white/20">
+                <span class="flex h-11 w-14 items-center justify-center rounded-lg bg-white/95 p-1.5 border border-white/40 shadow-sm">
                     <x-brand-logo class="h-full w-full object-contain" />
                 </span>
                 <div class="leading-tight">
