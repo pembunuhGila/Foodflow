@@ -73,17 +73,22 @@ class SeoOptimizationTest extends TestCase
         $this->assertLessThanOrEqual(160, mb_strlen($descMatch[1]));
     }
 
-    public function test_login_page_blocks_search_engine_indexing_and_passes_accessibility_checks(): void
+    public function test_login_page_allows_search_engine_indexing_and_passes_accessibility_checks(): void
     {
         $response = $this->get('/login');
         $html = (string) $response->getContent();
 
         $response->assertOk();
-        $response->assertSee('<meta name="robots" content="noindex, nofollow">', false);
+        $response->assertSee('<meta name="robots" content="index, follow">', false);
         $response->assertDontSee('<h2', false);
         $response->assertSee('flex h-11 w-11 -translate-y-1/2', false);
-        $response->assertSee('href="tel:+62341491234"', false);
+        $response->assertSee(route('account-request.create'), false);
         $this->assertStringContainsString('<h1', $html);
+
+        $forgot = $this->get('/forgot-password');
+        $forgot->assertOk();
+        $forgot->assertSee('<meta name="robots" content="noindex, nofollow">', false);
+        $forgot->assertDontSee('text-tiny', false);
     }
 
     public function test_sitemap_xml_endpoint_returns_valid_xml_document(): void
@@ -112,6 +117,7 @@ class SeoOptimizationTest extends TestCase
 
         $robots = file_get_contents($robotsPath);
         $this->assertStringContainsString('Allow: /', (string) $robots);
+        $this->assertStringNotContainsString('Disallow: /login', (string) $robots);
         $this->assertStringContainsString('Disallow: /admin/', (string) $robots);
         $this->assertStringContainsString('Disallow: /dashboard', (string) $robots);
         $this->assertStringContainsString('Sitemap: https://foodflow-app.duckdns.org/sitemap.xml', (string) $robots);

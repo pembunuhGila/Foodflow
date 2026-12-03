@@ -65,7 +65,11 @@
         ? \App\Models\PasswordResetRequest::whereIn('status', $pendingResetStatuses)->count()
         : 0;
 
-    $actionTotal = $pendingRequestCount + $pendingResetCount + $attentionCount + $draftPlanCount;
+    $pendingAccountRequestCount = \Illuminate\Support\Facades\Schema::hasTable('account_requests')
+        ? \App\Models\AccountRequest::where('status', \App\Enums\AccountRequestStatus::Diajukan)->count()
+        : 0;
+
+    $actionTotal = $pendingRequestCount + $pendingResetCount + $pendingAccountRequestCount + $attentionCount + $draftPlanCount;
 
     // ---------- Alur kerja hari ini ----------
     $flow = [
@@ -108,6 +112,7 @@
 
     // ---------- Perlu tindakan ----------
     $actions = [
+        ['label' => 'Permintaan akun staf baru',     'caption' => 'Menunggu persetujuan admin',        'count' => $pendingAccountRequestCount, 'tone' => 'warning', 'href' => $r('admin.account-requests.index')],
         ['label' => 'Permintaan bahan menunggu',   'caption' => 'Perlu diverifikasi gudang',         'count' => $pendingRequestCount, 'tone' => 'warning', 'href' => $r('material-requests.index')],
         ['label' => 'Permintaan reset password',   'caption' => 'Menunggu diproses admin',            'count' => $pendingResetCount,   'tone' => 'warning', 'href' => $firstRoute(['admin.password-resets.index', 'admin.password-reset-requests.index'])],
         ['label' => 'Stok menipis atau habis',     'caption' => 'Di bawah batas minimum',             'count' => $attentionCount,      'tone' => 'danger',  'href' => $r('stock-cards.index')],

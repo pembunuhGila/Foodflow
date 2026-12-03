@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\Auth\AccountRequestController;
 use App\Http\Controllers\Auth\AuthenticatedSessionController;
 use App\Http\Controllers\Auth\ConfirmablePasswordController;
 use App\Http\Controllers\Auth\EmailVerificationNotificationController;
@@ -35,6 +36,14 @@ Route::middleware('guest')->group(function () {
 
     Route::post('reset-password', [NewPasswordController::class, 'store'])
         ->name('password.store');
+
+    // Formulir pengajuan akun staf operasional oleh calon pengguna internal
+    Route::get('account-request', [AccountRequestController::class, 'create'])
+        ->name('account-request.create');
+
+    Route::post('account-request', [AccountRequestController::class, 'store'])
+        ->middleware('throttle:account-request')
+        ->name('account-request.store');
 
     // Autentikasi Google via Laravel Socialite (SSO & Quick Login / Reset Bypass)
     Route::get('auth/google', [SocialiteController::class, 'redirectToGoogle'])
