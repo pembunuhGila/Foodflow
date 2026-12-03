@@ -125,9 +125,11 @@ class SocialiteController extends Controller
 
             RateLimiter::clear($throttleKey);
 
-            // 6. Login pengguna (sesi berakhir saat browser ditutup)
+            // 6. Login pengguna (sesi berakhir saat browser/tab ditutup)
             Auth::login($user, remember: false);
             $request->session()->regenerate();
+            $request->session()->put('auth_tab_token', Str::random(32));
+            $request->session()->put('auth_tab_fresh', true);
             $request->session()->save();
 
             // 7. Mencegah redirect loop: bersihkan url.intended jika mengarah ke halaman login atau auth Google

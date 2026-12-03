@@ -7,6 +7,7 @@
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Plus+Jakarta+Sans:wght@500;600;700&display=swap" rel="stylesheet">
     @vite(['resources/css/app.css', 'resources/js/app.js'])
+    <x-tab-session-guard />
     <style>
         @page {
             size: A4 portrait;
@@ -55,7 +56,7 @@
     </style>
 </head>
 <body class="min-h-screen bg-canvas p-6 font-sans text-ink antialiased"
-      x-data="directSignatureExportApp('{{ $user?->name ?? 'Admin FoodFlow' }}')"
+      x-data="directSignatureExportApp(@js($user?->name ?? 'Admin FoodFlow'))"
       x-init="init()">
 
     {{-- Toolbar Aksi Atas (Hanya tampil di layar browser, tersembunyi saat dicetak) --}}

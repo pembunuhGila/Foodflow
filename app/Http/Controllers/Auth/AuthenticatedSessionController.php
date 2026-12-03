@@ -8,6 +8,7 @@ use App\Models\User;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Str;
 use Illuminate\View\View;
 
 class AuthenticatedSessionController extends Controller
@@ -28,11 +29,31 @@ class AuthenticatedSessionController extends Controller
         $request->authenticate();
 
         $request->session()->regenerate();
+        $request->session()->put('auth_tab_token', Str::random(32));
+        $request->session()->put('auth_tab_fresh', true);
 
         /** @var User $user */
         $user = $request->user();
 
         return redirect()->intended(route($user->getDashboardRoute(), absolute: false));
+    }
+
+    /**
+     * Akhiri sesi ketika seluruh tab aktif sebelumnya telah ditutup oleh pengguna.
+     */
+    public function tabExpired(Request $request): RedirectResponse
+    {
+        Auth::guard('web')->logout();
+
+        $request->session()->invalidate();
+        $request->session()->regenerateToken();
+
+        if ($request->input('redirect') === 'welcome') {
+            return redirect()->route('welcome');
+        }
+
+        return redirect()->route('login')
+            ->with('status', 'Sesi Anda telah berakhir karena tab sebelumnya ditutup. Silakan masuk kembali.');
     }
 
     /**

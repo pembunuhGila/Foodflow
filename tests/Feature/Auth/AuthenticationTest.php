@@ -139,4 +139,38 @@ class AuthenticationTest extends TestCase
 
         $response->assertStatus(403);
     }
+
+    public function test_login_stores_tab_session_token_and_renders_guard_on_dashboard(): void
+    {
+        $gudang = User::factory()->gudang()->create();
+
+        $response = $this->post('/login', [
+            'email' => $gudang->email,
+            'password' => 'password',
+        ]);
+
+        $response->assertSessionHas('auth_tab_token');
+        $response->assertSessionHas('auth_tab_fresh', true);
+
+        $dashboard = $this->followRedirects($response);
+        $dashboard->assertOk();
+        $dashboard->assertSee('foodflow_tab_guard', false);
+        $dashboard->assertSee('foodflow_tab_token', false);
+    }
+
+    public function test_tab_expired_endpoint_logs_out_user_and_redirects(): void
+    {
+        $gudang = User::factory()->gudang()->create();
+
+        $loginRedirect = $this->actingAs($gudang)->post(route('session.tab-expired'));
+        $this->assertGuest();
+        $loginRedirect->assertRedirect(route('login'));
+        $loginRedirect->assertSessionHas('status');
+
+        $welcomeRedirect = $this->actingAs($gudang)->post(route('session.tab-expired'), [
+            'redirect' => 'welcome',
+        ]);
+        $this->assertGuest();
+        $welcomeRedirect->assertRedirect(route('welcome'));
+    }
 }

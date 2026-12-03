@@ -120,6 +120,7 @@
     </noscript>
 
     @vite(['resources/css/app.css', 'resources/js/app.js'])
+    <x-tab-session-guard redirect-to="welcome" />
 
     <style>
         [x-cloak] {

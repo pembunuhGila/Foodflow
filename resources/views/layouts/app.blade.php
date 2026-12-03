@@ -24,6 +24,7 @@
     </noscript>
 
     @vite(['resources/css/app.css', 'resources/js/app.js'])
+    <x-tab-session-guard />
     <style>
         [x-cloak] {
             display: none !important

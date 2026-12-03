@@ -121,4 +121,7 @@
             <span>Masuk dengan Akun Google</span>
         </a>
     </form>
+    <script>
+        try { sessionStorage.removeItem('foodflow_tab_token'); } catch (e) {}
+    </script>
 </x-guest-layout>

@@ -72,6 +72,8 @@ class SocialiteAuthenticationTest extends TestCase
         $response->assertRedirect(route('admin.dashboard'));
         $this->assertAuthenticatedAs($user);
         $this->assertNull($user->fresh()->remember_token);
+        $response->assertSessionHas('auth_tab_token');
+        $response->assertSessionHas('auth_tab_fresh', true);
         $this->assertDatabaseHas('users', [
             'id' => $user->id,
             'google_id' => 'google-id-12345',
