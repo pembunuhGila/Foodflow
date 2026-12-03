@@ -68,7 +68,6 @@
             }
         }
 
-
         .float-card {
             animation: floatCard 5.5s ease-in-out infinite;
         }
@@ -114,34 +113,10 @@
     ];
 
     $roles = [
-    ['cart', 'Admin & Kasir Katering', [
-    'Input pesanan katering (nasi kotak, event, langganan)',
-    'Manajemen data master pelanggan & supplier',
-    'Kelola Purchase Order pengadaan bahan baku',
-    'Approval permohonan reset password staf',
-    'Kontrol akses akun & status pegawai',
-    ]],
-    ['package', 'Staff Gudang / Logistik', [
-    'Pantau saldo stok bahan mentah realtime',
-    'Verifikasi pengeluaran bahan untuk dapur masak',
-    'Kartu mutasi persediaan (Stock Card)',
-    'Penyesuaian fisik opname stok berkala',
-    'Pemeriksaan fisik bahan masuk dari supplier',
-    ]],
-    ['book', 'Head Chef & Produksi', [
-    'Akses jadwal masak harian dapur katering',
-    'Kalkulasi resep & gramasi bahan otomatis',
-    'Ajukan permintaan bahan masak ke gudang',
-    'Catat realisasi porsi matang & suhu sajian',
-    'Input pemakaian riil bahan per batch masak',
-    ]],
-    ['activity', 'Owner & Manajemen', [
-    'Dashboard live omset porsi & status pesanan',
-    'Monitoring capaian produksi dapur realtime',
-    'Evaluasi kepatuhan komposisi menu',
-    'Cetak laporan rekapitulasi produksi PDF',
-    'Cetak laporan mutasi persediaan gudang PDF',
-    ]],
+    ['cart', 'Admin & Kasir Katering', ['Input pesanan katering (nasi kotak, event, langganan)', 'Manajemen data master pelanggan & supplier', 'Kelola Purchase Order pengadaan bahan baku', 'Approval permohonan reset password staf', 'Kontrol akses akun & status pegawai']],
+    ['package', 'Staff Gudang / Logistik', ['Pantau saldo stok bahan mentah realtime', 'Verifikasi pengeluaran bahan untuk dapur masak', 'Kartu mutasi persediaan (Stock Card)', 'Penyesuaian fisik opname stok berkala', 'Pemeriksaan fisik bahan masuk dari supplier']],
+    ['book', 'Head Chef & Produksi', ['Akses jadwal masak harian dapur katering', 'Kalkulasi resep & gramasi bahan otomatis', 'Ajukan permintaan bahan masak ke gudang', 'Catat realisasi porsi matang & suhu sajian', 'Input pemakaian riil bahan per batch masak']],
+    ['activity', 'Owner & Manajemen', ['Dashboard live omset porsi & status pesanan', 'Monitoring capaian produksi dapur realtime', 'Evaluasi kepatuhan komposisi menu', 'Cetak laporan rekapitulasi produksi PDF', 'Cetak laporan mutasi persediaan gudang PDF']],
     ];
 
     $modules = [
@@ -192,17 +167,14 @@
 
     $heroStats = [['4', 'Role Terintegrasi'], ['18+', 'Modul Katering'], ['Real-time', 'Dashboard Operasional']];
 
-    $btnPrimary = 'inline-flex items-center justify-center gap-2 rounded-full bg-primary px-6 py-3 text-body font-semibold text-white shadow-sm transition hover:bg-primary-dark active:scale-[0.98]';
-    $btnLight = 'inline-flex items-center justify-center gap-2 rounded-full bg-white px-6 py-3 text-body font-semibold text-primary shadow-sm border border-line transition hover:bg-slate-50 active:scale-[0.98]';
-    $sectionTag = 'mb-4 inline-flex items-center rounded-full border border-primary/20 bg-primary/10 px-4 py-1.5 text-label uppercase text-primary font-bold';
+    $btnPrimary = 'inline-flex items-center justify-center gap-2 rounded-full bg-primary px-6 py-3 text-body font-semibold text-white transition hover:bg-primary-container hover:shadow-glow active:scale-[0.98]';
+    $btnLight = 'inline-flex items-center justify-center gap-2 rounded-full bg-white px-6 py-3 text-body font-semibold text-primary shadow-sm border border-line transition hover:bg-sky-50 active:scale-[0.98]';
+    $sectionTag = 'mb-4 inline-flex items-center rounded-full border border-info-border bg-info-bg px-4 py-1.5 text-label uppercase text-info-text';
     @endphp
 
-    {{-- ===== NAVBAR (melayang rapi) ===== --}}
     {{-- ===== NAVBAR (pill melayang) ===== --}}
     <nav class="fixed left-1/2 top-3 z-50 w-[calc(100%-1.5rem)] max-w-6xl -translate-x-1/2 rounded-full border border-line transition-all duration-300 print:hidden sm:top-4 sm:w-[calc(100%-3rem)]"
-        :class="scrolled
-        ? 'bg-white/95 shadow-[0_10px_30px_-10px_rgba(29,78,216,0.25)] backdrop-blur-md'
-        : 'bg-white/80 shadow-sm backdrop-blur-md'">
+        :class="scrolled ? 'bg-white/95 shadow-popover backdrop-blur-md' : 'bg-white/80 shadow-sm backdrop-blur-md'">
 
         <div class="grid h-14 grid-cols-[auto_1fr] items-center gap-3 pl-3 pr-2 sm:h-16 sm:pl-4 sm:pr-3 lg:grid-cols-[1fr_auto_1fr] lg:pl-5">
 
@@ -221,26 +193,17 @@
             {{-- Menu desktop (tepat di tengah) --}}
             <div class="hidden items-center gap-1 lg:flex">
                 @foreach ($nav as [$href, $label])
-                <a href="{{ $href }}"
-                    class="rounded-full px-4 py-2 text-body font-medium text-slate-600 transition hover:bg-primary/10 hover:text-primary">
-                    {{ $label }}
-                </a>
+                <a href="{{ $href }}" class="rounded-full px-4 py-2 text-body font-medium text-slate-600 transition hover:bg-primary/10 hover:text-primary">{{ $label }}</a>
                 @endforeach
             </div>
 
             {{-- Tombol aksi desktop --}}
             <div class="hidden justify-self-end lg:block">
                 @auth
-                <a href="{{ route('dashboard') }}"
-                    class="inline-flex items-center gap-2 rounded-full bg-primary px-5 py-2.5 text-body font-semibold text-white shadow-sm transition hover:bg-primary-dark active:scale-[0.98]">
-                    <x-icon name="grid" class="h-4 w-4" /> Buka Dashboard
-                </a>
+                <a href="{{ route('dashboard') }}" class="{{ $btnPrimary }} !px-5 !py-2.5"><x-icon name="grid" class="h-4 w-4" /> Buka Dashboard</a>
                 @else
                 @if (Route::has('login'))
-                <a href="{{ route('login') }}"
-                    class="inline-flex items-center gap-2 rounded-full bg-primary px-5 py-2.5 text-body font-semibold text-white shadow-sm transition hover:bg-primary-dark active:scale-[0.98]">
-                    <x-icon name="arrow" class="h-4 w-4" /> Login Petugas
-                </a>
+                <a href="{{ route('login') }}" class="{{ $btnPrimary }} !px-5 !py-2.5"><x-icon name="arrow" class="h-4 w-4" /> Login Petugas</a>
                 @endif
                 @endauth
             </div>
@@ -263,26 +226,16 @@
             x-transition:leave-start="opacity-100"
             x-transition:leave-end="opacity-0"
             @click.outside="mobileMenuOpen = false"
-            class="absolute inset-x-0 top-full mt-2 rounded-3xl border border-line bg-white p-3 shadow-dropdown lg:hidden">
+            class="absolute inset-x-0 top-full mt-2 rounded-3xl border border-line bg-white p-3 shadow-popover lg:hidden">
             <div class="flex flex-col gap-1">
                 @foreach ($nav as [$href, $label])
-                <a href="{{ $href }}" @click="mobileMenuOpen = false"
-                    class="rounded-full px-4 py-2.5 text-body font-medium text-slate-600 transition hover:bg-primary/10 hover:text-primary">
-                    {{ $label }}
-                </a>
+                <a href="{{ $href }}" @click="mobileMenuOpen = false" class="rounded-full px-4 py-2.5 text-body font-medium text-slate-600 transition hover:bg-primary/10 hover:text-primary">{{ $label }}</a>
                 @endforeach
-
                 @auth
-                <a href="{{ route('dashboard') }}"
-                    class="mt-2 inline-flex items-center justify-center gap-2 rounded-full bg-primary px-5 py-3 text-body font-semibold text-white">
-                    Buka Dashboard
-                </a>
+                <a href="{{ route('dashboard') }}" class="{{ $btnPrimary }} mt-2">Buka Dashboard</a>
                 @else
                 @if (Route::has('login'))
-                <a href="{{ route('login') }}"
-                    class="mt-2 inline-flex items-center justify-center gap-2 rounded-full bg-primary px-5 py-3 text-body font-semibold text-white">
-                    Login Petugas
-                </a>
+                <a href="{{ route('login') }}" class="{{ $btnPrimary }} mt-2">Login Petugas</a>
                 @endif
                 @endauth
             </div>
@@ -292,16 +245,16 @@
     {{-- ===== HERO ===== --}}
     <section id="beranda" class="relative flex min-h-[88vh] items-center overflow-hidden bg-gradient-to-br from-wash-from via-wash-via to-wash-to">
         <div class="pointer-events-none absolute inset-0 overflow-hidden">
-            <div class="absolute -right-40 -top-40 h-[520px] w-[520px] rounded-full bg-primary/20 blur-3xl"></div>
-            <div class="absolute -left-28 bottom-0 h-96 w-96 rounded-full bg-tertiary/40 blur-3xl"></div>
+            <div class="absolute -right-40 -top-40 h-[520px] w-[520px] rounded-full bg-primary-container/20 blur-3xl"></div>
+            <div class="absolute -left-28 bottom-0 h-96 w-96 rounded-full bg-cyan-ops/20 blur-3xl"></div>
         </div>
 
         <div class="relative z-10 mx-auto w-full max-w-[100rem] px-4 py-20 sm:px-6 lg:px-12 xl:px-20">
             <div class="grid items-center gap-10 lg:grid-cols-2 xl:gap-16">
 
                 <div>
-                    <div class="mb-6 inline-flex items-center gap-2 rounded-full border border-primary/20 bg-white/80 px-4 py-1.5 text-label uppercase text-primary shadow-card">
-                        <span class="h-2 w-2 rounded-full bg-primary"></span>
+                    <div class="mb-6 inline-flex items-center gap-2 rounded-full border border-info-border bg-white/80 px-4 py-1.5 text-label uppercase text-primary shadow-card">
+                        <span class="h-2 w-2 rounded-full bg-cyan-ops"></span>
                         Platform ERP Manajemen Dapur &amp; Katering Modern
                     </div>
 
@@ -323,9 +276,9 @@
                         <a href="{{ route('login') }}" class="{{ $btnPrimary }}"><x-icon name="arrow" class="h-4 w-4" /> Masuk ke Sistem</a>
                         @endif
                         @endauth
-                        <a href="#erp" class="inline-flex items-center justify-center gap-2 rounded-full border border-line bg-white px-6 py-3 text-body font-medium text-ink shadow-sm transition hover:bg-slate-50">
+                        <a href="#erp" class="inline-flex items-center justify-center gap-2 rounded-full border border-primary-container/25 bg-primary-container/5 px-6 py-3 text-body font-semibold text-primary transition hover:bg-primary-container/10">
                             Lihat Fitur ERP
-                            <x-icon name="chevron" class="h-4 w-4 text-primary" />
+                            <x-icon name="chevron" class="h-4 w-4" />
                         </a>
                     </div>
 
@@ -341,7 +294,7 @@
 
                 {{-- Pratinjau dashboard --}}
                 <div class="float-card relative mx-auto w-full lg:mx-0 lg:max-w-xl lg:justify-self-end">
-                    <div class="overflow-hidden rounded-card border border-line bg-white shadow-card">
+                    <div class="overflow-hidden rounded-card border border-line bg-white shadow-popover">
                         <div class="flex items-center gap-2 border-b border-line bg-primary/5 px-4 py-2.5">
                             <div class="flex gap-1.5">
                                 <span class="h-2.5 w-2.5 rounded-full bg-muted/30"></span>
@@ -360,7 +313,7 @@
                                 ] as [$title, $val, $note])
                                 <div class="rounded-input border border-line bg-white p-3.5">
                                     <div class="text-small text-muted">{{ $title }}</div>
-                                    <div class="font-display text-h1 text-ink">{{ $val }}</div>
+                                    <div class="tabular font-display text-h1 text-ink">{{ $val }}</div>
                                     <div class="mt-0.5 text-small font-medium text-primary">{{ $note }}</div>
                                 </div>
                                 @endforeach
@@ -368,7 +321,7 @@
                             <div class="rounded-input border border-line bg-white p-3.5">
                                 <div class="mb-2 flex justify-between text-small text-muted">
                                     <span class="font-medium">Progres Masak Dapur Sentral</span>
-                                    <span class="font-semibold text-primary">847 / 1.250 porsi</span>
+                                    <span class="tabular font-semibold text-primary">847 / 1.250 porsi</span>
                                 </div>
                                 <x-progress-bar :value="68" :max="100" />
                                 <div class="mt-1.5 flex justify-between text-small text-muted">
@@ -414,17 +367,17 @@
                     <ul class="space-y-3.5">
                         @foreach ($before as $item)
                         <li class="flex items-start gap-3 text-body text-muted">
-                            <x-icon name="close" class="mt-0.5 h-4 w-4 shrink-0 text-muted/60" />
+                            <x-icon name="close" class="mt-0.5 h-4 w-4 shrink-0 text-danger-text/60" />
                             <span>{{ $item }}</span>
                         </li>
                         @endforeach
                     </ul>
                 </div>
 
-                <div class="rounded-card border border-primary/20 bg-primary/5 p-6 sm:p-8">
+                <div class="rounded-card border border-info-border bg-info-bg p-6 sm:p-8">
                     <div class="mb-6 flex items-center gap-3">
                         <span class="flex h-10 w-10 items-center justify-center rounded-input bg-primary text-white"><x-icon name="check" /></span>
-                        <span class="font-display text-h3 text-secondary">Dengan FoodFlow ERP Katering</span>
+                        <span class="font-display text-h3 text-primary">Dengan FoodFlow ERP Katering</span>
                     </div>
                     <ul class="space-y-3.5">
                         @foreach ($after as $item)
@@ -440,7 +393,7 @@
             <p class="mb-6 text-center text-label uppercase text-muted">4 Peran Pengguna Terhubung dalam Satu Ekosistem</p>
             <div class="reveal-group grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-4">
                 @foreach ($roles as [$icon, $role, $items])
-                <div class="flex flex-col rounded-card border border-line bg-white p-5 shadow-card transition hover:-translate-y-1 hover:border-primary/40">
+                <div class="flex flex-col rounded-card border border-line bg-white p-5 shadow-card transition hover:-translate-y-1 hover:border-primary-container/40">
                     <span class="mb-3 flex h-11 w-11 items-center justify-center rounded-input bg-info-bg text-primary"><x-icon :name="$icon" class="h-6 w-6" /></span>
                     <div class="mb-3 font-display text-h3 text-ink">{{ $role }}</div>
                     <ul class="flex-1 space-y-2">
@@ -470,7 +423,7 @@
 
             <div class="reveal-group grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
                 @foreach ($modules as [$icon, $title, $desc, $tags])
-                <div class="group flex flex-col rounded-card border border-line bg-white p-6 shadow-card transition hover:-translate-y-1 hover:border-primary/40">
+                <div class="group flex flex-col rounded-card border border-line bg-white p-6 shadow-card transition hover:-translate-y-1 hover:border-primary-container/40 hover:shadow-popover">
                     <span class="mb-4 flex h-12 w-12 items-center justify-center rounded-input bg-info-bg text-primary transition group-hover:scale-110">
                         <x-icon :name="$icon" class="h-6 w-6" />
                     </span>
@@ -478,7 +431,7 @@
                     <p class="mb-4 flex-1 text-body leading-relaxed text-muted">{{ $desc }}</p>
                     <div class="flex flex-wrap gap-1.5 border-t border-line pt-3">
                         @foreach ($tags as $tag)
-                        <span class="rounded-full bg-primary/10 px-2.5 py-1 text-small font-medium text-primary">{{ $tag }}</span>
+                        <span class="rounded-full border border-sky-200 bg-tertiary px-2.5 py-1 text-small font-medium text-sky-700">{{ $tag }}</span>
                         @endforeach
                     </div>
                 </div>
@@ -486,14 +439,14 @@
             </div>
 
             {{-- Keamanan --}}
-            <div class="reveal mt-12 rounded-card bg-gradient-to-br from-ink to-secondary p-6 shadow-card sm:p-8">
+            <div class="reveal mt-12 rounded-card bg-gradient-to-br from-sidebar-start to-sidebar-end p-6 shadow-card sm:p-8">
                 <div class="grid gap-6 sm:grid-cols-2 lg:grid-cols-4">
                     @foreach ($security as [$icon, $title, $desc])
                     <div class="flex items-start gap-3.5">
-                        <span class="flex h-10 w-10 shrink-0 items-center justify-center rounded-input bg-white/10 text-white"><x-icon :name="$icon" /></span>
+                        <span class="flex h-10 w-10 shrink-0 items-center justify-center rounded-input bg-white/10 text-sky-300"><x-icon :name="$icon" /></span>
                         <div>
                             <div class="mb-1 text-body font-semibold text-white">{{ $title }}</div>
-                            <div class="text-small leading-relaxed text-white/60">{{ $desc }}</div>
+                            <div class="text-small leading-relaxed text-blue-100/70">{{ $desc }}</div>
                         </div>
                     </div>
                     @endforeach
@@ -503,12 +456,12 @@
     </section>
 
     {{-- ===== PROFIL DAPUR ===== --}}
-    <section id="profil" class="bg-gradient-to-br from-ink via-ink to-secondary py-20">
+    <section id="profil" class="bg-gradient-to-br from-sidebar-start to-sidebar-end py-20">
         <div class="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
             <div class="reveal mb-12 text-center">
                 <div class="mb-4 inline-flex items-center rounded-full border border-white/20 bg-white/10 px-4 py-1.5 text-label uppercase text-white">Kapasitas &amp; Skala Dapur</div>
                 <h2 class="mb-3 font-display text-3xl font-bold text-white sm:text-4xl">Dapur Sentral FoodFlow Katering</h2>
-                <p class="mx-auto max-w-xl text-body text-white/70">
+                <p class="mx-auto max-w-xl text-body text-blue-100/80">
                     Kapasitas produksi harian dan data operasional yang dikelola secara terpusat melalui sistem FoodFlow ERP.
                 </p>
             </div>
@@ -516,10 +469,10 @@
             <div class="reveal-group mb-10 grid grid-cols-2 gap-4 sm:gap-5 lg:grid-cols-4">
                 @foreach ($stats as [$icon, $val, $label, $sub])
                 <div class="rounded-card border border-white/15 bg-white/10 p-5 text-center backdrop-blur-sm">
-                    <span class="mx-auto mb-3.5 flex h-12 w-12 items-center justify-center rounded-input bg-white/10 text-white"><x-icon :name="$icon" class="h-6 w-6" /></span>
-                    <div class="mb-1 font-display text-3xl font-bold text-white">{{ $val }}</div>
+                    <span class="mx-auto mb-3.5 flex h-12 w-12 items-center justify-center rounded-input bg-white/10 text-sky-300"><x-icon :name="$icon" class="h-6 w-6" /></span>
+                    <div class="tabular mb-1 font-display text-3xl font-bold text-white">{{ $val }}</div>
                     <div class="mb-0.5 text-body font-semibold text-white">{{ $label }}</div>
-                    <div class="text-small text-white/60">{{ $sub }}</div>
+                    <div class="text-small text-blue-100/70">{{ $sub }}</div>
                 </div>
                 @endforeach
             </div>
@@ -527,7 +480,7 @@
             <div class="reveal-group grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
                 @foreach ($profile as [$label, $val])
                 <div class="rounded-input border border-white/15 bg-white/5 p-4">
-                    <div class="mb-0.5 text-label uppercase text-white/50">{{ $label }}</div>
+                    <div class="mb-0.5 text-label uppercase text-blue-100/60">{{ $label }}</div>
                     <div class="text-body font-medium text-white">{{ $val }}</div>
                 </div>
                 @endforeach
@@ -548,24 +501,24 @@
 
             <div class="reveal-group mb-12 grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-5">
                 @foreach ($groups as [$label, $example, $kcal])
-                <div class="rounded-card border border-line bg-canvas p-5 text-center transition hover:-translate-y-1 hover:border-primary/40">
+                <div class="rounded-card border border-line bg-canvas p-5 text-center transition hover:-translate-y-1 hover:border-primary-container/40">
                     <div class="mb-1 text-body font-semibold text-ink">{{ $label }}</div>
                     <div class="mb-3 text-small leading-relaxed text-muted">{{ $example }}</div>
-                    <span class="inline-flex items-center rounded-full bg-primary/10 px-2.5 py-0.5 text-small font-semibold text-primary">{{ $kcal }}</span>
+                    <span class="tabular inline-flex items-center rounded-full border border-success-border bg-success-bg px-2.5 py-0.5 text-small font-semibold text-success-text">{{ $kcal }}</span>
                 </div>
                 @endforeach
             </div>
 
             <div class="reveal-group grid gap-6 sm:grid-cols-3">
                 @foreach ($packages as [$type, $title, $price, $items])
-                <div class="flex flex-col overflow-hidden rounded-card border border-line bg-white shadow-card transition hover:-translate-y-1 hover:border-primary/40">
+                <div class="flex flex-col overflow-hidden rounded-card border border-line bg-white shadow-card transition hover:-translate-y-1 hover:border-primary-container/40">
                     <div class="border-b border-line bg-primary/5 p-5">
                         <div class="text-label uppercase text-primary">{{ $type }}</div>
                         <div class="font-display text-h3 text-ink">{{ $title }}</div>
                     </div>
                     <div class="flex items-center justify-between border-b border-line px-5 py-3">
                         <span class="text-small font-medium text-muted">Estimasi Harga</span>
-                        <span class="rounded-full bg-primary px-3 py-1 text-small font-semibold text-white">{{ $price }}</span>
+                        <span class="tabular rounded-full bg-primary px-3 py-1 text-small font-semibold text-white">{{ $price }}</span>
                     </div>
                     <ul class="flex-1 space-y-2.5 p-5">
                         @foreach ($items as $item)
@@ -586,10 +539,10 @@
     </section>
 
     {{-- ===== PORTAL / CTA ===== --}}
-    <section class="relative overflow-hidden bg-gradient-to-br from-ink via-secondary to-primary py-20">
+    <section class="relative overflow-hidden bg-gradient-to-br from-sidebar-start via-sidebar-end to-primary-container py-20">
         <div class="pointer-events-none absolute inset-0">
             <div class="absolute -left-24 -top-24 h-80 w-80 rounded-full bg-white/10 blur-2xl"></div>
-            <div class="absolute -bottom-24 -right-24 h-80 w-80 rounded-full bg-tertiary/20 blur-2xl"></div>
+            <div class="absolute -bottom-24 -right-24 h-80 w-80 rounded-full bg-cyan-ops/25 blur-2xl"></div>
         </div>
 
         <div class="relative z-10 mx-auto max-w-4xl px-4 text-center sm:px-6 lg:px-8">
@@ -599,11 +552,11 @@
             </div>
 
             <h2 class="mb-4 font-display text-3xl font-bold text-white sm:text-4xl">Kelola Bisnis Katering Anda<br class="hidden sm:block"> Lebih Rapi &amp; Terukur Hari Ini</h2>
-            <p class="mx-auto mb-10 max-w-lg text-body text-white/80">
+            <p class="mx-auto mb-10 max-w-lg text-body text-blue-100/85">
                 Masuk ke sistem FoodFlow dengan akun yang sudah didaftarkan Admin. Tersedia Single Sign-On (SSO) Google untuk kemudahan akses seluruh tim.
             </p>
 
-            <div class="reveal mx-auto max-w-md rounded-card border border-white/25 bg-white/10 p-6 shadow-card backdrop-blur-md sm:p-8">
+            <div class="reveal mx-auto max-w-md rounded-card border border-white/25 bg-white/10 p-6 shadow-modal backdrop-blur-md sm:p-8">
                 <div class="mb-6 grid grid-cols-2 gap-2.5">
                     @foreach ([['cart', 'Admin & Kasir'], ['package', 'Staf Gudang'], ['book', 'Chef & Produksi'], ['activity', 'Owner / Manager']] as [$ic, $r])
                     <div class="flex items-center gap-2 rounded-input bg-white/15 px-3 py-2 text-left">
@@ -627,7 +580,7 @@
                 @endif
                 @endauth
 
-                <p class="mt-4 text-center text-small text-white/80">
+                <p class="mt-4 text-center text-small text-blue-100/85">
                     Belum punya akun? Hubungi Admin Dapur — <span class="font-semibold text-white">(0341) 491-234</span>
                 </p>
             </div>
@@ -684,7 +637,7 @@
                         'Perlindungan Privasi Data Pelanggan',
                         ] as $std)
                         <li class="flex items-start gap-2 text-small">
-                            <x-icon name="check" class="mt-0.5 h-3.5 w-3.5 shrink-0 text-tertiary" />
+                            <x-icon name="check" class="mt-0.5 h-3.5 w-3.5 shrink-0 text-sky-300" />
                             <span>{{ $std }}</span>
                         </li>
                         @endforeach
