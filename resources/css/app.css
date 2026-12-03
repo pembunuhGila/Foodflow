@@ -2,6 +2,24 @@
 @tailwind components;
 @tailwind utilities;
 
+@font-face {
+    font-family: "Inter Fallback";
+    src: local("Arial");
+    ascent-override: 90.49%;
+    descent-override: 22.56%;
+    line-gap-override: 0%;
+    size-adjust: 107.06%;
+}
+
+@font-face {
+    font-family: "Jakarta Fallback";
+    src: local("Arial");
+    ascent-override: 93.75%;
+    descent-override: 23.44%;
+    line-gap-override: 0%;
+    size-adjust: 104.53%;
+}
+
 
 :root {
     --brand-color: #2563eb;
