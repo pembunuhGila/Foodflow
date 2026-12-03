@@ -77,16 +77,10 @@ Route::middleware(['auth', 'role:owner'])->prefix('owner')->name('owner.')->grou
     Route::view('/dashboard', 'dashboard.owner')->name('dashboard');
 });
 
-// Dashboard Monitoring Live Capaian Produksi Owner (URUTAN 17, FR-37, UC-10: Khusus Owner & Admin)
+// Dashboard Monitoring Live Capaian Produksi & Pusat Cetak Laporan (URUTAN 17 & 18, FR-37, FR-40: Owner & Admin)
 Route::middleware(['auth', 'role:admin,owner'])->group(function () {
     Route::get('/owner/production-monitoring', [ProductionMonitoringController::class, 'index'])
         ->name('owner.production-monitoring.index');
-});
-
-// Monitoring Evaluasi Gizi Menu & Fasilitas Cetak Laporan PDF Owner (URUTAN 18, FR-39, FR-40, UC-11, UC-12: Khusus Owner)
-Route::middleware(['auth', 'role:owner'])->group(function () {
-    Route::get('/owner/nutrition-monitoring', [OwnerReportController::class, 'nutrition'])
-        ->name('owner.nutrition.index');
     Route::get('/owner/reports', [OwnerReportController::class, 'index'])
         ->name('owner.reports.index');
     Route::get('/owner/reports/production', [OwnerReportController::class, 'production'])
@@ -95,6 +89,12 @@ Route::middleware(['auth', 'role:owner'])->group(function () {
         ->name('owner.reports.inventory');
     Route::get('/owner/reports/suppliers', [OwnerReportController::class, 'suppliers'])
         ->name('owner.reports.suppliers');
+});
+
+// Monitoring Evaluasi Gizi Menu (URUTAN 18, FR-39, UC-11: Khusus Owner)
+Route::middleware(['auth', 'role:owner'])->group(function () {
+    Route::get('/owner/nutrition-monitoring', [OwnerReportController::class, 'nutrition'])
+        ->name('owner.nutrition.index');
 });
 
 // Master Bahan Baku (UC-04: Kelola oleh Admin & Gudang, Lihat oleh Produksi & Owner)

@@ -71,23 +71,34 @@ class OwnerReportPrintTest extends TestCase
             ->assertSeeText('LAPORAN REKAPITULASI & EVALUASI MITRA SUPPLIER');
     }
 
-    public function test_admin_is_forbidden_from_owner_reports(): void
+    public function test_admin_can_access_reports_hub_and_print_pages(): void
     {
         $this->actingAs($this->admin)
-            ->get(route('owner.reports.index'))
+            ->get(route('owner.nutrition.index'))
             ->assertForbidden();
+
+        $this->actingAs($this->admin)
+            ->get(route('owner.reports.index'))
+            ->assertOk()
+            ->assertSee('Pusat Cetak Laporan');
 
         $this->actingAs($this->admin)
             ->get(route('owner.reports.production'))
-            ->assertForbidden();
+            ->assertOk()
+            ->assertSee('filter_from_date')
+            ->assertSee('Terapkan');
 
         $this->actingAs($this->admin)
             ->get(route('owner.reports.inventory'))
-            ->assertForbidden();
+            ->assertOk()
+            ->assertSee('filter_from_date')
+            ->assertSee('Terapkan');
 
         $this->actingAs($this->admin)
             ->get(route('owner.reports.suppliers'))
-            ->assertForbidden();
+            ->assertOk()
+            ->assertSee('filter_from_date')
+            ->assertSee('Terapkan');
     }
 
     public function test_gudang_and_produksi_are_forbidden_from_owner_reports(): void

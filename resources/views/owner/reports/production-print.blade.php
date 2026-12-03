@@ -62,7 +62,7 @@
     </style>
 </head>
 
-<body class="min-h-screen bg-canvas p-6 font-sans text-ink" x-data="digitalSignatureApp('Staff Dapur & Produksi', '{{ auth()->user()?->name ?? 'Owner FoodFlow' }}')" x-init="initSignatures()">
+<body class="min-h-screen bg-canvas p-6 font-sans text-ink" x-data="digitalSignatureApp('Staff Dapur & Produksi', @js(auth()->user()?->name ?? 'Owner FoodFlow'))" x-init="initSignatures()">
 
     <main class="print-container mx-auto max-w-4xl rounded-card bg-white p-8 shadow-card print:rounded-none print:p-0 print:shadow-none">
 
@@ -86,6 +86,19 @@
                     <span>Cetak Dokumen / Simpan PDF</span>
                 </button>
             </div>
+
+            <form method="GET" action="{{ route('owner.reports.production') }}" class="flex w-full flex-wrap items-center gap-2 border-t border-line/60 pt-3 text-xs">
+                <label for="filter_from_date" class="font-medium text-muted">Periode:</label>
+                <input id="filter_from_date" type="date" name="from_date" value="{{ $fromDate }}"
+                       class="h-8 rounded-lg border border-line bg-white px-2.5 text-xs text-ink focus:border-primary focus:ring-1 focus:ring-primary">
+                <span class="text-muted">s/d</span>
+                <input id="filter_to_date" type="date" name="to_date" value="{{ $toDate }}" aria-label="Sampai tanggal"
+                       class="h-8 rounded-lg border border-line bg-white px-2.5 text-xs text-ink focus:border-primary focus:ring-1 focus:ring-primary">
+                <button type="submit"
+                        class="inline-flex h-8 items-center rounded-lg border border-primary/30 bg-primary/5 px-3 font-semibold text-primary transition hover:bg-primary/10">
+                    Terapkan
+                </button>
+            </form>
 
             <div class="w-full mt-2 flex items-center justify-between rounded-lg border border-primary/20 bg-primary/5 px-3.5 py-2 text-xs text-ink">
                 <span class="flex items-center gap-2">
