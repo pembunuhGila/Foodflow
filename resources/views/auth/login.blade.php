@@ -80,19 +80,13 @@
             </div>
         </div>
 
-        <div class="flex items-center justify-between pt-1">
-            <label for="remember_me" class="inline-flex min-h-[44px] cursor-pointer items-center gap-2.5 py-2 text-xs text-slate-600">
-                <input id="remember_me" type="checkbox" name="remember"
-                       class="h-4 w-4 shrink-0">
-                <span>Ingat sesi saya</span>
-            </label>
-
-            @if (Route::has('password.request'))
+        @if (Route::has('password.request'))
+            <div class="flex items-center justify-end">
                 <a href="{{ route('password.request') }}" class="inline-flex min-h-[44px] items-center px-1 text-xs font-semibold text-blue-700 hover:text-primary-dark">
                     Lupa Password?
                 </a>
-            @endif
-        </div>
+            </div>
+        @endif
 
         <button type="submit"
                 x-data="{ loading: false }"

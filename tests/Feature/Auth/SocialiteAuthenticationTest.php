@@ -54,6 +54,7 @@ class SocialiteAuthenticationTest extends TestCase
             'email' => 'admin@foodflow.test',
             'status' => 'aktif',
             'role' => 'admin',
+            'remember_token' => null,
         ]);
 
         $googleUser = Mockery::mock(SocialiteUser::class);
@@ -70,10 +71,15 @@ class SocialiteAuthenticationTest extends TestCase
 
         $response->assertRedirect(route('admin.dashboard'));
         $this->assertAuthenticatedAs($user);
+        $this->assertNull($user->fresh()->remember_token);
         $this->assertDatabaseHas('users', [
             'id' => $user->id,
             'google_id' => 'google-id-12345',
         ]);
+
+        foreach ($response->headers->getCookies() as $cookie) {
+            $this->assertStringNotContainsString('remember_web', $cookie->getName());
+        }
     }
 
     public function test_google_callback_rejects_unregistered_google_account(): void
