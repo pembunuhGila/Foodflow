@@ -125,8 +125,8 @@ class SocialiteController extends Controller
 
             RateLimiter::clear($throttleKey);
 
-            // 6. Login pengguna
-            Auth::login($user, remember: true);
+            // 6. Login pengguna (sesi berakhir saat browser ditutup)
+            Auth::login($user, remember: false);
             $request->session()->regenerate();
             $request->session()->save();
 
