@@ -11,6 +11,8 @@ use App\Models\AccountRequest;
 use App\Models\User;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Pagination\LengthAwarePaginator;
+use Illuminate\Pagination\Paginator;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Str;
@@ -23,24 +25,73 @@ class AccountRequestController extends Controller
      */
     public function index(Request $request): View
     {
-        $query = AccountRequest::with('processor')->latest();
+        $statusFilter = $request->filled('status') ? (string) $request->string('status') : '';
+        $search = $request->filled('search') ? (string) $request->string('search')->trim() : '';
 
-        if ($request->filled('status')) {
-            $query->where('status', $request->string('status'));
+        $baseQuery = AccountRequest::query()
+            ->select([
+                'id',
+                'name',
+                'email',
+                'requested_role',
+                'phone',
+                'notes',
+                'status',
+                'processed_by',
+                'admin_notes',
+                'processed_at',
+                'created_at',
+            ])
+            ->with('processor:id,name')
+            ->latest();
+
+        if ($statusFilter !== '' || $search !== '') {
+            if ($statusFilter !== '') {
+                $baseQuery->where('status', $statusFilter);
+            }
+
+            if ($search !== '') {
+                $baseQuery->where(function ($q) use ($search): void {
+                    $q->where('name', 'like', "%{$search}%")
+                        ->orWhere('email', 'like', "%{$search}%")
+                        ->orWhere('phone', 'like', "%{$search}%");
+                });
+            }
+
+            $requests = $baseQuery->paginate(10)->withQueryString();
+
+            $pendingCount = ($statusFilter === AccountRequestStatus::Diajukan->value && $search === '')
+                ? $requests->total()
+                : AccountRequest::where('status', AccountRequestStatus::Diajukan)->count();
+        } else {
+            $perPage = 10;
+            $page = Paginator::resolveCurrentPage();
+
+            $stats = AccountRequest::query()
+                ->selectRaw(
+                    'COUNT(*) as total_count, SUM(CASE WHEN status = ? THEN 1 ELSE 0 END) as pending_count',
+                    [AccountRequestStatus::Diajukan->value]
+                )
+                ->first();
+
+            $totalCount = (int) ($stats->total_count ?? 0);
+            $pendingCount = (int) ($stats->pending_count ?? 0);
+
+            $items = $totalCount > 0
+                ? $baseQuery->forPage($page, $perPage)->get()
+                : collect();
+
+            $requests = new LengthAwarePaginator(
+                $items,
+                $totalCount,
+                $perPage,
+                $page,
+                [
+                    'path' => $request->url(),
+                    'query' => $request->query(),
+                ]
+            );
         }
-
-        if ($request->filled('search')) {
-            $search = $request->string('search')->trim();
-            $query->where(function ($q) use ($search): void {
-                $q->where('name', 'like', "%{$search}%")
-                    ->orWhere('email', 'like', "%{$search}%")
-                    ->orWhere('phone', 'like', "%{$search}%");
-            });
-        }
-
-        $requests = $query->paginate(10)->withQueryString();
-
-        $pendingCount = AccountRequest::where('status', AccountRequestStatus::Diajukan)->count();
 
         return view('admin.account-requests.index', [
             'requests' => $requests,

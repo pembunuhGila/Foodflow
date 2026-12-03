@@ -1,16 +1,23 @@
 @props(['class' => 'h-10 w-10', 'loading' => 'eager', 'width' => 240, 'height' => 115])
 @php
-    $dir = public_path('images');
-    $names = is_dir($dir) ? array_map('basename', glob($dir . '/*') ?: []) : [];
-    $file = null;
-    foreach (['svg', 'webp', 'png', 'jpg', 'jpeg'] as $ext) {
-        foreach ($names as $name) {
-            if (strtolower($name) === 'logo.' . $ext) {
-                $file = $name;
-                break 2;
+    static $resolvedFile = false;
+
+    if ($resolvedFile === false) {
+        $resolvedFile = null;
+        $dir = public_path('images');
+        $names = is_dir($dir) ? array_map('basename', glob($dir . '/*') ?: []) : [];
+
+        foreach (['svg', 'webp', 'png', 'jpg', 'jpeg'] as $ext) {
+            foreach ($names as $name) {
+                if (strtolower($name) === 'logo.' . $ext) {
+                    $resolvedFile = $name;
+                    break 2;
+                }
             }
         }
     }
+
+    $file = $resolvedFile;
 @endphp
 @if ($file)
     <img src="{{ asset('images/' . $file) }}"

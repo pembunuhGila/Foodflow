@@ -8,6 +8,7 @@ use App\Enums\UserStatus;
 use App\Models\AccountRequest;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Tests\TestCase;
 
@@ -169,5 +170,76 @@ class AccountRequestTest extends TestCase
         $this->assertSame(AccountRequestStatus::Ditolak, $accountRequest->status);
         $this->assertSame('Tidak terdaftar dalam jadwal shift karyawan.', $accountRequest->admin_notes);
         $this->assertDatabaseMissing('users', ['email' => 'tolak@foodflow.test']);
+    }
+
+    public function test_admin_account_requests_index_avoids_n_plus_one_and_uses_minimal_queries(): void
+    {
+        $admin = User::factory()->admin()->create();
+        $processorA = User::factory()->admin()->create();
+        $processorB = User::factory()->admin()->create();
+
+        AccountRequest::factory()->count(5)->create([
+            'status' => AccountRequestStatus::Diajukan,
+        ]);
+
+        AccountRequest::factory()->count(2)->create([
+            'status' => AccountRequestStatus::Disetujui,
+            'processed_by' => $processorA->id,
+            'processed_at' => now(),
+        ]);
+
+        AccountRequest::factory()->create([
+            'status' => AccountRequestStatus::Ditolak,
+            'processed_by' => $processorB->id,
+            'processed_at' => now(),
+        ]);
+
+        $this->actingAs($admin);
+
+        DB::flushQueryLog();
+        DB::enableQueryLog();
+
+        $response = $this->get(route('admin.account-requests.index'));
+
+        $queries = DB::getQueryLog();
+        DB::disableQueryLog();
+
+        $response->assertOk();
+        $response->assertViewHas('pendingCount', 5);
+        $this->assertSame(8, $response->viewData('requests')->total());
+        $this->assertLessThanOrEqual(3, count($queries));
+    }
+
+    public function test_admin_account_requests_index_filters_status_and_search_accurately(): void
+    {
+        $admin = User::factory()->admin()->create();
+
+        AccountRequest::factory()->create([
+            'name' => 'Rani Dapur',
+            'email' => 'rani.dapur@foodflow.test',
+            'status' => AccountRequestStatus::Diajukan,
+        ]);
+
+        AccountRequest::factory()->create([
+            'name' => 'Budi Gudang',
+            'email' => 'budi.gudang@foodflow.test',
+            'status' => AccountRequestStatus::Disetujui,
+        ]);
+
+        $filteredStatus = $this->actingAs($admin)->get(route('admin.account-requests.index', [
+            'status' => AccountRequestStatus::Diajukan->value,
+        ]));
+        $filteredStatus->assertOk();
+        $filteredStatus->assertSee('Rani Dapur');
+        $filteredStatus->assertDontSee('Budi Gudang');
+        $filteredStatus->assertViewHas('pendingCount', 1);
+
+        $filteredSearch = $this->actingAs($admin)->get(route('admin.account-requests.index', [
+            'search' => 'budi.gudang',
+        ]));
+        $filteredSearch->assertOk();
+        $filteredSearch->assertSee('Budi Gudang');
+        $filteredSearch->assertDontSee('Rani Dapur');
+        $filteredSearch->assertViewHas('pendingCount', 1);
     }
 }
