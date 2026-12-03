@@ -1,7 +1,7 @@
-<x-guest-layout>
+<x-guest-layout robots="index, follow">
     <x-slot name="back">
-        <a href="{{ route('welcome') }}" class="inline-flex min-h-[44px] items-center gap-2 py-2 text-xs font-semibold text-slate-600 hover:text-blue-700 transition-colors">
-            <x-icon name="arrow-left" class="h-4 w-4" />
+        <a href="{{ route('welcome') }}" class="inline-flex items-center gap-1.5 py-1 text-xs font-semibold text-slate-600 transition-colors hover:text-primary">
+            <x-icon name="arrow-left" class="h-3.5 w-3.5" />
             <span>Kembali ke Halaman Depan</span>
         </a>
     </x-slot>
@@ -16,7 +16,29 @@
 
     <x-auth-session-status class="mb-4" :status="session('status')" />
 
-    @if ($errors->any())
+    @if (session('google_unauthorized'))
+        @php $googleAlert = session('google_unauthorized'); @endphp
+        <div class="mb-5 rounded-xl border border-amber-300 bg-amber-50 p-4 text-xs text-amber-950" role="alert">
+            <div class="flex gap-3">
+                <x-icon name="lock" class="mt-0.5 h-4 w-4 shrink-0 text-amber-700" />
+                <div class="space-y-1.5">
+                    <div class="font-bold text-amber-900">Akses Google Ditolak — Belum Ada Izin Admin</div>
+                    <p class="leading-relaxed text-amber-900/90">
+                        {{ $googleAlert['message'] }}
+                    </p>
+                    @if (! empty($googleAlert['email']))
+                        <div class="pt-0.5">
+                            <a href="{{ route('account-request.create', ['email' => $googleAlert['email']]) }}"
+                               class="inline-flex items-center gap-1 font-semibold text-blue-700 hover:text-primary-dark hover:underline">
+                                <span>Ajukan Akun Staf untuk email ini</span>
+                                <span aria-hidden="true">&rarr;</span>
+                            </a>
+                        </div>
+                    @endif
+                </div>
+            </div>
+        </div>
+    @elseif ($errors->any())
         <div class="mb-5 flex gap-3 rounded-lg border border-danger-text/20 bg-danger-bg p-3.5 text-xs text-danger-text" role="alert">
             <x-icon name="alert" class="mt-0.5 h-4 w-4 shrink-0" />
             <div>

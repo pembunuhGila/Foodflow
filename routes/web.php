@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\Admin\AccountRequestController as AdminAccountRequestController;
 use App\Http\Controllers\Admin\PasswordResetRequestController;
 use App\Http\Controllers\Admin\UserController;
 use App\Http\Controllers\CateringOrderController;
@@ -51,6 +52,11 @@ Route::middleware(['auth', 'role:admin'])->prefix('admin')->name('admin.')->grou
     Route::get('/password-resets', [PasswordResetRequestController::class, 'index'])->name('password-resets.index');
     Route::put('/password-resets/{passwordReset}/approve', [PasswordResetRequestController::class, 'approve'])->name('password-resets.approve');
     Route::patch('/password-resets/{passwordReset}/reject', [PasswordResetRequestController::class, 'reject'])->name('password-resets.reject');
+
+    // Permintaan Pembuatan Akun Staf Operasional
+    Route::get('/account-requests', [AdminAccountRequestController::class, 'index'])->name('account-requests.index');
+    Route::put('/account-requests/{accountRequest}/approve', [AdminAccountRequestController::class, 'approve'])->name('account-requests.approve');
+    Route::patch('/account-requests/{accountRequest}/reject', [AdminAccountRequestController::class, 'reject'])->name('account-requests.reject');
 });
 
 // 2. Staff Gudang / Inventory

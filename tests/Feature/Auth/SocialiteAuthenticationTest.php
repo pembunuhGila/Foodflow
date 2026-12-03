@@ -91,7 +91,13 @@ class SocialiteAuthenticationTest extends TestCase
 
         $response->assertRedirect(route('login'));
         $response->assertSessionHasErrors('email');
+        $response->assertSessionHas('google_unauthorized');
         $this->assertGuest();
+
+        $loginPage = $this->followRedirects($response);
+        $loginPage->assertSee('Akses Google Ditolak');
+        $loginPage->assertSee('stranger@gmail.com');
+        $loginPage->assertSee('Ajukan Akun Staf untuk email ini');
     }
 
     public function test_google_callback_rejects_inactive_user(): void

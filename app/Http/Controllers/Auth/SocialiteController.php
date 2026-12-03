@@ -96,11 +96,18 @@ class SocialiteController extends Controller
                 ->orWhere('email', Str::lower($googleUser->getEmail()))
                 ->first();
 
-            // 3. Sesuai Aturan Bisnis (PRD FR-04 & UC-21): Hanya akun yang sudah didaftarkan oleh Admin yang dapat masuk.
+            // 3. Hanya akun yang sudah didaftarkan oleh Admin yang memiliki izin masuk.
             if (! $user) {
-                return redirect()->route('login')->withErrors([
-                    'email' => 'Akun Google ('.$googleUser->getEmail().') belum didaftarkan di sistem FoodFlow. Sesuai aturan bisnis FR-04, akun harus didaftarkan terlebih dahulu oleh Admin di menu Manajemen Pengguna.',
-                ]);
+                $googleEmail = $googleUser->getEmail();
+
+                return redirect()->route('login')
+                    ->with('google_unauthorized', [
+                        'email' => $googleEmail,
+                        'message' => "Akun Google ({$googleEmail}) tidak memiliki izin akses dari Admin FoodFlow. Hanya akun staf yang telah dibuat atau disetujui oleh Admin yang dapat masuk.",
+                    ])
+                    ->withErrors([
+                        'email' => "Akun Google ({$googleEmail}) belum memiliki izin akses dari Admin FoodFlow.",
+                    ]);
             }
 
             // 4. Validasi status akun (harus aktif)
