@@ -324,7 +324,6 @@
                 <div class="leading-tight">
                     <div class="flex items-center gap-1.5 font-display text-h3 text-ink">
                         FoodFlow
-                        <span class="hidden rounded-full bg-primary/10 px-2 py-0.5 text-[10px] font-bold uppercase tracking-normal text-blue-700 sm:inline">Katering</span>
                     </div>
                     <div class="hidden text-small text-slate-600 sm:block">Sistem ERP Katering &amp; Dapur</div>
                 </div>
