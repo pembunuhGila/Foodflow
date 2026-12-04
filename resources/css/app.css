@@ -183,7 +183,7 @@
     [type="radio"] {
         @apply h-[18px] w-[18px] border-slate-400 text-primary focus:ring-primary-container/30;
     }
-}
+
 
 @layer components {
     .btn {
