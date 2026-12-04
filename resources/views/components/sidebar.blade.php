@@ -45,7 +45,6 @@ $isActive = function (?string $name) {
             <div class="leading-tight">
                 <div class="font-display text-base font-bold text-white tracking-tight flex items-center gap-1.5">
                     FoodFlow
-                    <span class="rounded bg-blue-500/20 border border-blue-400/30 px-1.5 py-0.2 text-[10px] font-bold text-blue-300 tracking-normal uppercase">Katering</span>
                 </div>
                 <div class="text-xs text-slate-400">Operasional &amp; Dapur</div>
             </div>

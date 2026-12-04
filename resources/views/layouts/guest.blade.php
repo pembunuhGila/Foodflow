@@ -40,7 +40,6 @@
                 <div class="leading-tight">
                     <span class="font-display text-2xl font-bold tracking-tight text-white flex items-center gap-2">
                         FoodFlow
-                        <span class="rounded bg-blue-500/20 border border-blue-400/30 px-2 py-0.5 text-[11px] font-semibold text-blue-200 uppercase tracking-normal">Katering</span>
                     </span>
                     <span class="text-xs text-blue-200/70">Operasional &amp; Dapur Sentral</span>
                 </div>
@@ -99,9 +98,7 @@
                     <div class="mb-6 flex items-center gap-3 lg:hidden">
                         <x-brand-logo class="h-10 w-14" />
                         <span class="font-display text-2xl font-bold text-ink">FoodFlow</span>
-                        <span class="rounded bg-primary/10 px-2 py-0.5 text-xs font-semibold text-blue-700">Katering</span>
                     </div>
-
                     @isset($intro)
                         <div class="mb-6">{{ $intro }}</div>
                     @endisset
