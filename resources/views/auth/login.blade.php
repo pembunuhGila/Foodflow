@@ -8,7 +8,6 @@
 
     <x-slot name="intro">
         <div class="mb-2 inline-flex items-center gap-1.5 rounded-md bg-primary/10 px-2.5 py-0.5 text-[11px] font-bold text-blue-700 uppercase">
-            <span>Portal Petugas Katering</span>
         </div>
         <h1 class="text-2xl font-bold font-display text-ink tracking-tight">Masuk ke Sistem</h1>
         <p class="mt-1 text-sm text-muted">Akses dashboard operasional pesanan dan dapur katering.</p>
