@@ -81,8 +81,8 @@
 
                 <!-- Status Aktif -->
                 <div class="flex items-center pt-2 md:col-span-2">
-                    <label class="inline-flex cursor-pointer items-center">
-                        <input type="checkbox" name="is_active" value="1" class="h-4 w-4 rounded border-muted/50 text-primary focus:ring-primary/20" {{ old('is_active', true) ? 'checked' : '' }}>
+                    <label for="is_active" class="inline-flex cursor-pointer items-center">
+                        <input id="is_active" type="checkbox" name="is_active" value="1" class="h-4 w-4 rounded border-muted/50 text-primary focus:ring-primary/20" {{ old('is_active', true) ? 'checked' : '' }}>
                         <span class="ms-2 text-body font-medium text-ink">Supplier Aktif Bekerjasama dalam Pengadaan</span>
                     </label>
                 </div>

@@ -48,4 +48,12 @@ class AuthenticatedSessionController extends Controller
 
         return redirect()->route('welcome');
     }
+
+    /**
+     * Alihkan akses registrasi publik ke halaman login sesuai kebijakan akun internal (UC-21).
+     */
+    public function redirectDisabledRegister(): RedirectResponse
+    {
+        return redirect()->route('login');
+    }
 }

@@ -1,0 +1,18 @@
+{
+  "name": "FoodFlow — ERP Manajemen Bisnis Katering & Dapur Produksi",
+  "short_name": "FoodFlow",
+  "description": "Sistem ERP Manajemen Katering & Dapur Produksi MBG untuk pengelolaan pesanan, resep gizi, stok bahan baku, dan laporan operasional.",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#ffffff",
+  "theme_color": "#1D4ED8",
+  "lang": "id-ID",
+  "icons": [
+    {
+      "src": "/images/Logo.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    }
+  ]
+}

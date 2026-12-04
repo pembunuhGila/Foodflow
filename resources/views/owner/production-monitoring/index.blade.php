@@ -239,7 +239,7 @@
                         <!-- Aksi (teks) -->
                         <td class="whitespace-nowrap px-6 py-4 text-right text-small font-medium">
                             <div class="flex items-center justify-end gap-3">
-                                <a href="{{ route('production-plans.ingredients', $plan) }}" title="Lihat Lembar Kerja Resep Dapur" class="text-primary transition hover:text-primary-dark">Lembar Resep</a>
+                                <a href="{{ route('production-plans.ingredients', $plan) }}" target="_blank" title="Lihat Lembar Kerja Resep Dapur" class="text-primary transition hover:text-primary-dark">Lembar Resep</a>
                                 <a href="{{ route('production-plans.material-usages.show', $plan) }}" title="Lihat Rincian Pemakaian Bahan Riil" class="text-primary transition hover:text-primary-dark">Pemakaian Bahan</a>
                             </div>
                         </td>

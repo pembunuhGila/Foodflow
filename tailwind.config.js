@@ -13,8 +13,8 @@ export default {
     theme: {
         extend: {
             fontFamily: {
-                sans: ["Inter", ...defaultTheme.fontFamily.sans],
-                display: ["Plus Jakarta Sans", ...defaultTheme.fontFamily.sans],
+                sans: ["Inter", "Inter Fallback", ...defaultTheme.fontFamily.sans],
+                display: ["Plus Jakarta Sans", "Jakarta Fallback", ...defaultTheme.fontFamily.sans],
             },
 
             colors: {
@@ -25,11 +25,12 @@ export default {
                     container: "#2563EB", // Cobalt (hover / focus)
                     soft: "#DBEAFE",
                 },
-                secondary: "#0284C7", // Cyan operasional
-                tertiary: "#E0F2FE", // Sky surface (chip telemetri)
-                cyan: { ops: "#0EA5E9" },
-
-                // Netral (cool slate)
+                secondary: "#0284C7",
+                accent: {
+                    DEFAULT: "#06B6D4",
+                    dark: "#0891B2",
+                },
+                tertiary: "#E0F2FE",
                 ink: "#0F172A",
                 muted: "#64748B",
                 canvas: "#F8FAFC",

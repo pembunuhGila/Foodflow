@@ -88,6 +88,10 @@
                             {{ __('Kelola Pengguna') }}
                         </x-nav-link>
 
+                        <x-nav-link :href="route('admin.account-requests.index')" :active="request()->routeIs('admin.account-requests.*')">
+                            {{ __('Permintaan Akun') }}
+                        </x-nav-link>
+
                         <x-nav-link :href="route('admin.password-resets.index')" :active="request()->routeIs('admin.password-resets.*')">
                             {{ __('Permintaan Reset PW') }}
                         </x-nav-link>
@@ -226,6 +230,10 @@
             @if (Auth::user()->isAdmin())
                 <x-responsive-nav-link :href="route('admin.users.index')" :active="request()->routeIs('admin.users.*')">
                     {{ __('Kelola Pengguna') }}
+                </x-responsive-nav-link>
+
+                <x-responsive-nav-link :href="route('admin.account-requests.index')" :active="request()->routeIs('admin.account-requests.*')">
+                    {{ __('Permintaan Akun') }}
                 </x-responsive-nav-link>
 
                 <x-responsive-nav-link :href="route('admin.password-resets.index')" :active="request()->routeIs('admin.password-resets.*')">

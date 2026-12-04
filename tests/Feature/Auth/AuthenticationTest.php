@@ -15,6 +15,33 @@ class AuthenticationTest extends TestCase
         $response = $this->get('/login');
 
         $response->assertStatus(200);
+        $response->assertDontSee('Ingat sesi saya');
+    }
+
+    public function test_session_is_configured_to_expire_on_close(): void
+    {
+        $this->assertTrue((bool) config('session.expire_on_close'));
+    }
+
+    public function test_login_does_not_issue_persistent_remember_cookie(): void
+    {
+        $user = User::factory()->admin()->create([
+            'remember_token' => null,
+        ]);
+
+        $response = $this->post('/login', [
+            'email' => $user->email,
+            'password' => 'password',
+            'remember' => '1',
+        ]);
+
+        $this->assertAuthenticated();
+        $response->assertRedirect(route('admin.dashboard', absolute: false));
+        $this->assertNull($user->fresh()->remember_token);
+
+        foreach ($response->headers->getCookies() as $cookie) {
+            $this->assertStringNotContainsString('remember_web', $cookie->getName());
+        }
     }
 
     public function test_admin_can_authenticate_and_redirect_to_admin_dashboard(): void

@@ -24,7 +24,7 @@ class ExportController extends Controller
         $search = $request->query('search');
 
         // Validasi modul yang didukung
-        if (! in_array($module, ['customers', 'ingredients', 'catering-orders', 'suppliers'], true)) {
+        if (! in_array($module, ['customers', 'ingredients', 'catering-orders', 'suppliers', 'products'], true)) {
             abort(404, 'Modul ekspor tidak ditemukan.');
         }
 
@@ -62,6 +62,12 @@ class ExportController extends Controller
                     $this->exportService->supplierHeaders(),
                     fn ($s) => $this->exportService->mapSupplier($s)
                 ),
+                'products' => $this->exportService->streamCsv(
+                    'master-menu-makanan-'.now()->format('Ymd'),
+                    $this->exportService->productQuery($search),
+                    $this->exportService->productHeaders(),
+                    fn ($p) => $this->exportService->mapProduct($p)
+                ),
             };
         }
 
@@ -86,6 +92,11 @@ class ExportController extends Controller
                 'title' => 'Laporan Rekapitulasi Mitra Supplier',
                 'filename' => 'data-supplier-'.now()->format('Ymd'),
                 'data' => $this->exportService->exportSuppliers($search),
+            ],
+            'products' => [
+                'title' => 'Laporan Rekapitulasi Master Menu Makanan & Nilai Gizi',
+                'filename' => 'master-menu-makanan-'.now()->format('Ymd'),
+                'data' => $this->exportService->exportProducts($search),
             ],
         };
 

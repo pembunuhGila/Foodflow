@@ -101,28 +101,28 @@
 
         <!-- Tabel Pengguna -->
         <x-card :padding="false" class="overflow-hidden">
-            <div class="overflow-x-auto">
+            <div tabindex="0" role="region" aria-label="Daftar data pengguna dan hak akses" class="table-region">
                 <table class="min-w-full text-body">
                     <thead class="bg-primary/5">
                         <tr>
-                            <th scope="col" class="px-6 py-3.5 text-left text-label uppercase text-muted">Pengguna</th>
-                            <th scope="col" class="px-6 py-3.5 text-left text-label uppercase text-muted">Peran</th>
-                            <th scope="col" class="px-6 py-3.5 text-left text-label uppercase text-muted">Status</th>
-                            <th scope="col" class="px-6 py-3.5 text-left text-label uppercase text-muted">Terdaftar</th>
-                            <th scope="col" class="px-6 py-3.5 text-right text-label uppercase text-muted">Aksi</th>
+                            <th scope="col" class="px-4 py-3.5 text-left text-label uppercase text-muted">Pengguna</th>
+                            <th scope="col" class="px-4 py-3.5 text-left text-label uppercase text-muted">Peran</th>
+                            <th scope="col" class="px-4 py-3.5 text-left text-label uppercase text-muted">Status</th>
+                            <th scope="col" class="px-4 py-3.5 text-left text-label uppercase text-muted">Terdaftar</th>
+                            <th scope="col" class="px-4 py-3.5 text-right text-label uppercase text-muted">Aksi</th>
                         </tr>
                     </thead>
                     <tbody class="divide-y divide-line bg-white">
                         @forelse ($users as $userItem)
                         <tr class="transition hover:bg-primary/5">
-                            <td class="whitespace-nowrap px-6 py-4">
-                                <div class="font-medium text-ink">{{ $userItem->name }}</div>
-                                <div class="text-small text-muted">{{ $userItem->email }}</div>
+                            <td class="px-4 py-3.5">
+                                <div class="max-w-[14rem] truncate font-medium text-ink" title="{{ $userItem->name }}">{{ $userItem->name }}</div>
+                                <div class="max-w-[14rem] truncate text-small text-muted" title="{{ $userItem->email }}">{{ $userItem->email }}</div>
                             </td>
 
-                            <td class="whitespace-nowrap px-6 py-4 text-ink">{{ $userItem->role?->label() ?? 'Tanpa Role' }}</td>
+                            <td class="whitespace-nowrap px-4 py-3.5 text-ink">{{ $userItem->role?->label() ?? 'Tanpa Role' }}</td>
 
-                            <td class="whitespace-nowrap px-6 py-4">
+                            <td class="whitespace-nowrap px-4 py-3.5">
                                 @if ($userItem->isActive())
                                 <span class="inline-flex items-center gap-1.5 rounded-full bg-primary/10 px-2.5 py-1 text-small font-medium text-primary">
                                     <span class="h-1.5 w-1.5 rounded-full bg-primary"></span> Aktif
@@ -134,11 +134,11 @@
                                 @endif
                             </td>
 
-                            <td class="whitespace-nowrap px-6 py-4 text-muted">{{ $userItem->created_at?->format('d/m/Y, H:i') ?? '-' }}</td>
+                            <td class="whitespace-nowrap px-4 py-3.5 text-small tabular-nums text-muted">{{ $userItem->created_at?->format('d/m/Y, H:i') ?? '-' }}</td>
 
                             <!-- Aksi (teks, bukan tombol) -->
-                            <td class="whitespace-nowrap px-6 py-4 text-right text-small font-medium">
-                                <div class="flex items-center justify-end gap-3">
+                            <td class="whitespace-nowrap px-4 py-3.5 text-right text-small font-medium">
+                                <div class="flex items-center justify-end gap-2.5">
                                     <a href="{{ route('admin.users.edit', $userItem) }}" class="text-primary transition hover:text-primary-dark">Edit</a>
 
                                     <button type="button"

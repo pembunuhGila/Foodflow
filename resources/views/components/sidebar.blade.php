@@ -39,13 +39,12 @@ $isActive = function (?string $name) {
     {{-- 1. Logo & Branding Katering --}}
     <div class="flex shrink-0 items-center justify-between border-b border-slate-800/80 px-5 py-4 bg-[#0B132B]/50">
         <a href="{{ route('dashboard') }}" class="flex items-center gap-3 group">
-            <div class="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-blue-600/20 border border-blue-500/30 text-blue-400 transition group-hover:bg-blue-600 group-hover:text-white shadow-sm">
-                <x-brand-logo class="h-6 w-8" />
+            <div class="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-white/95 border border-white/30 p-1 shadow-sm transition group-hover:bg-white">
+                <x-brand-logo class="h-full w-full object-contain" />
             </div>
             <div class="leading-tight">
                 <div class="font-display text-base font-bold text-white tracking-tight flex items-center gap-1.5">
                     FoodFlow
-                    <span class="rounded bg-blue-500/20 border border-blue-400/30 px-1.5 py-0.2 text-[10px] font-bold text-blue-300 tracking-normal uppercase">Katering</span>
                 </div>
                 <div class="text-xs text-slate-400">Operasional &amp; Dapur</div>
             </div>
@@ -56,7 +55,7 @@ $isActive = function (?string $name) {
     </div>
 
     {{-- 2. Menu Navigasi --}}
-    <nav class="min-h-0 flex-1 overflow-y-auto px-3 py-3 space-y-1">
+    <nav class="min-h-0 flex-1 overflow-y-auto overflow-x-hidden px-3 py-3 space-y-1">
         @foreach ($groups as $group)
         @php
         $items = collect($group['items'])->map(function ($item) use ($resolve, $isActive) {
@@ -73,10 +72,10 @@ $isActive = function (?string $name) {
         @if ($isDropdown)
         {{-- Grup dengan Accordion Dropdown --}}
         <div x-data="{ open: {{ $groupActive ? 'true' : 'false' }} }" class="pt-3 first:pt-0.5">
-            <button type="button" @click="open = !open" data-sidebar-toggle="true"
-                class="flex w-full items-center justify-between rounded-lg px-2.5 py-1.5 text-[11px] font-bold uppercase tracking-wider text-slate-400 transition hover:bg-slate-800/60 hover:text-slate-200 focus:outline-none">
-                <span>{{ $group['title'] }}</span>
-                <span class="flex h-5 w-5 items-center justify-center rounded text-slate-500 transition-transform" :class="{ 'rotate-180 text-blue-400': open }">
+            <button type="button" @click="open = !open" :aria-expanded="open.toString()" data-sidebar-toggle="true"
+                class="flex w-full items-center justify-between rounded-lg px-3 py-1.5 text-left text-[11px] font-bold uppercase tracking-wider text-slate-400 transition hover:bg-slate-800/60 hover:text-slate-200">
+                <span class="truncate">{{ $group['title'] }}</span>
+                <span class="flex h-5 w-5 shrink-0 items-center justify-center rounded text-slate-500 transition-transform" :class="{ 'rotate-180 text-blue-400': open }">
                     <x-icon name="chevron" class="h-3.5 w-3.5" />
                 </span>
             </button>
@@ -109,7 +108,7 @@ $isActive = function (?string $name) {
         @else
         {{-- Grup Flat / Non-Dropdown --}}
         <div class="pt-3 first:pt-0.5">
-            <div class="px-2.5 pb-1 text-[11px] font-bold uppercase tracking-wider text-slate-400">{{ $group['title'] }}</div>
+            <div class="px-3 pb-1 text-[11px] font-bold uppercase tracking-wider text-slate-400">{{ $group['title'] }}</div>
 
             <ul class="space-y-0.5">
                 @foreach ($items as $item)

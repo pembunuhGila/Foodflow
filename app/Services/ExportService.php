@@ -5,6 +5,7 @@ namespace App\Services;
 use App\Models\CateringOrder;
 use App\Models\Customer;
 use App\Models\Ingredient;
+use App\Models\Product;
 use App\Models\Supplier;
 use Closure;
 use Illuminate\Database\Eloquent\Builder;
@@ -336,6 +337,72 @@ class ExportService
         foreach ($this->supplierQuery($search)->lazyById(100) as $s) {
             $rows[] = $this->mapSupplier($s);
             $data[] = $s;
+        }
+
+        return ['headers' => $headers, 'rows' => $rows, 'data' => $data];
+    }
+
+    /**
+     * Query builder ekspor produk / menu katering.
+     */
+    public function productQuery(?string $search = null): Builder
+    {
+        $query = Product::query()->orderBy('id');
+
+        if ($search) {
+            $query->where(function (Builder $q) use ($search) {
+                $q->where('name', 'like', "%{$search}%")
+                    ->orWhere('description', 'like', "%{$search}%");
+            });
+        }
+
+        return $query;
+    }
+
+    /**
+     * Header kolom ekspor produk / menu katering.
+     *
+     * @return list<string>
+     */
+    public function productHeaders(): array
+    {
+        return ['ID', 'Nama Menu', 'Kategori / Satuan', 'Harga Jual', 'Kalori (kkal)', 'Protein (g)', 'Lemak (g)', 'Karbohidrat (g)', 'Serat (g)', 'Status'];
+    }
+
+    /**
+     * Pemetaan baris produk / menu katering.
+     *
+     * @return list<mixed>
+     */
+    public function mapProduct(Product $p): array
+    {
+        return [
+            $p->id,
+            $p->name,
+            $p->unit ?? 'porsi',
+            'Rp '.number_format((float) $p->selling_price, 0, ',', '.'),
+            number_format((float) ($p->calories ?? 0), 1, ',', '.'),
+            number_format((float) ($p->protein ?? 0), 1, ',', '.'),
+            number_format((float) ($p->fat ?? 0), 1, ',', '.'),
+            number_format((float) ($p->carbohydrates ?? 0), 1, ',', '.'),
+            number_format((float) ($p->dietary_fiber ?? 0), 1, ',', '.'),
+            $p->is_active ? 'Aktif' : 'Non-Aktif',
+        ];
+    }
+
+    /**
+     * Siapkan dataset ekspor produk / menu katering.
+     */
+    public function exportProducts(?string $search = null): array
+    {
+        $headers = $this->productHeaders();
+        $rows = [];
+        $data = [];
+
+        // Menggunakan lazyById() chunking generator untuk memetakan dataset
+        foreach ($this->productQuery($search)->lazyById(100) as $p) {
+            $rows[] = $this->mapProduct($p);
+            $data[] = $p;
         }
 
         return ['headers' => $headers, 'rows' => $rows, 'data' => $data];

@@ -6,6 +6,7 @@ use App\Enums\UserRole;
 use App\Jobs\ExportDataJob;
 use App\Models\Customer;
 use App\Models\Ingredient;
+use App\Models\Product;
 use App\Models\User;
 use App\Services\ExportService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -91,9 +92,55 @@ class ExportDataTest extends TestCase
         $this->assertStringContainsString('Rumah Sakit Bunda', $content);
     }
 
+    public function test_authenticated_user_can_export_products_to_excel_and_pdf(): void
+    {
+        Product::factory()->create([
+            'name' => 'Paket Ayam Geprek Sehat',
+            'selling_price' => 25000,
+            'calories' => 450,
+            'protein' => 32,
+        ]);
+
+        // Test format excel
+        $responseExcel = $this->actingAs($this->admin)->get(route('export.data', ['module' => 'products', 'format' => 'excel']));
+        $responseExcel->assertOk();
+        $this->assertStringContainsString('text/csv', $responseExcel->headers->get('content-type'));
+        $this->assertStringContainsString('master-menu-makanan-', $responseExcel->headers->get('content-disposition'));
+
+        // Test format pdf view with digital signature component
+        $responsePdf = $this->actingAs($this->admin)->get(route('export.data', ['module' => 'products', 'format' => 'pdf']));
+        $responsePdf->assertOk();
+        $responsePdf->assertViewIs('exports.print');
+        $responsePdf->assertSee('Laporan Rekapitulasi Master Menu Makanan & Nilai Gizi');
+        $responsePdf->assertSee('Paket Ayam Geprek Sehat');
+        $responsePdf->assertSee('directSignatureExportApp');
+        $responsePdf->assertSee('directSignatureCanvas');
+        $responsePdf->assertSee('signerName');
+    }
+
+    public function test_admin_cannot_access_owner_executive_reports(): void
+    {
+        $response = $this->actingAs($this->admin)->get(route('owner.reports.index'));
+        $response->assertForbidden();
+    }
+
     public function test_benchmark_memory_command_runs_successfully(): void
     {
         $this->artisan('benchmark:memory')
             ->assertSuccessful();
+    }
+
+    public function test_master_data_pdf_export_supports_dual_signature_mode(): void
+    {
+        $modules = ['ingredients', 'products', 'customers', 'suppliers', 'catering-orders'];
+
+        foreach ($modules as $module) {
+            $response = $this->actingAs($this->admin)->get(route('export.data', ['module' => $module, 'format' => 'pdf']));
+            $response->assertOk()
+                ->assertSee('Mode Cetak Fleksibel')
+                ->assertSee('directSignatureCanvas')
+                ->assertSee('⚡ Ttd Otomatis')
+                ->assertSee('Cetak Dokumen / Simpan PDF');
+        }
     }
 }

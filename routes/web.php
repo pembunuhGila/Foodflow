@@ -1,10 +1,11 @@
 <?php
 
+use App\Http\Controllers\Admin\AccountRequestController as AdminAccountRequestController;
 use App\Http\Controllers\Admin\PasswordResetRequestController;
 use App\Http\Controllers\Admin\UserController;
 use App\Http\Controllers\CateringOrderController;
 use App\Http\Controllers\CustomerController;
-use App\Http\Controllers\DemoRoleSwitcherController;
+use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\ExportController;
 use App\Http\Controllers\IngredientController;
 use App\Http\Controllers\MaterialReceiptController;
@@ -19,30 +20,23 @@ use App\Http\Controllers\ProductionRealizationController;
 use App\Http\Controllers\ProductRecipeController;
 use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\PurchaseOrderController;
+use App\Http\Controllers\SitemapController;
 use App\Http\Controllers\StockCardController;
 use App\Http\Controllers\SupplierController;
-use App\Models\Ingredient;
-use App\Models\User;
-use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
 
-Route::get('/', function () {
-    return view('welcome');
-})->name('welcome');
+Route::view('/', 'welcome')->name('welcome');
+
+Route::get('/sitemap.xml', SitemapController::class)->name('sitemap');
 
 // Redirect generic dashboard ke dashboard sesuai role
-Route::get('/dashboard', function (Request $request) {
-    /** @var User $user */
-    $user = $request->user();
-
-    return redirect()->route($user->getDashboardRoute());
-})->middleware(['auth'])->name('dashboard');
+Route::get('/dashboard', [DashboardController::class, 'index'])
+    ->middleware(['auth'])
+    ->name('dashboard');
 
 // 1. Admin / Staff Operasional
 Route::middleware(['auth', 'role:admin'])->prefix('admin')->name('admin.')->group(function () {
-    Route::get('/dashboard', function () {
-        return view('dashboard.admin');
-    })->name('dashboard');
+    Route::view('/dashboard', 'dashboard.admin')->name('dashboard');
 
     // Manajemen Pengguna & Hak Akses (UC-21 & UC-22)
     Route::get('/users', [UserController::class, 'index'])->name('users.index');
@@ -57,21 +51,16 @@ Route::middleware(['auth', 'role:admin'])->prefix('admin')->name('admin.')->grou
     Route::get('/password-resets', [PasswordResetRequestController::class, 'index'])->name('password-resets.index');
     Route::put('/password-resets/{passwordReset}/approve', [PasswordResetRequestController::class, 'approve'])->name('password-resets.approve');
     Route::patch('/password-resets/{passwordReset}/reject', [PasswordResetRequestController::class, 'reject'])->name('password-resets.reject');
+
+    // Permintaan Pembuatan Akun Staf Operasional
+    Route::get('/account-requests', [AdminAccountRequestController::class, 'index'])->name('account-requests.index');
+    Route::put('/account-requests/{accountRequest}/approve', [AdminAccountRequestController::class, 'approve'])->name('account-requests.approve');
+    Route::patch('/account-requests/{accountRequest}/reject', [AdminAccountRequestController::class, 'reject'])->name('account-requests.reject');
 });
 
 // 2. Staff Gudang / Inventory
 Route::middleware(['auth', 'role:gudang'])->prefix('gudang')->name('gudang.')->group(function () {
-    Route::get('/dashboard', function () {
-        $criticalIngredients = Ingredient::active()
-            ->lowStock()
-            ->orderBy('current_stock')
-            ->get();
-
-        return view('dashboard.gudang', [
-            'criticalIngredients' => $criticalIngredients,
-            'criticalCount' => $criticalIngredients->count(),
-        ]);
-    })->name('dashboard');
+    Route::get('/dashboard', [DashboardController::class, 'gudang'])->name('dashboard');
 });
 
 // 3. Staff Produksi / Ahli Gizi
@@ -84,29 +73,28 @@ Route::middleware(['auth', 'role:produksi'])
     });
 
 // 4. Owner / Manager
-// 4. Owner / Manager
 Route::middleware(['auth', 'role:owner'])->prefix('owner')->name('owner.')->group(function () {
-    Route::get('/dashboard', function () {
-        return view('dashboard.owner');
-    })->name('dashboard');
+    Route::view('/dashboard', 'dashboard.owner')->name('dashboard');
 });
 
-// Dashboard Monitoring Live Capaian Produksi Owner (URUTAN 17, FR-37, UC-10: Khusus Owner & Admin)
+// Dashboard Monitoring Live Capaian Produksi & Pusat Cetak Laporan (URUTAN 17 & 18, FR-37, FR-40: Owner & Admin)
 Route::middleware(['auth', 'role:admin,owner'])->group(function () {
     Route::get('/owner/production-monitoring', [ProductionMonitoringController::class, 'index'])
         ->name('owner.production-monitoring.index');
-});
-
-// Monitoring Evaluasi Gizi Menu & Fasilitas Cetak Laporan PDF Owner (URUTAN 18, FR-39, FR-40, UC-11, UC-12)
-Route::middleware(['auth', 'role:admin,owner'])->group(function () {
-    Route::get('/owner/nutrition-monitoring', [OwnerReportController::class, 'nutrition'])
-        ->name('owner.nutrition.index');
     Route::get('/owner/reports', [OwnerReportController::class, 'index'])
         ->name('owner.reports.index');
     Route::get('/owner/reports/production', [OwnerReportController::class, 'production'])
         ->name('owner.reports.production');
     Route::get('/owner/reports/inventory', [OwnerReportController::class, 'inventory'])
         ->name('owner.reports.inventory');
+    Route::get('/owner/reports/suppliers', [OwnerReportController::class, 'suppliers'])
+        ->name('owner.reports.suppliers');
+});
+
+// Monitoring Evaluasi Gizi Menu (URUTAN 18, FR-39, UC-11: Khusus Owner)
+Route::middleware(['auth', 'role:owner'])->group(function () {
+    Route::get('/owner/nutrition-monitoring', [OwnerReportController::class, 'nutrition'])
+        ->name('owner.nutrition.index');
 });
 
 // Master Bahan Baku (UC-04: Kelola oleh Admin & Gudang, Lihat oleh Produksi & Owner)
@@ -426,9 +414,5 @@ Route::middleware('auth')->group(function () {
     Route::get('/export/{module}/{format}', [ExportController::class, 'export'])
         ->name('export.data');
 });
-
-// Fitur Pengganti Peran Instan untuk Presentasi & Live Demo (FR-Demo)
-Route::match(['get', 'post'], '/demo/switch-role/{role}', [DemoRoleSwitcherController::class, 'switchRole'])
-    ->name('demo.switch-role');
 
 require __DIR__.'/auth.php';

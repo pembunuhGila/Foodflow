@@ -35,3 +35,7 @@ __pycache__/
 test-results/
 FoodFlow_E2E_Testing_Package/
 /docs/materi/
+/*.py
+/*.docx
+/diagram_mermaid.txt
+/docs/laporan/

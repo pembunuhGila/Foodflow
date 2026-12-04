@@ -123,8 +123,8 @@
 
                             <div class="grid grid-cols-1 items-end gap-4 md:grid-cols-12">
                                 <div class="md:col-span-4">
-                                    <label class="{{ $labelClass }}">Bahan Baku <span class="text-danger-text">*</span></label>
-                                    <select :name="'items[' + index + '][ingredient_id]'"
+                                    <label :for="'po_ingredient_' + index" class="{{ $labelClass }}">Bahan Baku <span class="text-danger-text">*</span></label>
+                                    <select :id="'po_ingredient_' + index" :name="'items[' + index + '][ingredient_id]'" aria-label="Pilih bahan baku PO"
                                         x-model="item.ingredient_id" @change="onIngredientChange(index)" required
                                         class="{{ $inputClass }}">
                                         <option value="">-- Pilih Bahan Baku --</option>
@@ -136,14 +136,14 @@
                                 </div>
 
                                 <div class="md:col-span-2">
-                                    <label class="{{ $labelClass }}">Satuan</label>
-                                    <input type="text" x-model="item.unit" readonly placeholder="-"
+                                    <label :for="'po_unit_' + index" class="{{ $labelClass }}">Satuan</label>
+                                    <input :id="'po_unit_' + index" type="text" x-model="item.unit" readonly placeholder="-" aria-label="Satuan bahan PO"
                                         class="{{ $inputClass }} cursor-not-allowed bg-gray-100 text-muted">
                                 </div>
 
                                 <div class="md:col-span-2">
-                                    <label class="{{ $labelClass }}">Jumlah <span class="text-danger-text">*</span></label>
-                                    <input type="number" :name="'items[' + index + '][quantity]'"
+                                    <label :for="'po_qty_' + index" class="{{ $labelClass }}">Jumlah <span class="text-danger-text">*</span></label>
+                                    <input :id="'po_qty_' + index" type="number" :name="'items[' + index + '][quantity]'" aria-label="Jumlah pembelian bahan"
                                         x-model="item.quantity"
                                         @input="
                                                 item.quantity = item.quantity?.toString().replace(',', '.');
@@ -154,15 +154,15 @@
                                 </div>
 
                                 <div class="md:col-span-2">
-                                    <label class="{{ $labelClass }}">Harga / Satuan (Rp) <span class="text-danger-text">*</span></label>
-                                    <input type="number" :name="'items[' + index + '][price]'"
+                                    <label :for="'po_price_' + index" class="{{ $labelClass }}">Harga / Satuan (Rp) <span class="text-danger-text">*</span></label>
+                                    <input :id="'po_price_' + index" type="number" :name="'items[' + index + '][price]'" aria-label="Harga satuan bahan"
                                         x-model.number="item.price" @input="recalcSubtotal(index)"
                                         min="0.01" step="0.01" required placeholder="0"
                                         class="{{ $inputClass }}">
                                 </div>
 
                                 <div class="md:col-span-2">
-                                    <label class="{{ $labelClass }}">Subtotal</label>
+                                    <div class="{{ $labelClass }}">Subtotal</div>
                                     <div class="flex h-[2.625rem] items-center justify-end rounded-input border border-line bg-white px-3 text-body font-semibold text-primary"
                                         x-text="formatRupiah(item.subtotal)"></div>
                                 </div>

@@ -1,5 +1,6 @@
 <x-app-layout>
     @php
+    view()->share('resolvedPageTitle', 'Detail Pesanan ' . $order->order_number);
     $isAdmin = Auth::user()?->isAdmin();
     $st = $order->status instanceof \BackedEnum ? $order->status->value : (string) $order->status;
 
@@ -260,7 +261,7 @@
         <!-- Header Invoice -->
         <div class="invoice-header">
             <div class="invoice-company">
-                <h1>FOODFLOW</h1>
+                <div class="invoice-brand-title">FOODFLOW</div>
                 <p>Catering &amp; Logistics</p>
                 <span>Sistem Informasi Manajemen Katering</span>
             </div>
@@ -523,7 +524,7 @@
     color: #fff;
 }
 
-.invoice-company h1 {
+.invoice-company .invoice-brand-title {
     margin: 0;
     font-size: 23pt;
     font-weight: 700;

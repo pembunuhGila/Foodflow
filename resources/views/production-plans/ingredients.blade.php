@@ -1,5 +1,6 @@
 <x-app-layout>
     @php
+        view()->share('resolvedPageTitle', 'Lembar Kerja Bahan ' . $plan->plan_number);
         $canManage = in_array(Auth::user()->role?->value, ['admin', 'produksi'], true);
         $summary = $calculation['summary'];
 
@@ -66,13 +67,9 @@
         timDapur: @js($defaultDapur),
         kepalaProduksi: @js($defaultKepala),
         canPrint() {
-            return Boolean(this.staffGudang && this.staffGudang.trim() && this.timDapur && this.timDapur.trim() && this.kepalaProduksi && this.kepalaProduksi.trim());
+            return true;
         },
         validateAndPrint() {
-            if (!this.canPrint()) {
-                alert('Harap lengkapi seluruh nama penandatangan (Staff Gudang, Tim Dapur, dan Kepala Produksi) pada bagian bawah sebelum mencetak dokumen.');
-                return;
-            }
             window.print();
         }
     }">
@@ -124,8 +121,7 @@
             @endif
 
             <button type="button" @click="validateAndPrint()"
-                :class="canPrint() ? 'bg-primary hover:bg-primary-dark text-white cursor-pointer' : 'bg-slate-200 text-slate-400 cursor-not-allowed border border-slate-300'"
-                class="inline-flex items-center gap-2 rounded-input px-4 py-2.5 text-label uppercase transition">
+                class="inline-flex items-center gap-2 rounded-input bg-primary hover:bg-primary-dark text-white cursor-pointer px-4 py-2.5 text-label uppercase transition">
                 Cetak / Simpan PDF
             </button>
         </div>
@@ -137,7 +133,7 @@
         <div class="print-header-block mb-3 border-b-2 border-gray-900 pb-3">
             <div class="flex items-start justify-between">
                 <div>
-                    <h1 class="text-xl font-black uppercase leading-tight tracking-tight text-gray-900">FOODFLOW CATERING</h1>
+                    <div class="text-xl font-black uppercase leading-tight tracking-tight text-gray-900">FOODFLOW CATERING</div>
                     <p class="mt-0.5 text-[11px] font-bold uppercase tracking-wide text-gray-700">LEMBAR KERJA BAHAN BAKU PRODUKSI &amp; LOGISTIK GUDANG (MRP)</p>
                 </div>
                 <div class="text-right">
@@ -338,10 +334,10 @@
                 </div>
             </div>
 
-            <div x-show="!canPrint()" class="no-print mb-4 flex items-center justify-between rounded-lg border border-amber-300 bg-amber-50 px-3.5 py-2 text-xs text-amber-800">
+            <div class="no-print mb-4 flex items-center justify-between rounded-lg border border-primary/20 bg-primary/5 px-3.5 py-2 text-xs text-ink">
                 <span class="flex items-center gap-2">
-                    <svg class="h-4 w-4 text-amber-600 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"/></svg>
-                    <span><strong>Validasi Wajib:</strong> Lengkapi nama Staff Gudang, Tim Dapur, dan Kepala Produksi untuk mengaktifkan tombol cetak/ekspor.</span>
+                    <svg class="h-4 w-4 text-primary shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+                    <span><strong>Mode Cetak Fleksibel:</strong> Nama penandatangan di bawah dapat diedit langsung, atau dibiarkan kosong untuk ditandatangani dan diisi secara manual dengan pulpen setelah dicetak.</span>
                 </span>
             </div>
 
@@ -353,13 +349,13 @@
 
                     {{-- Tampilan Layar (Input Manual) --}}
                     <div class="no-print w-52 max-w-full">
-                        <input type="text" x-model="staffGudang" placeholder="Nama Staff Gudang"
+                        <input type="text" x-model="staffGudang" placeholder="Nama Staff Gudang" aria-label="Nama penandatangan Staff Gudang"
                                class="w-full rounded-md border border-line bg-canvas/50 px-2.5 py-1 text-center text-small font-medium text-ink placeholder:text-muted/60 focus:border-primary focus:bg-white focus:outline-none focus:ring-1 focus:ring-primary">
                     </div>
 
                     {{-- Tampilan Cetak (Print Output) --}}
                     <div class="print-only hidden">
-                        <span class="sig-name font-semibold text-ink" x-text="staffGudang || '(Nama &amp; Tanda Tangan)'"></span>
+                        <span class="sig-name font-semibold text-ink" x-text="staffGudang || '( ............................................ )'"></span>
                     </div>
                 </div>
 
@@ -370,13 +366,13 @@
 
                     {{-- Tampilan Layar (Input Manual) --}}
                     <div class="no-print w-52 max-w-full">
-                        <input type="text" x-model="timDapur" placeholder="Nama Tim Dapur"
+                        <input type="text" x-model="timDapur" placeholder="Nama Tim Dapur" aria-label="Nama penandatangan Tim Dapur"
                                class="w-full rounded-md border border-line bg-canvas/50 px-2.5 py-1 text-center text-small font-medium text-ink placeholder:text-muted/60 focus:border-primary focus:bg-white focus:outline-none focus:ring-1 focus:ring-primary">
                     </div>
 
                     {{-- Tampilan Cetak (Print Output) --}}
                     <div class="print-only hidden">
-                        <span class="sig-name font-semibold text-ink" x-text="timDapur || '(Nama &amp; Tanda Tangan)'"></span>
+                        <span class="sig-name font-semibold text-ink" x-text="timDapur || '( ............................................ )'"></span>
                     </div>
                 </div>
 
@@ -387,13 +383,13 @@
 
                     {{-- Tampilan Layar (Input Manual) --}}
                     <div class="no-print w-52 max-w-full">
-                        <input type="text" x-model="kepalaProduksi" placeholder="Nama Kepala Produksi"
+                        <input type="text" x-model="kepalaProduksi" placeholder="Nama Kepala Produksi" aria-label="Nama penandatangan Kepala Produksi"
                                class="w-full rounded-md border border-line bg-canvas/50 px-2.5 py-1 text-center text-small font-medium text-ink placeholder:text-muted/60 focus:border-primary focus:bg-white focus:outline-none focus:ring-1 focus:ring-primary">
                     </div>
 
                     {{-- Tampilan Cetak (Print Output) --}}
                     <div class="print-only hidden">
-                        <span class="sig-name font-semibold text-ink" x-text="kepalaProduksi || '{{ $plan->creator?->name ?? '(Nama &amp; Tanda Tangan)' }}'"></span>
+                        <span class="sig-name font-semibold text-ink" x-text="kepalaProduksi || '( ............................................ )'"></span>
                     </div>
                 </div>
             </div>

@@ -65,6 +65,11 @@ class ExportDataJob implements ShouldQueue
                 'headers' => $exportService->supplierHeaders(),
                 'mapper' => fn ($s) => $exportService->mapSupplier($s),
             ],
+            'products' => [
+                'query' => $exportService->productQuery($this->search),
+                'headers' => $exportService->productHeaders(),
+                'mapper' => fn ($p) => $exportService->mapProduct($p),
+            ],
             default => null,
         };
 
