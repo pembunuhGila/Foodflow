@@ -409,9 +409,8 @@
             <div class="absolute -left-28 bottom-0 h-96 w-96 rounded-full bg-tertiary/40 blur-3xl"></div>
         </div>
 
-        <div class="relative z-10 mx-auto w-full max-w-[100rem] px-4 py-20 sm:px-6 lg:px-12 xl:px-20">
-            <div class="grid items-center gap-10 lg:grid-cols-2 xl:gap-16">
-
+        <div class="relative z-10 mx-auto w-full max-w-[100rem] px-4 pt-24 pb-20 sm:px-6 sm:pt-28 lg:px-12 xl:px-20">
+    <div class="grid items-center gap-10 lg:grid-cols-2 xl:gap-16">
                 <div>
                     <div class="mb-6 inline-flex items-center gap-2 rounded-full border border-primary/20 bg-white/80 px-4 py-1.5 text-label uppercase text-primary shadow-card">
                         <span class="h-2 w-2 rounded-full bg-primary"></span>
