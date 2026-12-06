@@ -18,6 +18,13 @@ class ApproveAccountRequest extends FormRequest
         return $this->user()?->isAdmin() ?? false;
     }
 
+    protected function prepareForValidation(): void
+    {
+        $this->merge([
+            'auth_mode' => $this->input('auth_mode') ?: 'hybrid',
+        ]);
+    }
+
     /**
      * Get the validation rules that apply to the request.
      *
@@ -26,8 +33,9 @@ class ApproveAccountRequest extends FormRequest
     public function rules(): array
     {
         return [
+            'auth_mode' => ['required', 'in:hybrid,google_only'],
             'role' => ['required', new Enum(UserRole::class)],
-            'password' => ['required', 'string', 'confirmed', Password::defaults()],
+            'password' => ['exclude_if:auth_mode,google_only', 'required', 'string', 'confirmed', Password::defaults()],
             'notes' => ['nullable', 'string', 'max:500'],
         ];
     }
@@ -40,6 +48,7 @@ class ApproveAccountRequest extends FormRequest
     public function attributes(): array
     {
         return [
+            'auth_mode' => 'metode akses',
             'role' => 'peran (role)',
             'password' => 'kata sandi awal',
             'notes' => 'catatan admin',

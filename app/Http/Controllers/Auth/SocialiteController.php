@@ -2,7 +2,9 @@
 
 namespace App\Http\Controllers\Auth;
 
+use App\Enums\AccountRequestStatus;
 use App\Http\Controllers\Controller;
+use App\Models\AccountRequest;
 use App\Models\User;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -99,14 +101,25 @@ class SocialiteController extends Controller
             // 3. Hanya akun yang sudah didaftarkan oleh Admin yang memiliki izin masuk.
             if (! $user) {
                 $googleEmail = $googleUser->getEmail();
+                $googleName = trim((string) ($googleUser->getName() ?? ''));
+                $hasPendingRequest = AccountRequest::query()
+                    ->where('email', Str::lower((string) $googleEmail))
+                    ->where('status', AccountRequestStatus::Diajukan)
+                    ->exists();
+
+                $message = $hasPendingRequest
+                    ? "Akun Google ({$googleEmail}) belum aktif di sistem, namun permohonan pembuatan akun Anda sudah tercatat dan sedang menunggu konfirmasi Admin FoodFlow."
+                    : "Akun Google ({$googleEmail}) belum dibuat atau didaftarkan oleh Admin FoodFlow. Hanya akun staf yang telah dibuat atau disetujui oleh Admin yang dapat masuk.";
 
                 return redirect()->route('login')
                     ->with('google_unauthorized', [
+                        'name' => $googleName,
                         'email' => $googleEmail,
-                        'message' => "Akun Google ({$googleEmail}) tidak memiliki izin akses dari Admin FoodFlow. Hanya akun staf yang telah dibuat atau disetujui oleh Admin yang dapat masuk.",
+                        'has_pending_request' => $hasPendingRequest,
+                        'message' => $message,
                     ])
                     ->withErrors([
-                        'email' => "Akun Google ({$googleEmail}) belum memiliki izin akses dari Admin FoodFlow.",
+                        'email' => "Akun Google ({$googleEmail}) belum dibuat atau belum memiliki izin akses dari Admin FoodFlow.",
                     ]);
             }
 

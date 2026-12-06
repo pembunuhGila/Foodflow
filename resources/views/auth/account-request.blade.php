@@ -45,7 +45,7 @@
             <label for="name" class="mb-1.5 block text-xs font-bold uppercase tracking-wider text-slate-600">Nama Lengkap</label>
             <div class="relative">
                 <x-icon name="user" class="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
-                <input id="name" type="text" name="name" value="{{ old('name') }}"
+                <input id="name" type="text" name="name" value="{{ old('name', $prefilledName ?? '') }}"
                        required autofocus autocomplete="name" placeholder="Contoh: Rina Wijaya"
                        class="h-11 w-full rounded-lg border bg-white pl-10 pr-4 text-sm text-ink placeholder:text-muted/60 focus:ring-2
                               {{ $errors->has('name') ? 'border-danger-text focus:border-danger-text focus:ring-danger-text/20' : 'border-line focus:border-primary focus:ring-primary/20' }}">

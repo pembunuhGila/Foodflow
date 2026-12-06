@@ -118,6 +118,17 @@
                             <td class="px-4 py-3.5">
                                 <div class="max-w-[14rem] truncate font-medium text-ink" title="{{ $userItem->name }}">{{ $userItem->name }}</div>
                                 <div class="max-w-[14rem] truncate text-small text-muted" title="{{ $userItem->email }}">{{ $userItem->email }}</div>
+                                <div class="mt-1">
+                                    @if ($userItem->google_id)
+                                        <span class="inline-flex items-center gap-1 rounded-full border border-blue-200 bg-blue-50 px-2 py-0.5 text-[11px] font-medium text-blue-700">
+                                            Google Terhubung
+                                        </span>
+                                    @else
+                                        <span class="inline-flex items-center gap-1 rounded-full border border-line bg-slate-50 px-2 py-0.5 text-[11px] font-medium text-muted">
+                                            Siap Google SSO
+                                        </span>
+                                    @endif
+                                </div>
                             </td>
 
                             <td class="whitespace-nowrap px-4 py-3.5 text-ink">{{ $userItem->role?->label() ?? 'Tanpa Role' }}</td>

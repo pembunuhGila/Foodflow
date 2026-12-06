@@ -18,9 +18,11 @@ class AccountRequestController extends Controller
      */
     public function create(Request $request): View
     {
+        $prefilledName = trim((string) $request->query('name', ''));
         $prefilledEmail = trim((string) $request->query('email', ''));
 
         return view('auth.account-request', [
+            'prefilledName' => $prefilledName,
             'prefilledEmail' => $prefilledEmail,
             'roles' => [
                 UserRole::Gudang,

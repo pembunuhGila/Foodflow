@@ -122,12 +122,17 @@ class AccountRequestController extends Controller
         }
 
         $validated = $request->validated();
+        $isGoogleOnly = ($validated['auth_mode'] ?? 'hybrid') === 'google_only';
+        $rawPassword = $isGoogleOnly ? Str::password(32) : $validated['password'];
+        $defaultAdminNote = $isGoogleOnly
+            ? 'Akun staf diaktifkan dengan mode Google SSO oleh Admin.'
+            : 'Akun staf telah dibuat dan diaktifkan oleh Admin.';
 
-        DB::transaction(function () use ($accountRequest, $normalizedEmail, $validated, $request): void {
+        DB::transaction(function () use ($accountRequest, $normalizedEmail, $validated, $request, $rawPassword, $defaultAdminNote): void {
             User::create([
                 'name' => $accountRequest->name,
                 'email' => $normalizedEmail,
-                'password' => Hash::make($validated['password']),
+                'password' => Hash::make($rawPassword),
                 'role' => $validated['role'],
                 'status' => UserStatus::Aktif,
             ]);
@@ -135,14 +140,18 @@ class AccountRequestController extends Controller
             $accountRequest->update([
                 'status' => AccountRequestStatus::Disetujui,
                 'processed_by' => $request->user()->id,
-                'admin_notes' => $validated['notes'] ?: 'Akun staf telah dibuat dan diaktifkan oleh Admin.',
+                'admin_notes' => $validated['notes'] ?: $defaultAdminNote,
                 'processed_at' => now(),
             ]);
         });
 
+        $successMessage = $isGoogleOnly
+            ? "Pengajuan akun Google SSO untuk {$accountRequest->name} ({$normalizedEmail}) berhasil disetujui. Staf dapat langsung masuk memakai tombol Masuk dengan Google."
+            : "Pengajuan akun untuk {$accountRequest->name} ({$normalizedEmail}) berhasil disetujui dan diaktifkan.";
+
         return redirect()
             ->route('admin.account-requests.index')
-            ->with('status', "Pengajuan akun untuk {$accountRequest->name} ({$normalizedEmail}) berhasil disetujui dan diaktifkan.");
+            ->with('status', $successMessage);
     }
 
     /**

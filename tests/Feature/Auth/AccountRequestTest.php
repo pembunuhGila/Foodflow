@@ -242,4 +242,46 @@ class AccountRequestTest extends TestCase
         $filteredSearch->assertDontSee('Rani Dapur');
         $filteredSearch->assertViewHas('pendingCount', 1);
     }
+
+    public function test_account_request_screen_prefills_name_and_email(): void
+    {
+        $response = $this->get(route('account-request.create', [
+            'name' => 'Rina Google',
+            'email' => 'rina.google@gmail.com',
+        ]));
+
+        $response->assertOk();
+        $response->assertSee('Rina Google');
+        $response->assertSee('rina.google@gmail.com');
+    }
+
+    public function test_admin_can_approve_account_request_in_google_only_mode_without_manual_password(): void
+    {
+        $admin = User::factory()->admin()->create();
+        $accountRequest = AccountRequest::factory()->create([
+            'name' => 'Andi Google',
+            'email' => 'andi.google@gmail.com',
+            'requested_role' => UserRole::Produksi,
+            'status' => AccountRequestStatus::Diajukan,
+        ]);
+
+        $response = $this->actingAs($admin)->put(route('admin.account-requests.approve', $accountRequest), [
+            'auth_mode' => 'google_only',
+            'role' => UserRole::Produksi->value,
+            'notes' => 'Aktifkan khusus Google SSO.',
+        ]);
+
+        $response->assertRedirect(route('admin.account-requests.index'));
+        $response->assertSessionHas('status');
+
+        $accountRequest->refresh();
+        $this->assertSame(AccountRequestStatus::Disetujui, $accountRequest->status);
+
+        $createdUser = User::where('email', 'andi.google@gmail.com')->first();
+        $this->assertNotNull($createdUser);
+        $this->assertSame('Andi Google', $createdUser->name);
+        $this->assertSame(UserRole::Produksi, $createdUser->role);
+        $this->assertSame(UserStatus::Aktif, $createdUser->status);
+        $this->assertNotEmpty($createdUser->password);
+    }
 }
