@@ -15,9 +15,13 @@
 
     <x-auth-session-status class="mb-4" :status="session('status')" />
 
-    @if (session('google_unauthorized'))
+    @php
+        $googleAlert = $googleAlert ?? session('google_unauthorized');
+        $googleError = $googleError ?? null;
+    @endphp
+
+    @if (! empty($googleAlert))
         @php
-            $googleAlert = session('google_unauthorized');
             $hasPendingGoogleRequest = (bool) ($googleAlert['has_pending_request'] ?? false);
             $requestAccountUrl = ! empty($googleAlert['email'])
                 ? route('account-request.create', array_filter([
@@ -27,7 +31,9 @@
                 : route('account-request.create');
         @endphp
 
-        <div x-data="{ googleModalOpen: true }" @keydown.escape.window="googleModalOpen = false">
+        <div x-data="{ googleModalOpen: true }"
+             x-init="if (window.location.search.includes('google_notice=')) { window.history.replaceState({}, document.title, window.location.pathname); }"
+             @keydown.escape.window="googleModalOpen = false">
             {{-- Banner Peringatan Tetap (terlihat juga setelah modal konfirmasi ditutup) --}}
             <div class="mb-5 rounded-xl border border-amber-300 bg-amber-50 p-4 text-xs text-amber-950" role="alert">
                 <div class="flex gap-3">
@@ -98,12 +104,14 @@
                 </div>
             </div>
         </div>
-    @elseif ($errors->any())
-        <div class="mb-5 flex gap-3 rounded-lg border border-danger-text/20 bg-danger-bg p-3.5 text-xs text-danger-text" role="alert">
+    @elseif (! empty($googleError) || $errors->any())
+        <div class="mb-5 flex gap-3 rounded-lg border border-danger-text/20 bg-danger-bg p-3.5 text-xs text-danger-text" role="alert"
+             x-data
+             x-init="if (window.location.search.includes('google_notice=')) { window.history.replaceState({}, document.title, window.location.pathname); }">
             <x-icon name="alert" class="mt-0.5 h-4 w-4 shrink-0" />
             <div>
                 <div class="font-bold">Gagal masuk</div>
-                <div>{{ $errors->first() }}</div>
+                <div>{{ ! empty($googleError) ? $googleError : $errors->first() }}</div>
             </div>
         </div>
     @endif
