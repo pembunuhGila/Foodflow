@@ -36,6 +36,7 @@
         selectedName: '',
         selectedEmail: '',
         selectedRole: 'produksi',
+        approveAuthMode: 'hybrid',
         approveAction: '',
         rejectAction: ''
     }" @keydown.escape.window="approveModalOpen = false; rejectModalOpen = false">
@@ -126,7 +127,7 @@
                                     @if ($item->isPending())
                                         <div class="flex items-center justify-end gap-3">
                                             <button type="button"
-                                                @click="approveModalOpen = true; selectedName = @js($item->name); selectedEmail = @js($item->email); selectedRole = @js($item->requested_role->value); approveAction = @js(route('admin.account-requests.approve', $item))"
+                                                @click="approveModalOpen = true; selectedName = @js($item->name); selectedEmail = @js($item->email); selectedRole = @js($item->requested_role->value); approveAuthMode = selectedEmail.toLowerCase().endsWith('@gmail.com') ? 'google_only' : 'hybrid'; approveAction = @js(route('admin.account-requests.approve', $item))"
                                                 class="text-primary transition hover:text-primary-dark">Setujui &amp; Buat Akun</button>
 
                                             <button type="button"
@@ -184,13 +185,39 @@
                     </div>
 
                     <div>
-                        <x-input-label for="approve_password" value="Kata Sandi Awal" />
-                        <x-text-input type="password" name="password" id="approve_password" required minlength="8" placeholder="Minimal 8 karakter (huruf & angka)" class="mt-1.5 block" />
+                        <span class="block text-label uppercase text-muted">Metode Akses Akun</span>
+                        <div class="mt-1.5 grid grid-cols-1 gap-2 sm:grid-cols-2">
+                            <label class="flex cursor-pointer items-center gap-2 rounded-input border px-3 py-2 text-small transition"
+                                :class="approveAuthMode === 'google_only' ? 'border-primary bg-primary/5 font-semibold text-ink' : 'border-line bg-white text-muted'">
+                                <input type="radio" name="auth_mode" value="google_only" x-model="approveAuthMode" class="text-primary focus:ring-primary">
+                                <span>Khusus Google SSO</span>
+                            </label>
+                            <label class="flex cursor-pointer items-center gap-2 rounded-input border px-3 py-2 text-small transition"
+                                :class="approveAuthMode === 'hybrid' ? 'border-primary bg-primary/5 font-semibold text-ink' : 'border-line bg-white text-muted'">
+                                <input type="radio" name="auth_mode" value="hybrid" x-model="approveAuthMode" class="text-primary focus:ring-primary">
+                                <span>Password + Google</span>
+                            </label>
+                        </div>
                     </div>
 
-                    <div>
+                    <div x-show="approveAuthMode === 'google_only'" x-cloak class="rounded-input border border-blue-200 bg-blue-50 p-3 text-small text-blue-900">
+                        Password manual tidak diperlukan. Setelah disetujui, staf cukup mengklik <strong>Masuk dengan Google</strong> memakai email <strong x-text="selectedEmail"></strong>.
+                    </div>
+
+                    <div x-show="approveAuthMode === 'hybrid'">
+                        <x-input-label for="approve_password" value="Kata Sandi Awal" />
+                        <x-text-input type="password" name="password" id="approve_password"
+                            x-bind:required="approveAuthMode === 'hybrid'"
+                            x-bind:disabled="approveAuthMode === 'google_only'"
+                            minlength="8" placeholder="Minimal 8 karakter (huruf & angka)" class="mt-1.5 block" />
+                    </div>
+
+                    <div x-show="approveAuthMode === 'hybrid'">
                         <x-input-label for="approve_password_confirmation" value="Konfirmasi Kata Sandi Awal" />
-                        <x-text-input type="password" name="password_confirmation" id="approve_password_confirmation" required minlength="8" placeholder="Ulangi kata sandi" class="mt-1.5 block" />
+                        <x-text-input type="password" name="password_confirmation" id="approve_password_confirmation"
+                            x-bind:required="approveAuthMode === 'hybrid'"
+                            x-bind:disabled="approveAuthMode === 'google_only'"
+                            minlength="8" placeholder="Ulangi kata sandi" class="mt-1.5 block" />
                     </div>
 
                     <div>

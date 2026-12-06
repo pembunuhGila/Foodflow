@@ -2,6 +2,8 @@
 
 namespace Tests\Feature\Auth;
 
+use App\Enums\AccountRequestStatus;
+use App\Models\AccountRequest;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Laravel\Socialite\Facades\Socialite;
@@ -87,6 +89,7 @@ class SocialiteAuthenticationTest extends TestCase
         $googleUser = Mockery::mock(SocialiteUser::class);
         $googleUser->shouldReceive('getId')->andReturn('unknown-google-id');
         $googleUser->shouldReceive('getEmail')->andReturn('stranger@gmail.com');
+        $googleUser->shouldReceive('getName')->andReturn('Stranger User');
 
         $provider = Mockery::mock('Laravel\Socialite\Two\GoogleProvider');
         $provider->shouldReceive('user')->once()->andReturn($googleUser);
@@ -98,12 +101,43 @@ class SocialiteAuthenticationTest extends TestCase
         $response->assertRedirect(route('login'));
         $response->assertSessionHasErrors('email');
         $response->assertSessionHas('google_unauthorized');
+        $this->assertSame('Stranger User', session('google_unauthorized.name'));
         $this->assertGuest();
 
         $loginPage = $this->followRedirects($response);
         $loginPage->assertSee('Akses Google Ditolak');
+        $loginPage->assertSee('Akun Google Belum Dibuat');
         $loginPage->assertSee('stranger@gmail.com');
         $loginPage->assertSee('Ajukan Akun Staf untuk email ini');
+        $loginPage->assertSee('Ya, Ajukan Akun Sekarang');
+    }
+
+    public function test_google_callback_shows_pending_request_notice_when_account_request_already_exists(): void
+    {
+        AccountRequest::factory()->create([
+            'email' => 'menunggu@gmail.com',
+            'status' => AccountRequestStatus::Diajukan,
+        ]);
+
+        $googleUser = Mockery::mock(SocialiteUser::class);
+        $googleUser->shouldReceive('getId')->andReturn('pending-google-id');
+        $googleUser->shouldReceive('getEmail')->andReturn('menunggu@gmail.com');
+        $googleUser->shouldReceive('getName')->andReturn('Staf Menunggu');
+
+        $provider = Mockery::mock('Laravel\Socialite\Two\GoogleProvider');
+        $provider->shouldReceive('user')->once()->andReturn($googleUser);
+
+        Socialite::shouldReceive('driver')->with('google')->andReturn($provider);
+
+        $response = $this->get(route('auth.google.callback'));
+
+        $response->assertRedirect(route('login'));
+        $this->assertTrue((bool) session('google_unauthorized.has_pending_request'));
+
+        $loginPage = $this->followRedirects($response);
+        $loginPage->assertSee('Pengajuan Akun Sedang Diproses');
+        $loginPage->assertSee('menunggu@gmail.com');
+        $loginPage->assertDontSee('Ya, Ajukan Akun Sekarang');
     }
 
     public function test_google_callback_rejects_inactive_user(): void

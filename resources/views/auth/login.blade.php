@@ -16,24 +16,85 @@
     <x-auth-session-status class="mb-4" :status="session('status')" />
 
     @if (session('google_unauthorized'))
-        @php $googleAlert = session('google_unauthorized'); @endphp
-        <div class="mb-5 rounded-xl border border-amber-300 bg-amber-50 p-4 text-xs text-amber-950" role="alert">
-            <div class="flex gap-3">
-                <x-icon name="lock" class="mt-0.5 h-4 w-4 shrink-0 text-amber-700" />
-                <div class="space-y-1.5">
-                    <div class="font-bold text-amber-900">Akses Google Ditolak — Belum Ada Izin Admin</div>
-                    <p class="leading-relaxed text-amber-900/90">
-                        {{ $googleAlert['message'] }}
-                    </p>
-                    @if (! empty($googleAlert['email']))
-                        <div class="pt-0.5">
-                            <a href="{{ route('account-request.create', ['email' => $googleAlert['email']]) }}"
-                               class="inline-flex items-center gap-1 font-semibold text-blue-700 hover:text-primary-dark hover:underline">
-                                <span>Ajukan Akun Staf untuk email ini</span>
+        @php
+            $googleAlert = session('google_unauthorized');
+            $hasPendingGoogleRequest = (bool) ($googleAlert['has_pending_request'] ?? false);
+            $requestAccountUrl = ! empty($googleAlert['email'])
+                ? route('account-request.create', array_filter([
+                    'email' => $googleAlert['email'],
+                    'name' => $googleAlert['name'] ?? null,
+                ]))
+                : route('account-request.create');
+        @endphp
+
+        <div x-data="{ googleModalOpen: true }" @keydown.escape.window="googleModalOpen = false">
+            {{-- Banner Peringatan Tetap (terlihat juga setelah modal konfirmasi ditutup) --}}
+            <div class="mb-5 rounded-xl border border-amber-300 bg-amber-50 p-4 text-xs text-amber-950" role="alert">
+                <div class="flex gap-3">
+                    <x-icon name="lock" class="mt-0.5 h-4 w-4 shrink-0 text-amber-700" />
+                    <div class="space-y-1.5">
+                        <div class="font-bold text-amber-900">Akses Google Ditolak — Akun Google Belum Dibuat</div>
+                        <p class="leading-relaxed text-amber-900/90">
+                            {{ $googleAlert['message'] }}
+                        </p>
+                        @if (! empty($googleAlert['email']) && ! $hasPendingGoogleRequest)
+                            <div class="pt-0.5">
+                                <a href="{{ $requestAccountUrl }}"
+                                   class="inline-flex items-center gap-1 font-semibold text-blue-700 hover:text-primary-dark hover:underline">
+                                    <span>Ajukan Akun Staf untuk email ini</span>
+                                    <span aria-hidden="true">&rarr;</span>
+                                </a>
+                            </div>
+                        @endif
+                    </div>
+                </div>
+            </div>
+
+            {{-- Modal Peringatan & Konfirmasi Pengajuan Akun Google --}}
+            <div x-show="googleModalOpen" x-cloak
+                 class="fixed inset-0 z-50 flex items-center justify-center p-4"
+                 role="alertdialog" aria-modal="true" aria-labelledby="google-unregistered-title">
+                <div class="absolute inset-0 bg-slate-900/50 backdrop-blur-sm" @click="googleModalOpen = false" aria-hidden="true"></div>
+
+                <div x-show="googleModalOpen" x-transition.opacity.duration.150ms
+                     class="relative w-full max-w-md rounded-2xl border border-amber-200 bg-white p-6 shadow-xl">
+                    <div class="flex items-start gap-3.5">
+                        <div class="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-amber-100 text-amber-700">
+                            <x-icon name="alert" class="h-5 w-5" />
+                        </div>
+                        <div class="min-w-0 flex-1">
+                            <h2 id="google-unregistered-title" class="font-display text-lg font-bold text-ink">
+                                {{ $hasPendingGoogleRequest ? 'Pengajuan Akun Sedang Diproses' : 'Akun Google Belum Dibuat' }}
+                            </h2>
+                            @if (! empty($googleAlert['email']))
+                                <div class="mt-1.5 inline-flex max-w-full items-center rounded-md border border-slate-200 bg-slate-50 px-2.5 py-1 text-xs font-semibold text-slate-700">
+                                    <span class="truncate">{{ $googleAlert['email'] }}</span>
+                                </div>
+                            @endif
+                            <p class="mt-2.5 text-sm leading-relaxed text-slate-600">
+                                {{ $googleAlert['message'] }}
+                            </p>
+                            @if (! $hasPendingGoogleRequest)
+                                <p class="mt-2 text-sm font-medium text-ink">
+                                    Apakah Anda ingin mengajukan pembuatan akun staf ke Admin menggunakan email Google ini?
+                                </p>
+                            @endif
+                        </div>
+                    </div>
+
+                    <div class="mt-6 flex flex-col-reverse gap-2.5 border-t border-line pt-4 sm:flex-row sm:justify-end">
+                        <button type="button" @click="googleModalOpen = false"
+                                class="inline-flex h-10 items-center justify-center rounded-lg border border-line bg-white px-4 text-sm font-semibold text-slate-700 transition hover:bg-slate-50">
+                            {{ $hasPendingGoogleRequest ? 'Mengerti, Tutup' : 'Batal' }}
+                        </button>
+                        @if (! $hasPendingGoogleRequest)
+                            <a href="{{ $requestAccountUrl }}"
+                               class="inline-flex h-10 items-center justify-center gap-1.5 rounded-lg bg-primary px-4 text-sm font-semibold text-white shadow-sm transition hover:bg-primary-dark">
+                                <span>Ya, Ajukan Akun Sekarang</span>
                                 <span aria-hidden="true">&rarr;</span>
                             </a>
-                        </div>
-                    @endif
+                        @endif
+                    </div>
                 </div>
             </div>
         </div>

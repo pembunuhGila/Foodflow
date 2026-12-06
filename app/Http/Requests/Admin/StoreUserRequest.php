@@ -6,6 +6,7 @@ use App\Enums\UserRole;
 use App\Enums\UserStatus;
 use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Foundation\Http\FormRequest;
+use Illuminate\Support\Str;
 use Illuminate\Validation\Rules\Enum;
 use Illuminate\Validation\Rules\Password;
 
@@ -19,6 +20,14 @@ class StoreUserRequest extends FormRequest
         return $this->user()?->isAdmin() ?? false;
     }
 
+    protected function prepareForValidation(): void
+    {
+        $this->merge([
+            'email' => Str::lower(trim((string) $this->input('email', ''))),
+            'auth_mode' => $this->input('auth_mode') ?: 'hybrid',
+        ]);
+    }
+
     /**
      * Get the validation rules that apply to the request.
      *
@@ -29,7 +38,8 @@ class StoreUserRequest extends FormRequest
         return [
             'name' => ['required', 'string', 'max:255'],
             'email' => ['required', 'string', 'lowercase', 'email', 'max:255', 'unique:users,email'],
-            'password' => ['required', 'string', 'confirmed', Password::defaults()],
+            'auth_mode' => ['required', 'in:hybrid,google_only'],
+            'password' => ['exclude_if:auth_mode,google_only', 'required', 'string', 'confirmed', Password::defaults()],
             'role' => ['required', new Enum(UserRole::class)],
             'status' => ['nullable', new Enum(UserStatus::class)],
         ];
@@ -45,6 +55,7 @@ class StoreUserRequest extends FormRequest
         return [
             'name' => 'nama lengkap',
             'email' => 'alamat email',
+            'auth_mode' => 'metode akses',
             'password' => 'kata sandi',
             'role' => 'peran (role)',
             'status' => 'status akun',
