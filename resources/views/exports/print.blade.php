@@ -47,44 +47,50 @@
             tr {
                 page-break-inside: avoid;
             }
+
+            .avoid-break {
+                page-break-inside: avoid;
+            }
         }
     </style>
 </head>
-<body class="bg-gray-100 font-sans text-ink antialiased" x-data="{
-    signerName: '{{ $user?->name ?? '' }}',
-    canPrint() {
-        return Boolean(this.signerName && this.signerName.trim() !== '');
-    },
-    validateAndPrint() {
-        if (!this.canPrint()) {
-            alert('Nama Penanggung Jawab dokumen wajib diisi sebelum mencetak atau mengekspor PDF.');
-            return;
-        }
-        window.print();
-    }
-}">
+<body class="min-h-screen bg-canvas p-6 font-sans text-ink antialiased"
+      x-data="directSignatureExportApp('{{ $user?->name ?? 'Admin FoodFlow' }}')"
+      x-init="init()">
 
     {{-- Toolbar Aksi Atas (Hanya tampil di layar browser, tersembunyi saat dicetak) --}}
-    <div class="no-print sticky top-0 z-30 border-b border-line bg-white/95 px-6 py-4 shadow-sm backdrop-blur-md">
+    <div class="no-print sticky top-0 z-30 mb-6 border-b border-line bg-white/95 px-6 py-4 shadow-sm backdrop-blur-md">
         <div class="mx-auto flex max-w-5xl items-center justify-between">
             <div class="flex items-center gap-3">
-                <a href="javascript:history.back()" class="inline-flex items-center gap-2 rounded-full border border-line bg-white px-4 py-2 text-small font-medium text-ink transition hover:bg-primary/5">
+                <button type="button" onclick="window.opener ? window.close() : history.back()" class="inline-flex items-center gap-2 rounded-full border border-line bg-white px-4 py-2 text-small font-medium text-ink transition hover:bg-primary/5">
                     <x-icon name="arrow-left" class="h-4 w-4" />
-                    <span>Kembali</span>
-                </a>
+                    <span>Tutup Halaman</span>
+                </button>
                 <span class="text-body font-semibold text-ink">{{ $title }}</span>
             </div>
-            <div class="flex items-center gap-3">
+            <div class="flex items-center gap-2.5">
+                <button type="button" @click="autoSign()" class="inline-flex items-center gap-1.5 rounded-full border border-primary/30 bg-primary/5 px-4 py-2 text-small font-medium text-primary shadow-sm transition hover:bg-primary/10">
+                    <span>⚡ Ttd Otomatis</span>
+                </button>
+                <button type="button" @click="clear()" x-show="hasSigned" class="inline-flex items-center gap-1.5 rounded-full border border-line bg-white px-3.5 py-2 text-small font-medium text-muted shadow-sm transition hover:bg-slate-50 hover:text-ink">
+                    <svg class="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/></svg>
+                    <span>Hapus Ttd</span>
+                </button>
                 <button type="button" @click="validateAndPrint()"
-                    :class="canPrint() ? 'bg-primary hover:bg-primary-dark text-white cursor-pointer' : 'bg-slate-200 text-slate-400 cursor-not-allowed border border-slate-300'"
-                    class="inline-flex items-center gap-2 rounded-full px-5 py-2 text-small font-semibold transition">
+                    class="inline-flex items-center gap-2 rounded-full bg-primary hover:bg-primary-dark text-white cursor-pointer shadow-card px-5 py-2 text-small font-semibold transition">
                     <x-icon name="printer" class="h-4 w-4" />
                     <span>Cetak Dokumen / Simpan PDF</span>
                 </button>
             </div>
         </div>
-        <div x-show="!canPrint()" class="mx-auto mt-2 max-w-5xl rounded-lg border border-amber-300 bg-amber-50 px-3.5 py-1.5 text-xs text-amber-800">
-            <span><strong>Validasi Wajib:</strong> Lengkapi nama Penanggung Jawab dokumen di bagian bawah untuk mengaktifkan cetak/ekspor PDF.</span>
+        <div class="mx-auto mt-2 max-w-5xl flex items-center justify-between rounded-lg border border-primary/20 bg-primary/5 px-3.5 py-2 text-xs text-ink">
+            <span class="flex items-center gap-2">
+                <svg class="h-4 w-4 text-primary shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+                <span><strong>Mode Cetak Fleksibel:</strong> Anda dapat menandatangani digital langsung (atau klik <strong>⚡ Ttd Otomatis</strong>), ataupun langsung mencetak dokumen untuk tanda tangan basah (manual pulpen). Nama penanggung jawab dapat diketik bebas.</span>
+            </span>
+            <span x-show="hasSigned" class="inline-flex items-center gap-1 rounded bg-emerald-100 px-2 py-0.5 text-[11px] font-semibold text-emerald-800">
+                <span>✓ Ttd Digital Aktif</span>
+            </span>
         </div>
     </div>
 
@@ -140,23 +146,199 @@
             </table>
         </div>
 
-        {{-- Footer Pengesahan --}}
-        <div class="mt-12 flex items-end justify-between border-t border-line pt-6 text-small text-muted">
-            <div>
-                <p>Dokumen ini dibuat otomatis oleh Sistem FoodFlow.</p>
-                <p>Status: Sah & Terverifikasi.</p>
+        {{-- Kolom Pengesahan & Tanda Tangan Digital Langsung di Halaman --}}
+        <div class="avoid-break mt-12 flex items-end justify-between border-t border-line pt-6 text-small text-muted">
+            <div class="max-w-md">
+                <p class="font-semibold text-ink">Status Dokumen:</p>
+                <p>Dokumen ini diterbitkan secara elektronik oleh Sistem Terintegrasi FoodFlow ERP.</p>
+                <p class="mt-1">Integritas data terverifikasi sah berdasarkan riwayat audit sistem pada tanggal {{ $printedAt->translatedFormat('d F Y, H:i') }} WIB.</p>
             </div>
+
             <div class="text-center">
-                <p class="mb-8">Penanggung Jawab,</p>
-                <div class="no-print mb-1.5">
-                    <input type="text" x-model="signerName" placeholder="Ketik nama penanggung jawab..."
-                           class="w-48 rounded border border-line bg-canvas/60 px-2.5 py-1 text-center text-xs font-semibold text-ink focus:border-primary focus:bg-white focus:outline-none focus:ring-1 focus:ring-primary">
+                <p class="text-small font-medium text-ink">Penanggung Jawab Data / Dokumen,</p>
+                
+                {{-- Kotak Kanvas Tanda Tangan Digital Langsung --}}
+                <div class="my-2.5 flex flex-col items-center justify-center">
+                    <div class="relative overflow-hidden rounded-xl bg-slate-50">
+                        <canvas id="directSignatureCanvas"
+                                class="h-24 w-64 block cursor-crosshair rounded-xl border-2 border-dashed border-primary/30 bg-white transition hover:border-primary print:border-0"
+                                @mousedown="start($event)"
+                                @mousemove="draw($event)"
+                                @mouseup="stop()"
+                                @mouseleave="stop()"
+                                @touchstart.prevent="start($event)"
+                                @touchmove.prevent="draw($event)"
+                                @touchend="stop()">
+                        </canvas>
+                    </div>
+
+                    {{-- Tombol Aksi Kanvas Langsung --}}
+                    <div class="no-print mt-1.5 flex items-center gap-2">
+                        <button type="button" @click="autoSign()" class="inline-flex items-center gap-1 rounded px-2 py-0.5 text-[11px] font-semibold text-primary bg-primary/10 hover:bg-primary/20 transition">
+                            <span>⚡ Ttd Otomatis</span>
+                        </button>
+                        <button type="button" @click="clear()" x-show="hasSigned" class="inline-flex items-center gap-1 rounded px-2 py-0.5 text-[11px] font-semibold text-danger-text bg-danger-bg hover:bg-red-100 transition">
+                            <span>Hapus</span>
+                        </button>
+                    </div>
+
+                    {{-- Label Cap Waktu Audit --}}
+                    <div x-show="hasSigned" class="mt-1 text-[10px] text-muted print:text-[9px]">
+                        Ditandatangani digital • <span x-text="timestamp"></span>
+                    </div>
                 </div>
-                <p class="font-semibold text-ink underline" x-text="signerName || '( ............................................ )'"></p>
-                <p class="text-tiny text-muted">{{ ucfirst($user?->role?->value ?? 'Staff') }}</p>
+
+                {{-- Kolom Input Nama Penanggung Jawab (Bisa diedit bebas) --}}
+                <div class="inline-block border-b border-muted px-2 pb-0.5">
+                    <input type="text" x-model="signerName"
+                           class="no-print w-64 rounded border-0 bg-transparent px-2 py-0.5 text-center text-small font-semibold text-ink hover:bg-slate-50 focus:ring-1 focus:ring-primary transition"
+                           placeholder="Ketik nama penanggung jawab...">
+                    <span class="hidden font-semibold text-ink underline print:inline" x-text="signerName || '( ............................................ )'"></span>
+                </div>
+                <p class="mt-1 text-tiny text-muted">{{ ucfirst($user?->role?->value ?? 'Staf Terkait') }} FoodFlow</p>
             </div>
         </div>
+
+        {{-- Catatan Kaki --}}
+        <div class="mt-8 border-t border-line/60 pt-4 text-center text-tiny text-muted">
+            <p>FoodFlow Catering ERP &bull; Dokumen Resmi Ekspor Data Master &bull; Halaman 1 dari 1</p>
+        </div>
     </div>
+
+    {{-- Script Kanvas Tanda Tangan Digital Langsung --}}
+    <script>
+    function directSignatureExportApp(defaultSigner = 'Admin FoodFlow') {
+        return {
+            signerName: defaultSigner,
+            hasSigned: false,
+            timestamp: '',
+            canvas: null,
+            ctx: null,
+            isDrawing: false,
+
+            init() {
+                this.$nextTick(() => {
+                    this.setupCanvas();
+                });
+            },
+
+            setupCanvas() {
+                this.canvas = document.getElementById('directSignatureCanvas');
+                if (!this.canvas) return;
+
+                const rect = this.canvas.getBoundingClientRect();
+                const displayWidth = rect.width || 256;
+                const displayHeight = rect.height || 96;
+
+                this.canvas.width = displayWidth * 2;
+                this.canvas.height = displayHeight * 2;
+                this.ctx = this.canvas.getContext('2d');
+                this.ctx.scale(2, 2);
+
+                this.ctx.lineWidth = 2.4;
+                this.ctx.lineCap = 'round';
+                this.ctx.lineJoin = 'round';
+                this.ctx.strokeStyle = '#1E1B4B';
+            },
+
+            getPos(e) {
+                const rect = this.canvas.getBoundingClientRect();
+                let clientX, clientY;
+                if (e.touches && e.touches.length > 0) {
+                    clientX = e.touches[0].clientX;
+                    clientY = e.touches[0].clientY;
+                } else {
+                    clientX = e.clientX;
+                    clientY = e.clientY;
+                }
+                return {
+                    x: clientX - rect.left,
+                    y: clientY - rect.top
+                };
+            },
+
+            start(e) {
+                this.isDrawing = true;
+                const pos = this.getPos(e);
+                this.ctx.beginPath();
+                this.ctx.moveTo(pos.x, pos.y);
+                this.hasSigned = true;
+                this.updateTimestamp();
+            },
+
+            draw(e) {
+                if (!this.isDrawing) return;
+                const pos = this.getPos(e);
+                this.ctx.lineTo(pos.x, pos.y);
+                this.ctx.stroke();
+            },
+
+            stop() {
+                if (this.isDrawing) {
+                    this.isDrawing = false;
+                    this.ctx.closePath();
+                }
+            },
+
+            clear() {
+                if (!this.ctx || !this.canvas) return;
+                this.ctx.clearRect(0, 0, this.canvas.width, this.canvas.height);
+                this.hasSigned = false;
+                this.timestamp = '';
+            },
+
+            autoSign() {
+                if (!this.ctx || !this.canvas) return;
+                this.clear();
+                const rect = this.canvas.getBoundingClientRect();
+                const w = rect.width || 256;
+                const h = rect.height || 96;
+
+                this.ctx.save();
+                this.ctx.strokeStyle = '#1E1B4B';
+                this.ctx.lineWidth = 2.4;
+                this.ctx.beginPath();
+
+                // Goresan inisial artistik
+                this.ctx.moveTo(w * 0.15, h * 0.70);
+                this.ctx.bezierCurveTo(w * 0.20, h * 0.20, w * 0.30, h * 0.18, w * 0.34, h * 0.52);
+                this.ctx.bezierCurveTo(w * 0.38, h * 0.82, w * 0.26, h * 0.85, w * 0.22, h * 0.62);
+                this.ctx.bezierCurveTo(w * 0.18, h * 0.42, w * 0.30, h * 0.40, w * 0.42, h * 0.50);
+
+                // Goresan sambung tengah
+                this.ctx.bezierCurveTo(w * 0.48, h * 0.58, w * 0.52, h * 0.38, w * 0.56, h * 0.54);
+                this.ctx.bezierCurveTo(w * 0.60, h * 0.64, w * 0.64, h * 0.36, w * 0.68, h * 0.50);
+                this.ctx.bezierCurveTo(w * 0.72, h * 0.60, w * 0.76, h * 0.40, w * 0.80, h * 0.52);
+
+                // Garis bawah tanda tangan (flourish)
+                this.ctx.moveTo(w * 0.20, h * 0.76);
+                this.ctx.bezierCurveTo(w * 0.40, h * 0.72, w * 0.62, h * 0.78, w * 0.85, h * 0.68);
+                this.ctx.stroke();
+                this.ctx.restore();
+
+                this.hasSigned = true;
+                this.updateTimestamp();
+            },
+
+            updateTimestamp() {
+                if (!this.timestamp) {
+                    const now = new Date();
+                    const d = now.toLocaleDateString('id-ID', { day: '2-digit', month: 'short', year: 'numeric' });
+                    const t = now.toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' });
+                    this.timestamp = `${d} ${t} WIB`;
+                }
+            },
+
+            canPrint() {
+                return true;
+            },
+
+            validateAndPrint() {
+                window.print();
+            }
+        };
+    }
+    </script>
 
 </body>
 </html>

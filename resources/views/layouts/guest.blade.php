@@ -5,11 +5,20 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="csrf-token" content="{{ csrf_token() }}">
+    <meta name="description" content="Portal autentikasi staf operasional FoodFlow — Sistem ERP Manajemen Katering, Stok Bahan Baku, dan Produksi Dapur.">
+    <meta name="robots" content="{{ $robots }}">
+    <meta name="theme-color" content="#1D4ED8">
+    <link rel="icon" type="image/png" href="{{ asset('images/Logo.png') }}">
+    <link rel="apple-touch-icon" href="{{ asset('images/Logo.png') }}">
 
-    <title>{{ config('app.name', 'FoodFlow') }} — Sistem Katering</title>
+    <title>{{ config('app.name', 'FoodFlow') }} — Portal Akses Sistem Katering</title>
 
     <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Plus+Jakarta+Sans:wght@500;600;700&display=swap" rel="stylesheet">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link rel="preload" as="style" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Plus+Jakarta+Sans:wght@500;600;700&display=swap" onload="this.onload=null;this.rel='stylesheet'">
+    <noscript>
+        <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Plus+Jakarta+Sans:wght@500;600;700&display=swap" rel="stylesheet">
+    </noscript>
 
     @vite(['resources/css/app.css', 'resources/js/app.js'])
     <style>
@@ -25,13 +34,12 @@
         {{-- Panel kiri: branding katering operasional --}}
         <aside class="relative hidden min-h-screen overflow-hidden bg-gradient-to-br from-slate-900 via-blue-950 to-blue-900 px-10 py-10 lg:px-12 lg:py-10 text-white lg:flex lg:flex-col lg:justify-between shadow-2xl">
             <div class="relative flex items-center gap-3">
-                <span class="flex h-11 w-14 items-center justify-center rounded-lg bg-white/10 p-2 border border-white/20">
+                <span class="flex h-11 w-14 items-center justify-center rounded-lg bg-white/95 p-1.5 border border-white/40 shadow-sm">
                     <x-brand-logo class="h-full w-full object-contain" />
                 </span>
                 <div class="leading-tight">
                     <span class="font-display text-2xl font-bold tracking-tight text-white flex items-center gap-2">
                         FoodFlow
-                        <span class="rounded bg-blue-500/20 border border-blue-400/30 px-2 py-0.5 text-[11px] font-semibold text-blue-200 uppercase tracking-normal">Katering</span>
                     </span>
                     <span class="text-xs text-blue-200/70">Operasional &amp; Dapur Sentral</span>
                 </div>
@@ -42,10 +50,10 @@
                     <span class="h-1.5 w-1.5 rounded-full bg-blue-400"></span>
                     Sistem Operasional Katering
                 </div>
-                <h2 class="font-display text-3xl font-bold leading-tight tracking-tight text-white sm:text-4xl">
+                <p class="font-display text-3xl font-bold leading-tight tracking-tight text-white sm:text-4xl">
                     Kelola pesanan dapur,
                     <span class="text-blue-300">presisi di setiap porsi.</span>
-                </h2>
+                </p>
                 <p class="mt-4 text-sm leading-relaxed text-blue-100/75">
                     Platform terpadu untuk mengontrol pesanan katering, kalkulasi komposisi resep, mutasi stok gudang, hingga realisasi masak dapur harian.
                 </p>
@@ -76,34 +84,40 @@
         </aside>
 
         {{-- Panel kanan: form --}}
-        <main class="relative flex min-h-screen flex-col items-center justify-center bg-canvas px-6 py-10">
+        <main class="flex min-h-screen flex-col bg-canvas">
             @isset($back)
-            <div class="absolute inset-x-0 top-0 border-b border-line bg-white/60 px-8 py-4 text-small">
-                {{ $back }}
-            </div>
+                <div class="flex h-12 shrink-0 items-center border-b border-line/80 bg-white/80 px-6 backdrop-blur-sm">
+                    {{ $back }}
+                </div>
             @endisset
 
-            <div class="w-full max-w-md my-auto pt-6">
+            <div class="flex flex-1 flex-col items-center justify-center px-6 py-8 sm:py-10">
+                <div class="w-full max-w-md">
 
-                {{-- Logo untuk layar kecil --}}
-                <div class="mb-8 flex items-center gap-3 lg:hidden">
-                    <x-brand-logo class="h-10 w-14" />
-                    <span class="font-display text-2xl font-bold text-ink">FoodFlow</span>
-                    <span class="rounded bg-primary/10 px-2 py-0.5 text-xs font-semibold text-primary">Katering</span>
+                    {{-- Logo untuk layar kecil --}}
+                    <div class="mb-6 flex items-center gap-3 lg:hidden">
+                        <x-brand-logo class="h-10 w-14" />
+                        <span class="font-display text-2xl font-bold text-ink">FoodFlow</span>
+                    </div>
+                    @isset($intro)
+                        <div class="mb-6">{{ $intro }}</div>
+                    @endisset
+
+                    <div class="rounded-2xl border border-line bg-white p-7 shadow-card sm:p-8">
+                        {{ $slot }}
+                    </div>
+
+                    <div class="mt-6 text-center text-xs text-muted">
+                        <p class="flex flex-wrap items-center justify-center gap-x-1.5">
+                            <span>Membutuhkan akun staf operasional?</span>
+                            <a href="{{ route('account-request.create') }}"
+                               class="inline-flex min-h-[44px] items-center font-semibold text-blue-700 hover:text-primary-dark hover:underline">
+                                Ajukan Akun Staf
+                            </a>
+                        </p>
+                        <p class="mt-0.5">&copy; {{ date('Y') }} FoodFlow Katering</p>
+                    </div>
                 </div>
-
-                @isset($intro)
-                <div class="mb-6">{{ $intro }}</div>
-                @endisset
-
-                <div class="rounded-2xl border border-line bg-white p-7 sm:p-8 shadow-card">
-                    {{ $slot }}
-                </div>
-
-                <p class="mt-6 text-center text-xs text-muted">
-                    Membutuhkan akun staf operasional? <span class="font-medium text-primary">Hubungi Admin Dapur</span>
-                    <br>&copy; {{ date('Y') }} FoodFlow Katering
-                </p>
             </div>
         </main>
     </div>

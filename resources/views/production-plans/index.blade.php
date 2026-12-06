@@ -221,7 +221,7 @@
                             <td class="whitespace-nowrap px-6 py-4 text-right text-small font-medium">
                                 <div class="flex items-center justify-end gap-3">
                                     <a href="{{ route('production-plans.show', $plan) }}" class="text-primary transition hover:text-primary-dark">Detail</a>
-                                    <a href="{{ route('production-plans.ingredients', $plan) }}" class="text-primary transition hover:text-primary-dark">Lembar Bahan</a>
+                                    <a href="{{ route('production-plans.ingredients', $plan) }}" target="_blank" class="text-primary transition hover:text-primary-dark">Lembar Bahan</a>
                                     @if ($canManage)
                                     <a href="{{ route('production-plans.edit', $plan) }}" class="text-primary transition hover:text-primary-dark">Edit</a>
                                     <form id="delete-plan-{{ $plan->id }}" method="POST" action="{{ route('production-plans.destroy', $plan) }}" class="inline-block">

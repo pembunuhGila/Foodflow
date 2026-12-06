@@ -1,0 +1,187 @@
+<?php
+
+namespace Tests\Feature;
+
+use App\Enums\UserRole;
+use App\Models\User;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Tests\TestCase;
+
+class SeoOptimizationTest extends TestCase
+{
+    use RefreshDatabase;
+
+    public function test_landing_page_includes_complete_seo_meta_open_graph_and_twitter_tags(): void
+    {
+        $response = $this->get('/');
+
+        $response->assertOk();
+        $response->assertSee('<meta name="description"', false);
+        $response->assertSee('<meta name="keywords"', false);
+        $response->assertSee('<meta name="robots" content="index, follow">', false);
+        $response->assertSee('<link rel="canonical" href="'.url('/').'">', false);
+        $response->assertSee('<meta property="og:type" content="website">', false);
+        $response->assertSee('<meta property="og:locale" content="id_ID">', false);
+        $response->assertSee('<meta property="og:image" content="'.asset('images/og-foodflow.png').'">', false);
+        $response->assertSee('<meta name="twitter:card" content="summary_large_image">', false);
+        $response->assertSee('<link rel="icon" type="image/png" href="'.asset('images/Logo.png').'">', false);
+        $response->assertSee('<link rel="manifest" href="'.asset('site.webmanifest').'">', false);
+    }
+
+    public function test_landing_page_outputs_valid_json_ld_structured_data(): void
+    {
+        $response = $this->get('/');
+        $html = $response->getContent();
+
+        $response->assertOk();
+        $this->assertMatchesRegularExpression(
+            '/<script type="application\/ld\+json">(.*?)<\/script>/s',
+            $html
+        );
+
+        preg_match('/<script type="application\/ld\+json">(.*?)<\/script>/s', $html, $matches);
+        $decoded = json_decode($matches[1], true);
+
+        $this->assertIsArray($decoded);
+        $this->assertSame('https://schema.org', $decoded['@context'] ?? null);
+        $this->assertCount(3, $decoded['@graph'] ?? []);
+
+        $types = array_column($decoded['@graph'], '@type');
+        $this->assertContains('WebSite', $types);
+        $this->assertContains('SoftwareApplication', $types);
+        $this->assertContains('FoodEstablishment', $types);
+    }
+
+    public function test_landing_page_uses_semantic_landmarks_and_has_no_dead_placeholder_links(): void
+    {
+        $response = $this->get('/');
+        $html = (string) $response->getContent();
+
+        $response->assertOk();
+        $response->assertSee('<header>', false);
+        $response->assertSee('<main id="konten-utama">', false);
+        $response->assertSee('<h1', false);
+        $response->assertSee('<footer', false);
+        $response->assertDontSee('href="#"', false);
+        $response->assertDontSee('text-white/40', false);
+        $response->assertSee('width="240"', false);
+        $response->assertSee('height="115"', false);
+        $response->assertSee('loading="lazy"', false);
+
+        preg_match('/<meta name="description" content="([^"]+)"/', $html, $descMatch);
+        $this->assertNotEmpty($descMatch[1] ?? '');
+        $this->assertLessThanOrEqual(160, mb_strlen($descMatch[1]));
+    }
+
+    public function test_login_page_allows_search_engine_indexing_and_passes_accessibility_checks(): void
+    {
+        $response = $this->get('/login');
+        $html = (string) $response->getContent();
+
+        $response->assertOk();
+        $response->assertSee('<meta name="robots" content="index, follow">', false);
+        $response->assertDontSee('<h2', false);
+        $response->assertSee('flex h-11 w-11 -translate-y-1/2', false);
+        $response->assertSee(route('account-request.create'), false);
+        $this->assertStringContainsString('<h1', $html);
+
+        $forgot = $this->get('/forgot-password');
+        $forgot->assertOk();
+        $forgot->assertSee('<meta name="robots" content="noindex, nofollow">', false);
+        $forgot->assertDontSee('text-tiny', false);
+    }
+
+    public function test_sitemap_xml_endpoint_returns_valid_xml_document(): void
+    {
+        $response = $this->get('/sitemap.xml');
+
+        $response->assertOk();
+        $this->assertStringContainsString('application/xml', (string) $response->headers->get('Content-Type'));
+
+        $xml = simplexml_load_string((string) $response->getContent());
+        $this->assertNotFalse($xml);
+        $this->assertSame(url('/'), (string) $xml->url[0]->loc);
+        $this->assertSame('1.0', (string) $xml->url[0]->priority);
+    }
+
+    public function test_robots_txt_and_static_seo_assets_exist_and_are_configured(): void
+    {
+        $robotsPath = public_path('robots.txt');
+        $manifestPath = public_path('site.webmanifest');
+        $ogImagePath = public_path('images/og-foodflow.png');
+
+        $this->assertFileExists($robotsPath);
+        $this->assertFileExists($manifestPath);
+        $this->assertFileExists($ogImagePath);
+        $this->assertGreaterThan(0, filesize($ogImagePath));
+
+        $robots = file_get_contents($robotsPath);
+        $this->assertStringContainsString('Allow: /', (string) $robots);
+        $this->assertStringNotContainsString('Disallow: /login', (string) $robots);
+        $this->assertStringContainsString('Disallow: /admin/', (string) $robots);
+        $this->assertStringContainsString('Disallow: /dashboard', (string) $robots);
+        $this->assertStringContainsString('Sitemap: https://foodflow-app.duckdns.org/sitemap.xml', (string) $robots);
+
+        $manifest = json_decode((string) file_get_contents($manifestPath), true);
+        $this->assertIsArray($manifest);
+        $this->assertSame('FoodFlow', $manifest['short_name'] ?? null);
+    }
+
+    public function test_indonesian_auth_and_pagination_translations_are_loaded(): void
+    {
+        $this->assertNotSame('auth.failed', __('auth.failed', [], 'id'));
+        $this->assertNotSame('pagination.previous', __('pagination.previous', [], 'id'));
+        $this->assertNotSame('pagination.next', __('pagination.next', [], 'id'));
+    }
+
+    public function test_authenticated_pages_render_dynamic_titles_and_calendar_icons_without_empty_modal_h2(): void
+    {
+        $admin = User::factory()->create(['role' => UserRole::Admin]);
+
+        $calendar = $this->actingAs($admin)->get(route('production-plans.calendar'));
+        $calendar->assertOk();
+        $appName = config('app.name', 'FoodFlow');
+        $calendar->assertSee("<title>Kalender Jadwal Masak Dapur — {$appName}</title>", false);
+        $calendar->assertDontSee('<h2 id="confirm-title"', false);
+        $calendar->assertDontSee('<h2 id="logout-title"', false);
+        $calendar->assertSee('aria-label="Bulan sebelumnya"', false);
+        $calendar->assertSee('aria-label="Bulan berikutnya"', false);
+        $calendar->assertSee('<polyline points="15 18 9 12 15 6"/>', false);
+    }
+
+    public function test_owner_print_reports_include_main_landmark_noindex_and_labelled_signer_inputs(): void
+    {
+        $owner = User::factory()->create(['role' => UserRole::Owner]);
+
+        foreach (['owner.reports.production', 'owner.reports.inventory', 'owner.reports.suppliers'] as $routeName) {
+            $response = $this->actingAs($owner)->get(route($routeName));
+            $response->assertOk();
+            $response->assertSee('<meta name="robots" content="noindex, nofollow">', false);
+            $response->assertSee('<main class="print-container', false);
+            $response->assertSee('aria-label="Nama owner atau direktur operasional"', false);
+        }
+    }
+
+    public function test_landing_login_and_admin_dashboard_preload_fonts_and_label_progressbars(): void
+    {
+        $landing = $this->get('/');
+        $landing->assertOk();
+        $landing->assertSee('rel="preload" as="style" href="https://fonts.googleapis.com/css2', false);
+        $landing->assertSee('<noscript>', false);
+        $landing->assertSee('role="progressbar"', false);
+        $landing->assertSee('aria-label="Progres masak dapur sentral hari ini"', false);
+
+        $login = $this->get('/login');
+        $login->assertOk();
+        $login->assertSee('rel="preload" as="style" href="https://fonts.googleapis.com/css2', false);
+        $login->assertSee('rel="preconnect" href="https://fonts.gstatic.com" crossorigin', false);
+
+        $admin = User::factory()->create(['role' => UserRole::Admin]);
+        $this->actingAs($admin)->get('/dashboard')->assertRedirect(route('admin.dashboard'));
+
+        $dashboard = $this->actingAs($admin)->get(route('admin.dashboard'));
+        $dashboard->assertOk();
+        $dashboard->assertSee('rel="preload" as="style" href="https://fonts.googleapis.com/css2', false);
+        $dashboard->assertSee('role="progressbar" aria-label="', false);
+    }
+}

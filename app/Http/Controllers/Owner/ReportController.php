@@ -7,6 +7,7 @@ use App\Models\Ingredient;
 use App\Models\IngredientStockTransaction;
 use App\Models\Product;
 use App\Models\ProductionPlan;
+use App\Models\Supplier;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
 use Illuminate\View\View;
@@ -132,6 +133,48 @@ class ReportController extends Controller
             'reportData' => $reportData,
             'fromDate' => $fromDate,
             'toDate' => $toDate,
+            'printedAt' => Carbon::now(),
+        ]);
+    }
+
+    /**
+     * Laporan Resmi Kinerja & Rekapitulasi Mitra Supplier (Print Ready Layout).
+     */
+    public function suppliers(Request $request): View
+    {
+        $fromDate = $request->input('from_date', Carbon::now()->startOfMonth()->format('Y-m-d'));
+        $toDate = $request->input('to_date', Carbon::now()->endOfMonth()->format('Y-m-d'));
+
+        $suppliers = Supplier::query()
+            ->with(['purchaseOrders' => function ($query) use ($fromDate, $toDate) {
+                $query->whereDate('order_date', '>=', $fromDate)
+                    ->whereDate('order_date', '<=', $toDate);
+            }])
+            ->orderBy('name')
+            ->get();
+
+        $reportData = $suppliers->map(function ($supplier) {
+            $pos = $supplier->purchaseOrders;
+            $poCount = $pos->count();
+            $poSpend = (float) $pos->sum('total_amount');
+
+            return [
+                'supplier' => $supplier,
+                'po_count' => $poCount,
+                'po_spend' => $poSpend,
+                'latest_po' => $pos->sortByDesc('order_date')->first(),
+            ];
+        });
+
+        $totalAllPo = (int) $reportData->sum('po_count');
+        $totalAllSpend = (float) $reportData->sum('po_spend');
+
+        return view('owner.reports.supplier-print', [
+            'reportData' => $reportData,
+            'fromDate' => $fromDate,
+            'toDate' => $toDate,
+            'totalAllPo' => $totalAllPo,
+            'totalAllSpend' => $totalAllSpend,
             'printedAt' => Carbon::now(),
         ]);
     }

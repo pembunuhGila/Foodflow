@@ -12,6 +12,7 @@ use App\Models\User;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Str;
 use Illuminate\View\View;
 
 class UserController extends Controller
@@ -64,23 +65,29 @@ class UserController extends Controller
 
     /**
      * Simpan akun pengguna baru ke database.
-     * Sesuai UC-21: Register Akun.
+     * Sesuai UC-21: Register Akun (mendukung mode Hybrid & Khusus Google SSO).
      */
     public function store(StoreUserRequest $request): RedirectResponse
     {
         $validated = $request->validated();
+        $isGoogleOnly = ($validated['auth_mode'] ?? 'hybrid') === 'google_only';
+        $rawPassword = $isGoogleOnly ? Str::password(32) : $validated['password'];
 
         User::create([
             'name' => $validated['name'],
-            'email' => $validated['email'],
-            'password' => Hash::make($validated['password']),
+            'email' => Str::lower($validated['email']),
+            'password' => Hash::make($rawPassword),
             'role' => $validated['role'],
             'status' => $validated['status'] ?? UserStatus::Aktif,
         ]);
 
+        $message = $isGoogleOnly
+            ? "Akun Google SSO ({$validated['email']}) berhasil didaftarkan. Staf dapat langsung masuk memakai tombol Masuk dengan Google."
+            : 'Akun pengguna berhasil didaftarkan.';
+
         return redirect()
             ->route('admin.users.index')
-            ->with('status', 'Akun pengguna berhasil didaftarkan.');
+            ->with('status', $message);
     }
 
     /**
@@ -111,16 +118,50 @@ class UserController extends Controller
             ]);
         }
 
-        $user->update([
+        $normalizedEmail = Str::lower($validated['email']);
+        $emailChanged = Str::lower($user->email) !== $normalizedEmail;
+        $hadGoogleLink = $user->google_id !== null;
+
+        $payload = [
             'name' => $validated['name'],
-            'email' => $validated['email'],
+            'email' => $normalizedEmail,
             'role' => $validated['role'],
             'status' => $validated['status'],
-        ]);
+        ];
+
+        if ($emailChanged && $hadGoogleLink) {
+            $payload['google_id'] = null;
+            $payload['avatar'] = null;
+        }
+
+        $user->update($payload);
+
+        $message = ($emailChanged && $hadGoogleLink)
+            ? "Data pengguna {$user->name} berhasil diperbarui. Tautan Google SSO lama dilepas otomatis karena alamat email berubah."
+            : "Data pengguna {$user->name} berhasil diperbarui.";
 
         return redirect()
             ->route('admin.users.index')
-            ->with('status', "Data pengguna {$user->name} berhasil diperbarui.");
+            ->with('status', $message);
+    }
+
+    /**
+     * Putuskan tautan Google SSO pada akun pengguna tertentu.
+     */
+    public function unlinkGoogle(User $user): RedirectResponse
+    {
+        if ($user->google_id === null) {
+            return back()->with('status', "Akun {$user->name} belum tertaut ke Google SSO.");
+        }
+
+        $user->update([
+            'google_id' => null,
+            'avatar' => null,
+        ]);
+
+        return redirect()
+            ->route('admin.users.edit', $user)
+            ->with('status', "Tautan Google SSO untuk {$user->name} berhasil diputus. Staf dapat menautkan ulang saat login berikutnya.");
     }
 
     /**

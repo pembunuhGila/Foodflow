@@ -183,4 +183,85 @@ class UserManagementTest extends TestCase
 
         $this->assertTrue(Hash::check('new-secure-password123', $targetUser->password));
     }
+
+    public function test_admin_can_register_google_only_user_without_manual_password(): void
+    {
+        $admin = User::factory()->admin()->create();
+
+        $response = $this->actingAs($admin)->post(route('admin.users.store'), [
+            'name' => 'Rina Google SSO',
+            'email' => 'Rina.SSO@Gmail.com',
+            'auth_mode' => 'google_only',
+            'role' => UserRole::Gudang->value,
+            'status' => UserStatus::Aktif->value,
+        ]);
+
+        $response->assertRedirect(route('admin.users.index'));
+        $response->assertSessionHas('status');
+
+        $created = User::where('email', 'rina.sso@gmail.com')->first();
+        $this->assertNotNull($created);
+        $this->assertSame('Rina Google SSO', $created->name);
+        $this->assertSame(UserRole::Gudang, $created->role);
+        $this->assertSame(UserStatus::Aktif, $created->status);
+        $this->assertNull($created->google_id);
+        $this->assertNotEmpty($created->password);
+    }
+
+    public function test_updating_user_email_resets_existing_google_sso_link(): void
+    {
+        $admin = User::factory()->admin()->create();
+        $targetUser = User::factory()->gudang()->create([
+            'email' => 'lama@gmail.com',
+            'google_id' => 'google-uid-old',
+            'avatar' => 'https://example.com/old-avatar.png',
+        ]);
+
+        $response = $this->actingAs($admin)->put(route('admin.users.update', $targetUser), [
+            'name' => $targetUser->name,
+            'email' => 'baru@gmail.com',
+            'role' => UserRole::Gudang->value,
+            'status' => UserStatus::Aktif->value,
+        ]);
+
+        $response->assertRedirect(route('admin.users.index'));
+        $response->assertSessionHas('status');
+
+        $targetUser->refresh();
+        $this->assertSame('baru@gmail.com', $targetUser->email);
+        $this->assertNull($targetUser->google_id);
+        $this->assertNull($targetUser->avatar);
+    }
+
+    public function test_admin_can_unlink_google_sso_from_user_account(): void
+    {
+        $admin = User::factory()->admin()->create();
+        $targetUser = User::factory()->produksi()->create([
+            'google_id' => 'google-uid-123',
+            'avatar' => 'https://example.com/avatar.png',
+        ]);
+
+        $response = $this->actingAs($admin)->patch(route('admin.users.unlink-google', $targetUser));
+
+        $response->assertRedirect(route('admin.users.edit', $targetUser));
+        $response->assertSessionHas('status');
+
+        $targetUser->refresh();
+        $this->assertNull($targetUser->google_id);
+        $this->assertNull($targetUser->avatar);
+    }
+
+    public function test_non_admin_cannot_unlink_google_sso(): void
+    {
+        $gudang = User::factory()->gudang()->create();
+        $targetUser = User::factory()->produksi()->create([
+            'google_id' => 'google-uid-456',
+        ]);
+
+        $this->actingAs($gudang)
+            ->patch(route('admin.users.unlink-google', $targetUser))
+            ->assertForbidden();
+
+        $this->assertSame('google-uid-456', $targetUser->fresh()->google_id);
+    }
 }

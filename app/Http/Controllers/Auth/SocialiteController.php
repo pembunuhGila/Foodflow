@@ -2,11 +2,14 @@
 
 namespace App\Http\Controllers\Auth;
 
+use App\Enums\AccountRequestStatus;
 use App\Http\Controllers\Controller;
+use App\Models\AccountRequest;
 use App\Models\User;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Str;
@@ -63,9 +66,7 @@ class SocialiteController extends Controller
     {
         // 1. Periksa jika pengguna membatalkan izin di halaman consent Google
         if ($request->has('error') || $request->input('denied')) {
-            return redirect()->route('login')->withErrors([
-                'email' => 'Proses autentikasi dengan akun Google dibatalkan oleh pengguna.',
-            ]);
+            return $this->redirectToLoginWithError('Proses autentikasi dengan akun Google dibatalkan oleh pengguna.');
         }
 
         $throttleKey = 'socialite-callback|'.$request->ip();
@@ -73,9 +74,7 @@ class SocialiteController extends Controller
         if (RateLimiter::tooManyAttempts($throttleKey, 10)) {
             $seconds = RateLimiter::availableIn($throttleKey);
 
-            return redirect()->route('login')->withErrors([
-                'email' => "Terlalu banyak percobaan autentikasi. Silakan tunggu {$seconds} detik.",
-            ]);
+            return $this->redirectToLoginWithError("Terlalu banyak percobaan autentikasi. Silakan tunggu {$seconds} detik.");
         }
 
         RateLimiter::hit($throttleKey, 60);
@@ -96,18 +95,39 @@ class SocialiteController extends Controller
                 ->orWhere('email', Str::lower($googleUser->getEmail()))
                 ->first();
 
-            // 3. Sesuai Aturan Bisnis (PRD FR-04 & UC-21): Hanya akun yang sudah didaftarkan oleh Admin yang dapat masuk.
+            // 3. Hanya akun yang sudah didaftarkan oleh Admin yang memiliki izin masuk.
             if (! $user) {
-                return redirect()->route('login')->withErrors([
-                    'email' => 'Akun Google ('.$googleUser->getEmail().') belum didaftarkan di sistem FoodFlow. Sesuai aturan bisnis FR-04, akun harus didaftarkan terlebih dahulu oleh Admin di menu Manajemen Pengguna.',
-                ]);
+                $googleEmail = $googleUser->getEmail();
+                $googleName = trim((string) ($googleUser->getName() ?? ''));
+                $hasPendingRequest = AccountRequest::query()
+                    ->where('email', Str::lower((string) $googleEmail))
+                    ->where('status', AccountRequestStatus::Diajukan)
+                    ->exists();
+
+                $message = $hasPendingRequest
+                    ? "Akun Google ({$googleEmail}) belum aktif di sistem, namun permohonan pembuatan akun Anda sudah tercatat dan sedang menunggu konfirmasi Admin FoodFlow."
+                    : "Akun Google ({$googleEmail}) belum dibuat atau didaftarkan oleh Admin FoodFlow. Hanya akun staf yang telah dibuat atau disetujui oleh Admin yang dapat masuk.";
+
+                $payload = [
+                    'type' => 'unregistered',
+                    'name' => $googleName,
+                    'email' => $googleEmail,
+                    'has_pending_request' => $hasPendingRequest,
+                    'message' => $message,
+                ];
+
+                $noticeToken = $this->storeGoogleNotice($payload);
+
+                return redirect()->route('login', ['google_notice' => $noticeToken])
+                    ->with('google_unauthorized', $payload)
+                    ->withErrors([
+                        'email' => "Akun Google ({$googleEmail}) belum dibuat atau belum memiliki izin akses dari Admin FoodFlow.",
+                    ]);
             }
 
             // 4. Validasi status akun (harus aktif)
             if (! $user->isActive()) {
-                return redirect()->route('login')->withErrors([
-                    'email' => 'Akun Anda berstatus tidak aktif. Silakan hubungi Administrator FoodFlow.',
-                ]);
+                return $this->redirectToLoginWithError('Akun Anda berstatus tidak aktif. Silakan hubungi Administrator FoodFlow.');
             }
 
             // 5. Update tautan google_id dan avatar jika belum terhubung
@@ -118,8 +138,8 @@ class SocialiteController extends Controller
 
             RateLimiter::clear($throttleKey);
 
-            // 6. Login pengguna
-            Auth::login($user, remember: true);
+            // 6. Login pengguna (sesi berakhir saat browser ditutup)
+            Auth::login($user, remember: false);
             $request->session()->regenerate();
             $request->session()->save();
 
@@ -140,9 +160,34 @@ class SocialiteController extends Controller
                 'exception' => $e,
             ]);
 
-            return redirect()->route('login')->withErrors([
-                'email' => 'Gagal melakukan autentikasi Google: '.$e->getMessage(),
-            ]);
+            return $this->redirectToLoginWithError('Gagal melakukan autentikasi Google: '.$e->getMessage());
         }
+    }
+
+    /**
+     * Simpan pemberitahuan Google OAuth ke cache berumur pendek agar tidak hilang oleh kebijakan SameSite cookie.
+     *
+     * @param  array<string, mixed>  $payload
+     */
+    private function storeGoogleNotice(array $payload): string
+    {
+        $token = Str::random(40);
+        Cache::put("google_auth_notice:{$token}", $payload, now()->addMinutes(5));
+
+        return $token;
+    }
+
+    /**
+     * Redirect ke halaman login disertai pesan error pada session dan cache notice token.
+     */
+    private function redirectToLoginWithError(string $message): RedirectResponse
+    {
+        $noticeToken = $this->storeGoogleNotice([
+            'type' => 'error',
+            'message' => $message,
+        ]);
+
+        return redirect()->route('login', ['google_notice' => $noticeToken])
+            ->withErrors(['email' => $message]);
     }
 }

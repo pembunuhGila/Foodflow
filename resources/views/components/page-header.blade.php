@@ -1,4 +1,7 @@
 @props(['eyebrow' => null, 'title', 'subtitle' => null])
+@php
+    view()->share('resolvedPageTitle', trim(strip_tags((string) $title)));
+@endphp
 <div class="mb-6 flex flex-wrap items-end justify-between gap-4">
     <div class="min-w-0">
         @if ($eyebrow)

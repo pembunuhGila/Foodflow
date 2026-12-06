@@ -14,12 +14,12 @@
         
         <div class="flex items-start justify-between border-b border-line pb-4">
             <div>
-                <h3 class="font-display text-lg font-bold text-ink">Bubuhkan Tanda Tangan Digital</h3>
+                <p class="font-display text-lg font-bold text-ink">Bubuhkan Tanda Tangan Digital</p>
                 <p class="text-xs text-muted mt-1">
                     Atas nama: <strong class="text-ink" x-text="activeName"></strong> (<span x-text="activeRole"></span>)
                 </p>
             </div>
-            <button type="button" @click="signModalOpen = false" class="text-muted hover:text-ink text-2xl font-bold leading-none p-1">&times;</button>
+            <button type="button" @click="signModalOpen = false" aria-label="Tutup modal tanda tangan" class="text-muted hover:text-ink text-2xl font-bold leading-none p-1">&times;</button>
         </div>
 
         {{-- Canvas Area --}}
@@ -125,7 +125,9 @@ function digitalSignatureApp(defaultSigner1 = '', defaultSigner2 = '') {
             this.hasDrawn = false;
 
             this.$nextTick(() => {
-                this.setupCanvas();
+                setTimeout(() => {
+                    this.setupCanvas();
+                }, 50);
             });
         },
 
@@ -134,8 +136,11 @@ function digitalSignatureApp(defaultSigner1 = '', defaultSigner2 = '') {
             if (!this.canvas) return;
 
             const rect = this.canvas.getBoundingClientRect();
-            this.canvas.width = rect.width * 2;
-            this.canvas.height = rect.height * 2;
+            const w = rect.width > 0 ? rect.width : (this.canvas.offsetWidth || 448);
+            const h = rect.height > 0 ? rect.height : (this.canvas.offsetHeight || 192);
+
+            this.canvas.width = w * 2;
+            this.canvas.height = h * 2;
             this.ctx = this.canvas.getContext('2d');
             this.ctx.scale(2, 2);
 
@@ -262,31 +267,10 @@ function digitalSignatureApp(defaultSigner1 = '', defaultSigner2 = '') {
         },
 
         canExport() {
-            return Boolean(
-                this.signer1Name && this.signer1Name.trim() !== '' &&
-                this.signer2Name && this.signer2Name.trim() !== '' &&
-                this.signatures.signer1 &&
-                this.signatures.signer2
-            );
+            return true;
         },
 
         validateAndExport() {
-            if (!this.signer1Name || this.signer1Name.trim() === '') {
-                alert('Nama Penanggung Jawab pertama wajib diisi sebelum mencetak atau menyimpan dokumen.');
-                return;
-            }
-            if (!this.signatures.signer1) {
-                alert('Tanda tangan digital Penanggung Jawab pertama wajib dibubuhkan sebelum mencetak atau menyimpan dokumen.');
-                return;
-            }
-            if (!this.signer2Name || this.signer2Name.trim() === '') {
-                alert('Nama Pimpinan / Penanggung Jawab kedua wajib diisi sebelum mencetak atau menyimpan dokumen.');
-                return;
-            }
-            if (!this.signatures.signer2) {
-                alert('Tanda tangan digital Pimpinan / Penanggung Jawab kedua wajib dibubuhkan sebelum mencetak atau menyimpan dokumen.');
-                return;
-            }
             window.print();
         }
     };

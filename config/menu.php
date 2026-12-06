@@ -24,6 +24,7 @@ return [
         ['title' => 'Pengadaan', 'items' => [$purchaseOrder, $penerimaan, $kartuStok]],
         ['title' => 'Pengguna', 'items' => [
             ['label' => 'Kelola Staf', 'route' => ['admin.users.index'], 'icon' => 'users'],
+            ['label' => 'Permintaan Akun', 'route' => ['admin.account-requests.index'], 'icon' => 'user-plus'],
             ['label' => 'Reset Password', 'route' => ['admin.password-resets.index', 'admin.password-reset-requests.index'], 'icon' => 'key'],
         ]],
         ['title' => 'Pemantauan', 'items' => [$monitoring, $laporan]],

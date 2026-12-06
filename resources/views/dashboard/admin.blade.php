@@ -65,7 +65,11 @@
         ? \App\Models\PasswordResetRequest::whereIn('status', $pendingResetStatuses)->count()
         : 0;
 
-    $actionTotal = $pendingRequestCount + $pendingResetCount + $attentionCount + $draftPlanCount;
+    $pendingAccountRequestCount = \Illuminate\Support\Facades\Schema::hasTable('account_requests')
+        ? \App\Models\AccountRequest::where('status', \App\Enums\AccountRequestStatus::Diajukan)->count()
+        : 0;
+
+    $actionTotal = $pendingRequestCount + $pendingResetCount + $pendingAccountRequestCount + $attentionCount + $draftPlanCount;
 
     // ---------- Alur kerja hari ini ----------
     $flow = [
@@ -108,6 +112,7 @@
 
     // ---------- Perlu tindakan ----------
     $actions = [
+        ['label' => 'Permintaan akun staf baru',     'caption' => 'Menunggu persetujuan admin',        'count' => $pendingAccountRequestCount, 'tone' => 'warning', 'href' => $r('admin.account-requests.index')],
         ['label' => 'Permintaan bahan menunggu',   'caption' => 'Perlu diverifikasi gudang',         'count' => $pendingRequestCount, 'tone' => 'warning', 'href' => $r('material-requests.index')],
         ['label' => 'Permintaan reset password',   'caption' => 'Menunggu diproses admin',            'count' => $pendingResetCount,   'tone' => 'warning', 'href' => $firstRoute(['admin.password-resets.index', 'admin.password-reset-requests.index'])],
         ['label' => 'Stok menipis atau habis',     'caption' => 'Di bawah batas minimum',             'count' => $attentionCount,      'tone' => 'danger',  'href' => $r('stock-cards.index')],
@@ -187,8 +192,8 @@
         ['label' => 'Perlu Tindakan',    'value' => $fmt($actionTotal),   'unit' => 'item',    'caption' => 'Permintaan, reset password, stok, draft', 'href' => '#perlu-tindakan',                'icon' => 'warning',   'valueClass' => $actionTotal > 0 ? 'text-danger-text' : 'text-ink'],
     ];
 
-    $bar = fn (int $p) => new \Illuminate\Support\HtmlString(
-        '<div class="h-2 overflow-hidden rounded-full bg-canvas" role="progressbar" aria-valuenow="' . $p . '" aria-valuemin="0" aria-valuemax="100">'
+    $bar = fn (int $p, string $label = 'Progres') => new \Illuminate\Support\HtmlString(
+        '<div class="h-2 overflow-hidden rounded-full bg-canvas" role="progressbar" aria-label="' . e($label) . '" aria-valuenow="' . $p . '" aria-valuemin="0" aria-valuemax="100">'
         . '<div class="h-full rounded-full bg-primary" style="width: ' . $p . '%"></div></div>'
     );
 
@@ -265,7 +270,7 @@
                         </div>
                         <div class="mt-1 text-small text-muted">{{ $step['caption'] }}</div>
                         @if ($step['progress'] !== null && $step['has'])
-                        <div class="mt-3">{{ $bar($step['progress']) }}</div>
+                        <div class="mt-3">{{ $bar($step['progress'], 'Progres ' . $step['title']) }}</div>
                         @endif
                     </a>
                 </li>
@@ -287,7 +292,7 @@
                         <span class="text-small text-muted">{{ $d['bar']['label'] }}</span>
                         <span class="font-display text-body font-semibold text-ink">{{ $d['bar']['text'] }}</span>
                     </div>
-                    <div class="mt-2">{{ $bar($d['bar']['pct']) }}</div>
+                    <div class="mt-2">{{ $bar($d['bar']['pct'], $d['bar']['label']) }}</div>
                 </div>
 
                 <dl class="mt-4 divide-y divide-line">

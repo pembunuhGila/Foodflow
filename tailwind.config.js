@@ -13,8 +13,8 @@ export default {
     theme: {
         extend: {
             fontFamily: {
-                sans: ["Inter", ...defaultTheme.fontFamily.sans],
-                display: ["Plus Jakarta Sans", ...defaultTheme.fontFamily.sans],
+                sans: ["Inter", "Inter Fallback", ...defaultTheme.fontFamily.sans],
+                display: ["Plus Jakarta Sans", "Jakarta Fallback", ...defaultTheme.fontFamily.sans],
             },
 
             colors: {
