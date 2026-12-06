@@ -1,16 +1,27 @@
 <x-guest-layout robots="index, follow">
     <x-slot name="back">
+<<<<<<< HEAD
+        <a href="{{ route('welcome') }}" class="inline-flex items-center gap-2 text-small font-semibold text-muted transition-colors hover:text-primary">
+            <x-icon name="arrow-left" class="h-4 w-4" />
+=======
         <a href="{{ route('welcome') }}" class="inline-flex items-center gap-1.5 py-1 text-xs font-semibold text-slate-600 transition-colors hover:text-primary">
             <x-icon name="arrow-left" class="h-3.5 w-3.5" />
+>>>>>>> 24197cf7fbbb21bc115b91f903588f5d95f57218
             <span>Kembali ke Halaman Depan</span>
         </a>
     </x-slot>
 
     <x-slot name="intro">
+<<<<<<< HEAD
+        <div class="chip-info mb-2 !px-2.5 !py-0.5">Portal Petugas Katering</div>
+        <h1 class="text-h2 text-ink">Masuk ke Sistem</h1>
+        <p class="mt-1 text-body text-muted">Akses dashboard operasional pesanan dan dapur katering.</p>
+=======
         <div class="mb-2 inline-flex items-center gap-1.5 rounded-md bg-primary/10 px-2.5 py-0.5 text-[11px] font-bold text-blue-700 uppercase">
         </div>
         <h1 class="text-2xl font-bold font-display text-ink tracking-tight">Masuk ke Sistem</h1>
         <p class="mt-1 text-sm text-muted">Akses dashboard operasional pesanan dan dapur katering.</p>
+>>>>>>> 24197cf7fbbb21bc115b91f903588f5d95f57218
     </x-slot>
 
     <x-auth-session-status class="mb-4" :status="session('status')" />
@@ -119,26 +130,25 @@
     <form method="POST" action="{{ route('login') }}" x-data="{ show: false }" class="space-y-4">
         @csrf
 
-        {{-- Email --}}
+        {{-- Email: border & fokus otomatis dari app.css --}}
         <div>
-            <label for="email" class="mb-1.5 block text-xs font-bold uppercase tracking-wider text-slate-600">Alamat Email</label>
+            <label for="email" class="mb-1.5 block text-label uppercase text-muted">Alamat Email</label>
             <div class="relative">
-                <x-icon name="mail" class="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
+                <x-icon name="mail" class="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-muted" />
                 <input id="email" type="email" name="email" value="{{ old('email') }}" x-ref="emailInput"
                        required autofocus autocomplete="username" placeholder="nama@foodflow.test"
-                       class="h-11 w-full rounded-lg border bg-white pl-10 pr-4 text-sm text-ink placeholder:text-muted/60 focus:ring-2
-                              {{ $errors->has('email') ? 'border-danger-text focus:border-danger-text focus:ring-danger-text/20' : 'border-line focus:border-primary focus:ring-primary/20' }}">
+                       class="h-11 w-full pl-10 pr-4 text-body {{ $errors->has('email') ? 'border-danger-text focus:border-danger-text focus:ring-danger-text/20' : '' }}">
             </div>
         </div>
 
         {{-- Password --}}
         <div>
-            <label for="password" class="mb-1.5 block text-xs font-bold uppercase tracking-wider text-slate-600">Kata Sandi</label>
+            <label for="password" class="mb-1.5 block text-label uppercase text-muted">Kata Sandi</label>
             <div class="relative">
-                <x-icon name="key" class="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
+                <x-icon name="key" class="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-muted" />
                 <input id="password" name="password" :type="show ? 'text' : 'password'" x-ref="passwordInput"
                        required autocomplete="current-password" placeholder="••••••••"
-                       class="h-11 w-full rounded-lg border border-line bg-white pl-10 pr-11 text-sm text-ink placeholder:text-muted/60 focus:border-primary focus:ring-2 focus:ring-primary/20">
+                       class="h-11 w-full pl-10 pr-11 text-body">
                 <button type="button" @click="show = !show"
                         class="absolute right-0 top-1/2 flex h-11 w-11 -translate-y-1/2 items-center justify-center rounded-r-lg text-slate-500 hover:text-slate-700"
                         :aria-label="show ? 'Sembunyikan kata sandi' : 'Tampilkan kata sandi'">
@@ -156,6 +166,7 @@
             </div>
         @endif
 
+        {{-- Tombol: .btn-primary dari app.css --}}
         <button type="submit"
                 x-data="{ loading: false }"
                 @click="if ($el.form && $el.form.checkValidity()) { setTimeout(() => { loading = true }, 50) }"
@@ -171,7 +182,6 @@
             <x-icon x-show="!loading" name="arrow" class="h-4 w-4" />
         </button>
 
-        {{-- Divider Pemisah Socialite --}}
         <div class="relative my-4 flex items-center justify-center">
             <div class="w-full border-t border-line"></div>
             <span class="absolute bg-white px-3 text-[10px] font-bold uppercase tracking-wider text-slate-600">atau</span>
