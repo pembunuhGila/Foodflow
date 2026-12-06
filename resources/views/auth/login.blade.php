@@ -1,27 +1,16 @@
 <x-guest-layout robots="index, follow">
     <x-slot name="back">
-<<<<<<< HEAD
-        <a href="{{ route('welcome') }}" class="inline-flex items-center gap-2 text-small font-semibold text-muted transition-colors hover:text-primary">
-            <x-icon name="arrow-left" class="h-4 w-4" />
-=======
         <a href="{{ route('welcome') }}" class="inline-flex items-center gap-1.5 py-1 text-xs font-semibold text-slate-600 transition-colors hover:text-primary">
             <x-icon name="arrow-left" class="h-3.5 w-3.5" />
->>>>>>> 24197cf7fbbb21bc115b91f903588f5d95f57218
             <span>Kembali ke Halaman Depan</span>
         </a>
     </x-slot>
 
     <x-slot name="intro">
-<<<<<<< HEAD
-        <div class="chip-info mb-2 !px-2.5 !py-0.5">Portal Petugas Katering</div>
-        <h1 class="text-h2 text-ink">Masuk ke Sistem</h1>
-        <p class="mt-1 text-body text-muted">Akses dashboard operasional pesanan dan dapur katering.</p>
-=======
         <div class="mb-2 inline-flex items-center gap-1.5 rounded-md bg-primary/10 px-2.5 py-0.5 text-[11px] font-bold text-blue-700 uppercase">
         </div>
         <h1 class="text-2xl font-bold font-display text-ink tracking-tight">Masuk ke Sistem</h1>
         <p class="mt-1 text-sm text-muted">Akses dashboard operasional pesanan dan dapur katering.</p>
->>>>>>> 24197cf7fbbb21bc115b91f903588f5d95f57218
     </x-slot>
 
     <x-auth-session-status class="mb-4" :status="session('status')" />
