@@ -5,11 +5,15 @@ $stages = [
     ['Perencanaan Produksi', 'Pesanan jadi rencana masak', 'book', ['Pesanan katering masuk', 'Kalkulator resep hitung kebutuhan bahan', 'Jadwal masak untuk tim dapur'], 'kebutuhan bahan'],
     ['Produksi', 'Dapur memasak sesuai rencana', 'clock', ['Gudang keluarkan bahan sesuai resep', 'Chef catat porsi matang dan suhu', 'Pemakaian bahan tercatat per batch'], 'porsi matang'],
 ];
-$feed = ['Bahan dari supplier diterima gudang', 'Kebutuhan bahan batch siang dihitung', 'Batch 2 selesai, 847 porsi tercatat'];
+$jam = [['04', 60], ['05', 110], ['06', 150], ['07', 190], ['08', 170], ['09', 90], ['10', 50], ['11', 27]];   // porsi matang per jam (total 847)
+$maks = max(array_column($jam, 1));
+$titik = collect($jam)->map(fn ($j, $k) => round(($k + .5) / count($jam) * 100, 2).','.round(100 - $j[1] / $maks * 100, 2))->implode(' ');
 @endphp
 
-<section id="alur" class="scroll-mt-24 border-y border-line bg-canvas py-20">
-    <div class="mx-auto max-w-5xl px-4 sm:px-6">
+<section id="alur" class="relative scroll-mt-24 bg-canvas py-20">
+    {{-- Sambungan dari section keunggulan: putih memudar ke warna section ini --}}
+    <div class="pointer-events-none absolute inset-x-0 top-0 h-32 bg-gradient-to-b from-white to-transparent" aria-hidden="true"></div>
+    <div class="relative mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
         <div class="reveal mb-12 text-center">
             <div class="mb-4 inline-flex items-center rounded-full border border-info-border bg-info-bg px-4 py-1.5 text-label uppercase text-info-text">Cara Kerja Dapur Kami</div>
             <h2 class="mb-3 font-display text-3xl font-bold text-ink sm:text-4xl">Dari bahan masuk sampai makanan terkirim,<br class="hidden sm:block"> semuanya terhubung</h2>
@@ -46,8 +50,8 @@ $feed = ['Bahan dari supplier diterima gudang', 'Kebutuhan bahan batch siang dih
             </div>
 
             {{-- Tiga jalur menyatu ke dashboard (desktop) --}}
-            <svg viewBox="0 0 976 110" class="hidden h-auto w-full lg:block" fill="none" aria-hidden="true">
-                @foreach (['M147 0C147 80 488 30 488 110', 'M488 0V110', 'M829 0C829 80 488 30 488 110'] as $k => $d)
+            <svg viewBox="0 0 1216 110" class="hidden h-auto w-full lg:block" fill="none" aria-hidden="true">
+                @foreach (['M187 0C187 80 608 30 608 110', 'M608 0V110', 'M1029 0C1029 80 608 30 608 110'] as $k => $d)
                 <path id="fl-p{{ $k }}" d="{{ $d }}" stroke="#bae6fd" stroke-width="2" stroke-dasharray="4 6" />
                 <circle r="6" fill="#2563eb" opacity="0">
                     <animateMotion dur="9s" repeatCount="indefinite" calcMode="linear" keyPoints="0;0;1;1" keyTimes="0;.4;.6;1"><mpath href="#fl-p{{ $k }}" /></animateMotion>
@@ -58,24 +62,38 @@ $feed = ['Bahan dari supplier diterima gudang', 'Kebutuhan bahan batch siang dih
             <div class="mx-auto h-8 w-px bg-sky-200 lg:hidden" aria-hidden="true"></div>
 
             <div class="fl-lit mx-auto max-w-2xl overflow-hidden rounded-card border border-primary-container/40 bg-white shadow-popover" style="--d:5s">
-                <div class="flex items-center justify-between bg-gradient-to-r from-sidebar-start to-sidebar-end px-5 py-3">
+                <div class="bg-gradient-to-r from-sidebar-start to-sidebar-end px-5 py-3">
                     <span class="font-display text-h3 text-white">Monitoring Dashboard</span>
-                    <span class="flex items-center gap-1.5 text-small text-sky-200"><span class="h-2 w-2 rounded-full bg-emerald-400"></span>Live</span>
                 </div>
                 <div class="grid grid-cols-3 gap-3 border-b border-line p-4">
                     @foreach ([['Stok kritis', '3'], ['PO berjalan', '2'], ['Pesanan hari ini', '1.250']] as [$l, $v])
                     <div class="rounded-input bg-canvas p-3"><div class="text-small text-muted">{{ $l }}</div><div class="tabular font-display text-h2 text-ink">{{ $v }}</div></div>
                     @endforeach
                 </div>
-                <div class="border-b border-line p-4">
-                    <div class="mb-2 flex justify-between text-small text-muted"><span>Realisasi produksi</span><span class="tabular font-semibold text-primary">847 / 1.250 porsi</span></div>
-                    <div class="h-2.5 overflow-hidden rounded-full bg-sky-100"><div class="fl-fill h-full w-full rounded-full bg-primary"></div></div>
+                <div class="p-5">
+                    <div class="mb-4 flex items-end justify-between gap-3">
+                        <div>
+                            <div class="text-small text-muted">Porsi matang per jam</div>
+                            <div class="tabular font-display text-h2 text-ink">847 <span class="text-small font-normal text-muted">dari 1.250 porsi</span></div>
+                        </div>
+                        <span class="rounded-full bg-success-bg px-2.5 py-1 text-small font-semibold text-success-text">68%</span>
+                    </div>
+                    <div class="relative h-44 border-b border-l border-line" role="img" aria-label="Grafik porsi matang per jam, puncak {{ $maks }} porsi pada pukul 07.00">
+                        <div class="absolute inset-0 flex flex-col justify-between" aria-hidden="true"><i class="block border-t border-dashed border-line"></i><i class="block border-t border-dashed border-line"></i><i class="block"></i></div>
+                        <div class="relative flex h-full items-end gap-2 px-2 sm:gap-3">
+                            @foreach ($jam as $k => [$j, $v])
+                            <div class="fl-bar flex-1 rounded-t-md {{ $v === $maks ? 'bg-gradient-to-t from-sidebar-start to-primary' : 'bg-gradient-to-t from-primary to-primary-container/70' }}" style="height:{{ round($v / $maks * 100) }}%;--d:{{ 5.1 + $k * .12 }}s" title="Pukul {{ $j }}.00: {{ $v }} porsi"></div>
+                            @endforeach
+                        </div>
+                        <svg class="pointer-events-none absolute inset-0 h-full w-full" viewBox="0 0 100 100" preserveAspectRatio="none" fill="none" aria-hidden="true">
+                            <polyline class="fl-line" points="{{ $titik }}" pathLength="1" stroke="#0f172a" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke" />
+                        </svg>
+                    </div>
+                    <div class="flex gap-2 px-2 pt-1.5 text-center text-small text-muted sm:gap-3">
+                        @foreach ($jam as [$j, $v])<span class="flex-1">{{ $j }}</span>@endforeach
+                    </div>
+                    <div class="mt-1 text-center text-small text-muted">Jam (WIB)</div>
                 </div>
-                <ul class="space-y-2 p-4">
-                    @foreach ($feed as $k => $line)
-                    <li class="fl-pop flex items-center gap-2 text-small text-muted" style="--d:{{ 5.4 + $k * .5 }}s"><x-icon name="check" class="h-3.5 w-3.5 shrink-0 text-primary" />{{ $line }}</li>
-                    @endforeach
-                </ul>
             </div>
         </div>
     </div>
@@ -87,13 +105,14 @@ $feed = ['Bahan dari supplier diterima gudang', 'Kebutuhan bahan batch siang dih
     @keyframes fl-lit { 0% { opacity: .4; transform: scale(.98); } 8%, 78% { opacity: 1; transform: none; } 90%, 100% { opacity: .4; transform: scale(.98); } }
     .fl-hop { animation: fl-hop 9s linear infinite both; animation-delay: var(--d, 0s); }
     @keyframes fl-hop { 0% { left: 0; opacity: 0; } 2% { opacity: 1; } 12% { left: 100%; opacity: 1; } 14%, 100% { left: 100%; opacity: 0; } }
-    .fl-fill { transform-origin: left; animation: fl-fill 9s ease-out infinite both; animation-delay: 5s; }
-    @keyframes fl-fill { 0% { transform: scaleX(0); } 40%, 85% { transform: scaleX(.68); } 100% { transform: scaleX(0); } }
-    .fl-pop { animation: fl-pop 9s ease-out infinite both; animation-delay: var(--d, 0s); }
-    @keyframes fl-pop { 0% { opacity: 0; transform: translateX(-8px); } 6%, 80% { opacity: 1; transform: none; } 92%, 100% { opacity: 0; } }
+    .fl-bar { transform-origin: bottom; animation: fl-bar 9s cubic-bezier(.2,.8,.2,1) infinite both; animation-delay: var(--d, 0s); }
+    @keyframes fl-bar { 0% { transform: scaleY(0); } 10%, 80% { transform: scaleY(1); } 92%, 100% { transform: scaleY(0); } }
+    .fl-line { stroke-dasharray: 1; animation: fl-line 9s ease-out infinite both; animation-delay: 5.9s; }
+    @keyframes fl-line { 0% { stroke-dashoffset: 1; } 14%, 80% { stroke-dashoffset: 0; } 92%, 100% { stroke-dashoffset: 1; } }
     @media (prefers-reduced-motion: reduce) {
-        .fl-lit, .fl-pop { animation: none; opacity: 1; transform: none; }
-        .fl-fill { animation: none; transform: scaleX(.68); }
+        .fl-lit { animation: none; opacity: 1; transform: none; }
+        .fl-bar { animation: none; transform: none; }
+        .fl-line { animation: none; stroke-dashoffset: 0; }
         .fl-hop, .fl svg circle { display: none; }
     }
 </style>
