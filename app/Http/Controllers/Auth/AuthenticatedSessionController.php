@@ -8,6 +8,7 @@ use App\Models\User;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\View\View;
 
 class AuthenticatedSessionController extends Controller
@@ -15,9 +16,27 @@ class AuthenticatedSessionController extends Controller
     /**
      * Display the login view.
      */
-    public function create(): View
+    public function create(Request $request): View
     {
-        return view('auth.login');
+        $googleAlert = $request->session()->get('google_unauthorized');
+        $googleError = null;
+
+        $noticeToken = trim((string) $request->query('google_notice', ''));
+        if ($noticeToken !== '') {
+            $cachedNotice = Cache::pull("google_auth_notice:{$noticeToken}");
+            if (is_array($cachedNotice)) {
+                if (($cachedNotice['type'] ?? null) === 'unregistered' && ! $googleAlert) {
+                    $googleAlert = $cachedNotice;
+                } elseif (($cachedNotice['type'] ?? null) === 'error') {
+                    $googleError = (string) ($cachedNotice['message'] ?? '');
+                }
+            }
+        }
+
+        return view('auth.login', [
+            'googleAlert' => $googleAlert,
+            'googleError' => $googleError,
+        ]);
     }
 
     /**

@@ -98,7 +98,9 @@ class SocialiteAuthenticationTest extends TestCase
 
         $response = $this->get(route('auth.google.callback'));
 
-        $response->assertRedirect(route('login'));
+        $response->assertRedirect();
+        $location = (string) $response->headers->get('Location');
+        $this->assertStringStartsWith(route('login').'?google_notice=', $location);
         $response->assertSessionHasErrors('email');
         $response->assertSessionHas('google_unauthorized');
         $this->assertSame('Stranger User', session('google_unauthorized.name'));
@@ -109,6 +111,31 @@ class SocialiteAuthenticationTest extends TestCase
         $loginPage->assertSee('Akun Google Belum Dibuat');
         $loginPage->assertSee('stranger@gmail.com');
         $loginPage->assertSee('Ajukan Akun Staf untuk email ini');
+        $loginPage->assertSee('Ya, Ajukan Akun Sekarang');
+    }
+
+    public function test_google_unregistered_notice_still_displays_even_if_session_cookie_is_lost(): void
+    {
+        $googleUser = Mockery::mock(SocialiteUser::class);
+        $googleUser->shouldReceive('getId')->andReturn('lost-session-google-id');
+        $googleUser->shouldReceive('getEmail')->andReturn('tanpasesi@gmail.com');
+        $googleUser->shouldReceive('getName')->andReturn('Tanpa Sesi');
+
+        $provider = Mockery::mock('Laravel\Socialite\Two\GoogleProvider');
+        $provider->shouldReceive('user')->once()->andReturn($googleUser);
+
+        Socialite::shouldReceive('driver')->with('google')->andReturn($provider);
+
+        $response = $this->get(route('auth.google.callback'));
+        $redirectLocation = (string) $response->headers->get('Location');
+
+        // Simulasikan browser yang membuang flash session pada cross-site redirect
+        $this->flushSession();
+
+        $loginPage = $this->get($redirectLocation);
+        $loginPage->assertOk();
+        $loginPage->assertSee('Akun Google Belum Dibuat');
+        $loginPage->assertSee('tanpasesi@gmail.com');
         $loginPage->assertSee('Ya, Ajukan Akun Sekarang');
     }
 
@@ -131,7 +158,8 @@ class SocialiteAuthenticationTest extends TestCase
 
         $response = $this->get(route('auth.google.callback'));
 
-        $response->assertRedirect(route('login'));
+        $response->assertRedirect();
+        $this->assertStringStartsWith(route('login').'?google_notice=', (string) $response->headers->get('Location'));
         $this->assertTrue((bool) session('google_unauthorized.has_pending_request'));
 
         $loginPage = $this->followRedirects($response);
@@ -159,7 +187,8 @@ class SocialiteAuthenticationTest extends TestCase
 
         $response = $this->get(route('auth.google.callback'));
 
-        $response->assertRedirect(route('login'));
+        $response->assertRedirect();
+        $this->assertStringStartsWith(route('login').'?google_notice=', (string) $response->headers->get('Location'));
         $response->assertSessionHasErrors('email');
         $this->assertGuest();
     }
@@ -168,9 +197,20 @@ class SocialiteAuthenticationTest extends TestCase
     {
         $response = $this->get(route('auth.google.callback', ['error' => 'access_denied']));
 
-        $response->assertRedirect(route('login'));
+        $response->assertRedirect();
+        $this->assertStringStartsWith(route('login').'?google_notice=', (string) $response->headers->get('Location'));
         $response->assertSessionHasErrors('email');
         $this->assertGuest();
+
+        $this->flushSession();
+        $loginPage = $this->get((string) $response->headers->get('Location'));
+        $loginPage->assertOk();
+        $loginPage->assertSee('dibatalkan oleh pengguna');
+    }
+
+    public function test_session_same_site_is_never_strict_to_preserve_google_oauth_callbacks(): void
+    {
+        $this->assertNotSame('strict', strtolower((string) config('session.same_site')));
     }
 
     public function test_google_callback_falls_back_to_stateless_when_state_mismatch_occurs(): void

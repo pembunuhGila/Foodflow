@@ -199,7 +199,12 @@ return [
     |
     */
 
-    'same_site' => env('SESSION_SAME_SITE', 'lax'),
+    // Google OAuth (Socialite) redirect dari accounts.google.com memblokir cookie SameSite=Strict
+    // pada redirect hop pertama, sehingga flash pesan error maupun sesi login langsung hilang.
+    // Nilai 'strict' otomatis diturunkan ke 'lax' agar autentikasi Google SSO selalu berfungsi.
+    'same_site' => strtolower((string) env('SESSION_SAME_SITE', 'lax')) === 'strict'
+        ? 'lax'
+        : env('SESSION_SAME_SITE', 'lax'),
 
     /*
     |--------------------------------------------------------------------------
