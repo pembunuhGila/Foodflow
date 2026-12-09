@@ -1,4 +1,5 @@
 <x-app-layout>
+    @php view()->share('resolvedPageTitle', 'Tambah Bahan Baku'); @endphp
     {{-- Header: breadcrumb + judul, tombol di kanan --}}
     <div class="mb-6 flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
         <div>
@@ -168,6 +169,14 @@
                     <x-text-input type="number" step="0.01" min="0" name="current_stock" id="current_stock" :value="old('current_stock', '0.00')" class="mt-1.5 block w-full" />
                     <p class="mt-1 text-small text-muted">Jumlah stok fisik riil yang ada saat ini di gudang.</p>
                     <x-input-error :messages="$errors->get('current_stock')" class="mt-1" />
+                </div>
+
+                <!-- Estimasi Harga Satuan -->
+                <div class="md:col-span-2">
+                    <x-input-label for="standard_price" value="Estimasi Harga Beli per Satuan (Rp) (Opsional)" />
+                    <x-text-input type="number" step="1" min="0" name="standard_price" id="standard_price" :value="old('standard_price')" placeholder="Contoh: 15000" class="mt-1.5 block w-full" />
+                    <p class="mt-1 text-small text-muted">Harga acuan standar bahan baku per satuan unit. Otomatis mengisi perkiraan harga saat membuat Purchase Order (tetap dapat disesuaikan per PO).</p>
+                    <x-input-error :messages="$errors->get('standard_price')" class="mt-1" />
                 </div>
 
                 <!-- Catatan -->

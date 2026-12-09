@@ -1,6 +1,9 @@
 <x-app-layout>
     @php
-    $isAdmin = Auth::user()->isAdmin();
+    view()->share('resolvedPageTitle', 'Detail Purchase Order ' . $order->order_number);
+    $canManagePo = Auth::user()->isAdmin() || Auth::user()->isGudang();
+    $hasReceipts = $order->materialReceipts->isNotEmpty();
+    $canReceivePo = in_array($order->status, [\App\Enums\PurchaseOrderStatus::Draft, \App\Enums\PurchaseOrderStatus::Ordered], true);
     @endphp
 
     {{-- Header: breadcrumb + nomor + status, tombol di kanan --}}
@@ -34,6 +37,13 @@
                 Kembali ke Daftar
             </a>
 
+            @if ($canManagePo && $canReceivePo)
+            <a href="{{ route('material-receipts.create', ['purchase_order_id' => $order->id]) }}"
+                class="inline-flex items-center gap-2 rounded-input border border-primary bg-primary/5 px-4 py-2.5 text-label uppercase text-primary transition hover:bg-primary/10">
+                Catat Penerimaan Bahan
+            </a>
+            @endif
+
             <button type="button" onclick="window.print()"
                 class="inline-flex items-center gap-2 rounded-input bg-primary px-4 py-2.5 text-label uppercase text-white transition hover:bg-primary-dark">
                 Cetak Surat PO
@@ -53,17 +63,21 @@
                     <span class="font-medium text-ink">{{ $order->created_at?->locale('id')->translatedFormat('d F Y, H:i') ?? '-' }}</span>
                 </p>
 
-                {{-- Ubah status (khusus admin) --}}
-                @if ($isAdmin)
+                {{-- Ubah status (Admin & Gudang; Diterima wajib lewat Penerimaan Bahan) --}}
+                @if ($canManagePo)
                 <form method="POST" action="{{ route('purchase-orders.update-status', $order) }}"
-                    class="flex items-center gap-3 print:hidden">
+                    class="flex flex-wrap items-center gap-3 print:hidden">
                     @csrf
                     @method('PATCH')
                     <label for="po-status" class="text-label uppercase text-muted">Ubah Status</label>
                     <select id="po-status" name="status" onchange="this.form.submit()"
                         class="rounded-input border border-line bg-white px-3 py-2 text-body text-ink focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary">
                         @foreach (\App\Enums\PurchaseOrderStatus::cases() as $st)
-                        <option value="{{ $st->value }}" {{ $order->status === $st ? 'selected' : '' }}>{{ $st->label() }}</option>
+                        <option value="{{ $st->value }}"
+                            {{ $order->status === $st ? 'selected' : '' }}
+                            {{ $st === \App\Enums\PurchaseOrderStatus::Received && ! $hasReceipts ? 'disabled' : '' }}>
+                            {{ $st->label() }}{{ $st === \App\Enums\PurchaseOrderStatus::Received && ! $hasReceipts ? ' (Lewat Penerimaan Bahan)' : '' }}
+                        </option>
                         @endforeach
                     </select>
                 </form>
@@ -150,6 +164,53 @@
                     @endif
                 </table>
             </div>
+        </x-card>
+
+        <!-- Riwayat Penerimaan Bahan Terhubung -->
+        <x-card :padding="false" class="overflow-hidden print:hidden">
+            <div class="flex flex-wrap items-center justify-between gap-3 border-b border-line px-6 py-5">
+                <div>
+                    <h2 class="text-lg font-semibold text-ink">Riwayat Penerimaan Bahan Baku</h2>
+                    <p class="mt-0.5 text-small text-muted">Status PO hanya menjadi Diterima setelah pemeriksaan fisik dicatat di Penerimaan Bahan.</p>
+                </div>
+                @if ($canManagePo && $canReceivePo)
+                <a href="{{ route('material-receipts.create', ['purchase_order_id' => $order->id]) }}"
+                    class="text-small font-semibold text-primary hover:underline">+ Catat Penerimaan Sekarang</a>
+                @endif
+            </div>
+
+            @if ($hasReceipts)
+            <div class="overflow-x-auto">
+                <table class="min-w-full text-body">
+                    <thead class="bg-primary/5">
+                        <tr>
+                            <th scope="col" class="px-6 py-3 text-left text-label uppercase text-muted">No. Penerimaan</th>
+                            <th scope="col" class="px-6 py-3 text-left text-label uppercase text-muted">Tanggal Terima</th>
+                            <th scope="col" class="px-6 py-3 text-left text-label uppercase text-muted">Petugas</th>
+                            <th scope="col" class="px-6 py-3 text-right text-label uppercase text-muted">Aksi</th>
+                        </tr>
+                    </thead>
+                    <tbody class="divide-y divide-line bg-white">
+                        @foreach ($order->materialReceipts as $rc)
+                        <tr class="transition hover:bg-primary/5">
+                            <td class="whitespace-nowrap px-6 py-3 font-medium text-primary">
+                                <a href="{{ route('material-receipts.show', $rc) }}" class="hover:underline">{{ $rc->receipt_number }}</a>
+                            </td>
+                            <td class="whitespace-nowrap px-6 py-3 text-ink">{{ $rc->receipt_date?->locale('id')->translatedFormat('d M Y') ?? '-' }}</td>
+                            <td class="whitespace-nowrap px-6 py-3 text-muted">{{ $rc->receiver?->name ?? '-' }}</td>
+                            <td class="whitespace-nowrap px-6 py-3 text-right text-small font-medium">
+                                <a href="{{ route('material-receipts.show', $rc) }}" class="text-primary hover:text-primary-dark">Lihat Bukti</a>
+                            </td>
+                        </tr>
+                        @endforeach
+                    </tbody>
+                </table>
+            </div>
+            @else
+            <div class="px-6 py-8 text-center text-small text-muted">
+                Belum ada catatan penerimaan fisik bahan baku untuk PO ini.
+            </div>
+            @endif
         </x-card>
 
     </div>

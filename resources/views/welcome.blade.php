@@ -3,7 +3,7 @@
 $mitra = [
 'nama' => 'Dapur Tiara',
 'kota' => 'Kota Kediri',
-'logo' => 'images/mitra.png',
+'logo' => 'images/Mitra.png',
 'wa' => 'https://wa.me/6281234567890',
 'telp' => '(0341) 491-234',
 'telp_href' => '+62341491234',
@@ -49,11 +49,15 @@ $btnPrimary = 'inline-flex items-center justify-center gap-2 rounded-full bg-pri
 $btnLight = 'inline-flex items-center justify-center gap-2 rounded-full bg-white px-6 py-3 text-body font-semibold text-primary shadow-sm border border-line transition hover:bg-sky-50 active:scale-[0.98]';
 
 $judul = $mitra['nama'].' — Katering Nasi Kotak & Prasmanan '.$mitra['kota'];
-$deskripsi = $mitra['nama'].' melayani katering nasi kotak, prasmanan, dan acara instansi di '.$mitra['kota'].'. Pesanan, stok bahan, dan produksi dapur dipantau terpadu dengan FoodFlow ERP agar tepat waktu dan tepat porsi.';
+$deskripsi = $mitra['nama'].' melayani katering nasi kotak, prasmanan, dan instansi di '.$mitra['kota'].' dengan operasional dapur terpadu FoodFlow ERP.';
 $seoSchema = [
 '@context' => 'https://schema.org',
 '@graph' => [
 ['@type' => 'WebSite', '@id' => url('/').'#website', 'url' => url('/'), 'name' => $mitra['nama'], 'inLanguage' => 'id-ID'],
+[
+'@type' => 'SoftwareApplication', '@id' => url('/').'#software',
+'name' => 'FoodFlow ERP', 'applicationCategory' => 'BusinessApplication', 'operatingSystem' => 'Web', 'url' => url('/'),
+],
 [
 '@type' => 'FoodEstablishment', '@id' => url('/').'#organization',
 'name' => $mitra['nama'], 'url' => url('/'), 'telephone' => '+'.ltrim($mitra['telp_href'], '+'), 'email' => $mitra['email'],
@@ -79,9 +83,7 @@ $seoSchema = [
         :canonical="url('/')" robots="index, follow" />
 
     <script type="application/ld+json">
-        {
-            !!json_encode($seoSchema, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE) !!
-        }
+        {!! json_encode($seoSchema, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE) !!}
     </script>
 
     <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -143,7 +145,7 @@ $seoSchema = [
     </style>
 </head>
 
-<body class="bg-white font-sans text-ink antialiased" x-data="{ mobileMenuOpen: false, scrolled: false }" @scroll.window="scrolled = window.scrollY > 20">
+<body class="overflow-x-clip bg-white font-sans text-ink antialiased" x-data="{ mobileMenuOpen: false, scrolled: false }" @scroll.window="scrolled = window.scrollY > 20">
 
     {{-- ===== STRIP FOODFLOW (ikut tergulung) ===== --}}
     <div class="bg-ink px-4 py-2 text-center text-small text-white/85 print:hidden">
@@ -309,7 +311,7 @@ $seoSchema = [
                 <span class="text-label uppercase text-muted">Didukung oleh</span>
 
                 <div class="inline-flex items-center gap-2 text-muted opacity-70 grayscale transition hover:opacity-100 hover:grayscale-0">
-                    <img src="{{ asset('images/logo.png') }}" alt="FoodFlow" class="h-8 w-auto">
+                    <x-brand-logo loading="lazy" class="h-8 w-auto" />
                     <span class="font-display text-h3 font-semibold">FoodFlow</span>
                 </div>
             </div>

@@ -24,9 +24,11 @@ class ProductRecipeController extends Controller
             ->get(['id', 'name', 'unit', 'category']);
 
         $initialItems = $product->recipeItems->map(function ($item) {
+            $cleanQty = rtrim(rtrim(number_format(round((float) $item->quantity_per_unit, 4), 4, '.', ''), '0'), '.');
+
             return [
                 'ingredient_id' => $item->ingredient_id,
-                'quantity_per_unit' => (float) $item->quantity_per_unit,
+                'quantity_per_unit' => $cleanQty === '' ? '0' : $cleanQty,
                 'unit' => $item->unit,
             ];
         })->values();

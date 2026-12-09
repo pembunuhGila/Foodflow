@@ -1,4 +1,5 @@
 <x-app-layout>
+    @php view()->share('resolvedPageTitle', 'Detail Pelanggan: ' . $customer->name); @endphp
     {{-- Header: breadcrumb + nama + status, tombol di kanan --}}
     <div class="mb-6 flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
         <div>

@@ -196,6 +196,32 @@
                     <dt class="text-label uppercase text-muted">Catatan Khusus Pesanan</dt>
                     <dd class="mt-1.5 whitespace-pre-line text-body font-medium text-ink" id="order-special-notes">{{ $order->notes ?: 'Tidak ada catatan khusus untuk pesanan katering ini.' }}</dd>
                 </div>
+
+                @if ($order->productionPlans->isNotEmpty() || in_array($st, ['confirmed', 'processing'], true))
+                <div class="rounded-input border border-primary/20 bg-primary/5 p-4 md:col-span-2">
+                    <dt class="text-label uppercase text-muted">Rencana Produksi Dapur</dt>
+                    <dd class="mt-1.5 flex flex-wrap items-center gap-3 text-body font-medium text-ink">
+                        @foreach ($order->productionPlans as $linkedPlan)
+                        <a href="{{ route('production-plans.show', $linkedPlan) }}"
+                           class="inline-flex items-center gap-1.5 rounded-full border border-primary/30 bg-white px-3 py-1 text-small font-semibold text-primary hover:bg-primary/5">
+                            <span>{{ $linkedPlan->plan_number }}</span>
+                            @if ($linkedPlan->production_date)
+                            <span class="text-muted">({{ $linkedPlan->production_date->locale('id')->translatedFormat('d M Y') }})</span>
+                            @endif
+                        </a>
+                        @endforeach
+
+                        @if ($order->productionPlans->isEmpty() && in_array(Auth::user()?->role?->value, ['admin', 'produksi'], true))
+                        <a href="{{ route('production-plans.create', ['catering_order_id' => $order->id]) }}"
+                           class="inline-flex items-center gap-1.5 rounded-input bg-primary px-3 py-1.5 text-small font-semibold text-white transition hover:bg-primary-dark">
+                            + Buat Rencana Produksi dari Pesanan Ini
+                        </a>
+                        @elseif ($order->productionPlans->isEmpty())
+                        <span class="text-small text-muted">Belum dijadwalkan ke Rencana Produksi.</span>
+                        @endif
+                    </dd>
+                </div>
+                @endif
             </dl>
         </x-card>
 

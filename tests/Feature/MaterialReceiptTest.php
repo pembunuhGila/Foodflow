@@ -145,4 +145,49 @@ class MaterialReceiptTest extends TestCase
         // PO status diperbarui menjadi received
         $this->assertEquals(PurchaseOrderStatus::Received, $po->fresh()->status);
     }
+
+    public function test_backfill_command_creates_historical_receipt_without_modifying_current_stock(): void
+    {
+        $this->ingredient->update(['current_stock' => 50]);
+
+        $po = PurchaseOrder::create([
+            'vendor_id' => $this->vendor->id,
+            'created_by' => $this->admin->id,
+            'order_number' => 'PO-20261130-0001',
+            'order_date' => '2026-11-30',
+            'expected_date' => '2026-12-01',
+            'status' => PurchaseOrderStatus::Received,
+            'total_amount' => 300000,
+        ]);
+
+        PurchaseOrderDetail::create([
+            'purchase_order_id' => $po->id,
+            'ingredient_id' => $this->ingredient->id,
+            'quantity' => 20,
+            'unit' => 'kg',
+            'price' => 15000,
+            'subtotal' => 300000,
+        ]);
+
+        $this->assertDatabaseCount('material_receipts', 0);
+
+        $this->artisan('purchase-orders:backfill-receipts')->assertSuccessful();
+
+        $this->assertDatabaseCount('material_receipts', 1);
+        $this->assertDatabaseHas('material_receipts', [
+            'purchase_order_id' => $po->id,
+        ]);
+        $this->assertDatabaseHas('material_receipt_details', [
+            'ingredient_id' => $this->ingredient->id,
+            'quantity' => 20,
+            'condition' => 'baik',
+        ]);
+
+        // Saldo stok tidak digandakan
+        $this->assertEquals(50.0, (float) $this->ingredient->fresh()->current_stock);
+
+        // Idempoten saat dijalankan ulang
+        $this->artisan('purchase-orders:backfill-receipts')->assertSuccessful();
+        $this->assertDatabaseCount('material_receipts', 1);
+    }
 }

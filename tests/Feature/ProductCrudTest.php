@@ -191,9 +191,8 @@ class ProductCrudTest extends TestCase
         $this->assertEquals(34.00, (float) $product->protein);
     }
 
-    public function test_admin_update_does_not_overwrite_nutrition_facts(): void
+    public function test_admin_can_update_product_and_nutrition_facts(): void
     {
-        // Nilai gizi awal sudah diset oleh Ahli Gizi / Produksi
         $product = Product::factory()->create([
             'name' => 'Menu Asli Dapur',
             'selling_price' => 20000,
@@ -204,15 +203,14 @@ class ProductCrudTest extends TestCase
             'dietary_fiber' => 7,
         ]);
 
-        // Admin mengubah nama dan harga jual, mencoba/tidak mengirim gizi
         $payload = [
             'name' => 'Menu Asli Dapur Harga Naik',
             'description' => 'Deskripsi diedit admin.',
             'unit' => 'porsi',
             'selling_price' => 25000,
             'is_active' => '1',
-            'calories' => 10, // Nilai gizi diabaikan untuk Admin
-            'protein' => 1,
+            'calories' => 620,
+            'protein' => 42,
         ];
 
         $response = $this->actingAs($this->admin)->put(route('products.update', $product), $payload);
@@ -222,13 +220,44 @@ class ProductCrudTest extends TestCase
 
         $this->assertEquals('Menu Asli Dapur Harga Naik', $product->name);
         $this->assertEquals(25000.00, (float) $product->selling_price);
-
-        // Nilai gizi tetap sama persis seperti yang diset bagian produksi!
-        $this->assertEquals(500.00, (float) $product->calories);
-        $this->assertEquals(35.00, (float) $product->protein);
+        $this->assertEquals(620.00, (float) $product->calories);
+        $this->assertEquals(42.00, (float) $product->protein);
+        // Field gizi yang tidak dikirim tetap terjaga
         $this->assertEquals(12.00, (float) $product->fat);
         $this->assertEquals(60.00, (float) $product->carbohydrates);
         $this->assertEquals(7.00, (float) $product->dietary_fiber);
+    }
+
+    public function test_admin_update_preserves_existing_nutrition_when_omitted(): void
+    {
+        $product = Product::factory()->create([
+            'name' => 'Menu Gizi Terisi',
+            'selling_price' => 22000,
+            'calories' => 480,
+            'protein' => 30,
+            'fat' => 10,
+            'carbohydrates' => 55,
+            'dietary_fiber' => 6,
+        ]);
+
+        $payload = [
+            'name' => 'Menu Gizi Terisi Updated',
+            'unit' => 'porsi',
+            'selling_price' => 24000,
+            'is_active' => '1',
+        ];
+
+        $response = $this->actingAs($this->admin)->put(route('products.update', $product), $payload);
+
+        $response->assertRedirect(route('products.index'));
+        $product->refresh();
+
+        $this->assertEquals('Menu Gizi Terisi Updated', $product->name);
+        $this->assertEquals(480.00, (float) $product->calories);
+        $this->assertEquals(30.00, (float) $product->protein);
+        $this->assertEquals(10.00, (float) $product->fat);
+        $this->assertEquals(55.00, (float) $product->carbohydrates);
+        $this->assertEquals(6.00, (float) $product->dietary_fiber);
     }
 
     public function test_gudang_and_owner_cannot_update_product(): void

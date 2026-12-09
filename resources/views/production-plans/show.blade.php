@@ -1,5 +1,6 @@
 <x-app-layout>
     @php
+        view()->share('resolvedPageTitle', 'Detail Rencana Produksi ' . $plan->plan_number);
         $canManage = in_array(Auth::user()->role?->value, ['admin', 'produksi'], true);
         $summary = $calculation['summary'];
 
@@ -157,7 +158,10 @@
                     @elseif ($canManage)
                     <form id="mr-store-form" method="POST" action="{{ route('production-plans.material-requests.store', $plan) }}">
                         @csrf
-                        <x-button type="button" @click="$dispatch('open-confirm', @js($mrConfirm))">Ajukan ke Gudang</x-button>
+                        <button type="button" @click="$dispatch('open-confirm', @js($mrConfirm))"
+                            class="inline-flex items-center justify-center gap-2 rounded-lg bg-primary px-4 py-2 text-sm font-medium text-white shadow-sm transition hover:bg-primary-dark focus:outline-none focus:ring-2 focus:ring-primary/20 active:scale-[0.99]">
+                            Ajukan ke Gudang
+                        </button>
                     </form>
                     @endif
                 </div>
@@ -235,6 +239,22 @@
                     <dt class="text-label uppercase text-muted">Penanggung Jawab</dt>
                     <dd class="mt-1.5 truncate text-body font-medium text-ink">{{ $plan->creator?->name ?? 'Sistem' }}</dd>
                 </div>
+
+                @if ($plan->cateringOrder)
+                <div class="rounded-input border border-primary/20 bg-primary/5 p-4 md:col-span-2 lg:col-span-4">
+                    <dt class="text-label uppercase text-muted">Referensi Pesanan Catering</dt>
+                    <dd class="mt-1.5 flex flex-wrap items-center gap-2 text-body font-medium text-ink">
+                        <a href="{{ route('catering-orders.show', $plan->cateringOrder) }}" class="text-primary hover:underline">
+                            {{ $plan->cateringOrder->order_number }}
+                        </a>
+                        <span class="text-muted">&middot;</span>
+                        <span>{{ $plan->cateringOrder->customer?->name ?? 'Pelanggan' }}</span>
+                        @if ($plan->cateringOrder->delivery_date)
+                        <span class="text-small text-muted">(Kirim {{ $plan->cateringOrder->delivery_date->locale('id')->translatedFormat('d M Y') }})</span>
+                        @endif
+                    </dd>
+                </div>
+                @endif
 
                 @if ($plan->notes)
                 <div class="rounded-input border border-line bg-primary/5 p-4 md:col-span-2 lg:col-span-4">

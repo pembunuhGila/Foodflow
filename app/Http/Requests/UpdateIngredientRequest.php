@@ -44,6 +44,7 @@ class UpdateIngredientRequest extends FormRequest
             'unit' => ['required', 'string', 'max:50'],
             'minimum_stock' => ['required', 'numeric', 'min:0'],
             'current_stock' => ['nullable', 'numeric', 'min:0'],
+            'standard_price' => ['nullable', 'numeric', 'min:0'],
             'notes' => ['nullable', 'string'],
             'is_active' => ['nullable', 'boolean'],
         ];
@@ -62,6 +63,7 @@ class UpdateIngredientRequest extends FormRequest
             'unit' => 'satuan unit',
             'minimum_stock' => 'stok minimum',
             'current_stock' => 'stok saat ini',
+            'standard_price' => 'estimasi harga satuan',
             'notes' => 'catatan',
             'is_active' => 'status aktif',
         ];
@@ -84,6 +86,8 @@ class UpdateIngredientRequest extends FormRequest
             'minimum_stock.min' => 'Batas stok minimum tidak boleh bernilai negatif (minimal 0).',
             'current_stock.numeric' => 'Saldo stok awal harus berupa angka.',
             'current_stock.min' => 'Saldo stok awal tidak boleh bernilai negatif (minimal 0).',
+            'standard_price.numeric' => 'Estimasi harga satuan harus berupa angka.',
+            'standard_price.min' => 'Estimasi harga satuan tidak boleh bernilai negatif.',
         ];
     }
 }

@@ -1,5 +1,6 @@
 <x-app-layout>
     @php
+    view()->share('resolvedPageTitle', 'Detail Menu: ' . $product->name);
     $canManage = in_array(auth()->user()->role?->value, ['admin', 'produksi'], true);
     $unitLabel = $product->unit ?? 'porsi';
     @endphp

@@ -26,8 +26,9 @@ class Ingredient extends Model
         'name',
         'category',
         'unit',
-        'current_stock',
         'minimum_stock',
+        'current_stock',
+        'standard_price',
         'calories',
         'protein',
         'fat',
@@ -46,6 +47,7 @@ class Ingredient extends Model
         return [
             'current_stock' => 'decimal:2',
             'minimum_stock' => 'decimal:2',
+            'standard_price' => 'decimal:2',
             'calories' => 'decimal:2',
             'protein' => 'decimal:2',
             'fat' => 'decimal:2',
@@ -217,13 +219,17 @@ class Ingredient extends Model
     }
 
     /**
-     * Estimasi biaya acuan per unit satuan bahan baku (diambil dari PO supplier terbaru atau estimasi standar pasar).
+     * Estimasi biaya acuan per unit satuan bahan baku (diambil dari PO supplier terbaru, estimasi harga master, atau estimasi kategori).
      */
     public function getEstimatedCostPerUnitAttribute(): float
     {
         $latestPrice = $this->purchaseOrderDetails()->latest('id')->value('price');
         if ($latestPrice && (float) $latestPrice > 0) {
             return (float) $latestPrice;
+        }
+
+        if ($this->standard_price && (float) $this->standard_price > 0) {
+            return (float) $this->standard_price;
         }
 
         return match (strtolower($this->category ?? '')) {
@@ -235,6 +241,21 @@ class Ingredient extends Model
             'minyak & lemak' => 20000.0,
             default => 15000.0,
         };
+    }
+
+    /**
+     * Harga beli terakhir dari PO atau harga estimasi master bahan baku (untuk ekspor & tampilan ringkas).
+     */
+    public function getLastPurchasePriceAttribute(): ?float
+    {
+        $latestPrice = $this->purchaseOrderDetails()->latest('id')->value('price');
+        if ($latestPrice && (float) $latestPrice > 0) {
+            return (float) $latestPrice;
+        }
+
+        return ($this->standard_price && (float) $this->standard_price > 0)
+            ? (float) $this->standard_price
+            : null;
     }
 
     /**

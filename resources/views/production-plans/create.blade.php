@@ -1,5 +1,6 @@
 <x-app-layout>
     @php
+        view()->share('resolvedPageTitle', 'Buat Rencana Produksi');
         $inputClass = 'block w-full rounded-input border border-line bg-white px-3 py-2.5 text-body text-ink placeholder:text-muted focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary';
         $labelClass = 'mb-1.5 block text-label uppercase text-muted';
     @endphp
@@ -46,6 +47,10 @@
         <form method="POST" action="{{ route('production-plans.store') }}"
               x-data="productionPlanForm({
                   availableProducts: @js($products),
+                  availableOrders: @js($availableOrders ?? []),
+                  selectedOrderId: @js(old('catering_order_id', $selectedOrderId ?? '')),
+                  hasOldItems: @js($errors->any()),
+                  defaultDate: @js(old('production_date', $today)),
                   oldItems: @js(old('items', [['product_id' => '', 'planned_quantity' => 50, 'notes' => '']]))
               })"
               class="space-y-6">
@@ -59,6 +64,18 @@
                 </div>
 
                 <div class="mt-6 grid grid-cols-1 gap-6 md:grid-cols-2">
+                    <div class="md:col-span-2">
+                        <label for="catering_order_id" class="{{ $labelClass }}">Hubungkan ke Pesanan Catering (Opsional)</label>
+                        <select name="catering_order_id" id="catering_order_id" x-model="cateringOrderId" @change="onOrderSelect()" class="{{ $inputClass }}">
+                            <option value="">-- Tidak terhubung (Input manual menu &amp; porsi) --</option>
+                            <template x-for="ord in availableOrders" :key="ord.id">
+                                <option :value="ord.id" :selected="cateringOrderId == ord.id"
+                                    x-text="ord.order_number + ' — ' + ord.customer_name + ' (Kirim: ' + ord.delivery_date_label + ')'"></option>
+                            </template>
+                        </select>
+                        <p class="mt-1 text-small text-muted">Pilih pesanan katering terkonfirmasi agar tanggal masak, daftar menu, dan jumlah porsi terisi otomatis.</p>
+                    </div>
+
                     <div>
                         <label for="plan_date" class="{{ $labelClass }}">Tanggal Perencanaan <span class="text-danger-text">*</span></label>
                         <input type="date" name="plan_date" id="plan_date" value="{{ old('plan_date', $today) }}" required class="{{ $inputClass }}">
@@ -67,7 +84,7 @@
 
                     <div>
                         <label for="production_date" class="{{ $labelClass }}">Tanggal Jadwal Masak / Produksi <span class="text-danger-text">*</span></label>
-                        <input type="date" name="production_date" id="production_date" value="{{ old('production_date', $today) }}" required class="{{ $inputClass }}">
+                        <input type="date" name="production_date" id="production_date" x-model="productionDate" value="{{ old('production_date', $today) }}" required class="{{ $inputClass }}">
                         <p class="mt-1 text-small text-muted">Tanggal pelaksanaan masak di dapur katering.</p>
                     </div>
 
@@ -169,9 +186,40 @@
         function productionPlanForm(config) {
             return {
                 availableProducts: config.availableProducts || [],
+                availableOrders: config.availableOrders || [],
+                cateringOrderId: config.selectedOrderId || '',
+                productionDate: config.defaultDate || '',
                 items: (config.oldItems && Array.isArray(config.oldItems) && config.oldItems.length > 0)
                     ? config.oldItems
                     : [{ product_id: '', planned_quantity: 50, notes: '' }],
+                init() {
+                    if (this.cateringOrderId && !config.hasOldItems) {
+                        this.onOrderSelect();
+                    }
+                },
+                onOrderSelect() {
+                    if (!this.cateringOrderId) {
+                        return;
+                    }
+                    const ord = this.availableOrders.find(o => o.id == this.cateringOrderId);
+                    if (!ord) {
+                        return;
+                    }
+                    if (ord.delivery_date) {
+                        const planDateInput = document.getElementById('plan_date');
+                        const minDate = planDateInput ? planDateInput.value : '';
+                        if (!minDate || ord.delivery_date >= minDate) {
+                            this.productionDate = ord.delivery_date;
+                        }
+                    }
+                    if (Array.isArray(ord.items) && ord.items.length > 0) {
+                        this.items = ord.items.map(it => ({
+                            product_id: it.product_id,
+                            planned_quantity: it.planned_quantity,
+                            notes: it.notes || ''
+                        }));
+                    }
+                },
                 addItem() {
                     this.items.push({ product_id: '', planned_quantity: 50, notes: '' });
                 },

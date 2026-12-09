@@ -89,7 +89,7 @@
             <div class="px-6 pt-6">{{ $header }}</div>
             @endisset
 
-            <main class="flex-1 p-6">
+            <main class="min-w-0 flex-1 p-6">
                 {{ $slot }}
             </main>
         </div>

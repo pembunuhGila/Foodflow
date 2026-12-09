@@ -25,6 +25,7 @@ class UpdateProductionPlanRequest extends FormRequest
     public function rules(): array
     {
         return [
+            'catering_order_id' => ['nullable', 'integer', 'exists:catering_orders,id'],
             'plan_date' => ['required', 'date'],
             'production_date' => ['required', 'date', 'after_or_equal:plan_date'],
             'status' => ['required', new Enum(ProductionPlanStatus::class)],
@@ -44,6 +45,7 @@ class UpdateProductionPlanRequest extends FormRequest
     public function messages(): array
     {
         return [
+            'catering_order_id.exists' => 'Pesanan katering yang dipilih tidak ditemukan di database.',
             'plan_date.required' => 'Tanggal perencanaan harus diisi.',
             'plan_date.date' => 'Format tanggal perencanaan tidak valid.',
             'production_date.required' => 'Tanggal jadwal masak / produksi harus diisi.',

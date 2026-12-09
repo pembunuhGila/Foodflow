@@ -130,6 +130,16 @@ class CateringOrder extends Model
     }
 
     /**
+     * Production plans linked to this catering order.
+     *
+     * @return HasMany<ProductionPlan, $this>
+     */
+    public function productionPlans(): HasMany
+    {
+        return $this->hasMany(ProductionPlan::class, 'catering_order_id');
+    }
+
+    /**
      * Format total_amount as Indonesian Rupiah.
      */
     public function formattedTotal(): string

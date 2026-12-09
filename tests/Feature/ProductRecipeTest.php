@@ -224,4 +224,18 @@ class ProductRecipeTest extends TestCase
             'is_active' => false,
         ]);
     }
+
+    public function test_recipe_edit_form_renders_clean_decimal_without_float_artifact(): void
+    {
+        $this->product->ingredients()->attach($this->ingredient1->id, [
+            'quantity_per_unit' => 0.1,
+            'unit' => 'kg',
+        ]);
+
+        $response = $this->actingAs($this->admin)->get(route('products.recipe.edit', $this->product));
+
+        $response->assertOk();
+        $response->assertDontSee('0.1000000');
+        $response->assertSee('0.1');
+    }
 }

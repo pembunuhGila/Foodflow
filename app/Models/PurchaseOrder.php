@@ -90,6 +90,16 @@ class PurchaseOrder extends Model
     }
 
     /**
+     * Riwayat penerimaan fisik bahan baku untuk PO ini.
+     *
+     * @return HasMany<MaterialReceipt, $this>
+     */
+    public function materialReceipts(): HasMany
+    {
+        return $this->hasMany(MaterialReceipt::class, 'purchase_order_id');
+    }
+
+    /**
      * Menghitung grand total semua item dalam PO ini.
      */
     public function grandTotal(): float

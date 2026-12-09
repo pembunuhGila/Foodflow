@@ -1,5 +1,6 @@
 <x-app-layout>
     @php
+    view()->share('resolvedPageTitle', 'Edit Menu: ' . $product->name);
     $isProduksi = auth()->user()->role?->value === 'produksi';
     $inputClass = 'block w-full rounded-input border border-line bg-white px-3 py-2.5 text-body text-ink placeholder:text-muted focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary';
 
@@ -124,7 +125,7 @@
                 <div class="flex flex-col gap-3 border-b border-line pb-4 sm:flex-row sm:items-center sm:justify-between">
                     <div>
                         <h2 class="text-lg font-semibold text-ink">Kandungan Gizi per Porsi</h2>
-                        <p class="mt-0.5 text-small text-muted">Dikelola oleh Staff Produksi / Ahli Gizi untuk 1 satuan takaran porsi hidangan.</p>
+                        <p class="mt-0.5 text-small text-muted">Informasi takaran gizi untuk 1 satuan porsi hidangan (dapat dikelola oleh Admin maupun Staff Produksi / Ahli Gizi).</p>
                     </div>
                     <div class="self-start rounded-full bg-primary/10 px-3 py-1 text-small font-medium text-primary sm:self-center">
                         Total Makronutrisi: <span x-text="totalMacros()">0</span> g
@@ -132,9 +133,9 @@
                 </div>
 
                 @if (!$isProduksi)
-                <div class="mt-6 rounded-input border border-line bg-primary/5 p-4 text-small text-muted">
-                    <span class="font-semibold text-ink">Perhatian hak akses:</span>
-                    Nilai gizi menu ini dikelola eksklusif oleh Staff Produksi / Ahli Gizi. Anda (sebagai Admin) dapat melihat data gizi di bawah, namun perubahannya dilindungi agar standar nutrisi dapur tetap terjaga.
+                <div class="mt-6 rounded-input border border-line bg-primary/5 p-4 text-small leading-relaxed text-muted">
+                    <span class="font-semibold text-ink">Catatan pengelolaan:</span>
+                    Admin dapat ikut memperbarui nilai gizi menu secara langsung maupun berkoordinasi dengan Staff Produksi / Ahli Gizi.
                 </div>
                 @endif
 
@@ -148,12 +149,10 @@
                         <div class="mt-3 flex items-center gap-2">
                             <input type="number" step="0.1" min="0" name="{{ $n['name'] }}" id="{{ $n['name'] }}"
                                 x-model="{{ $n['model'] }}"
-                                @if (!$isProduksi) readonly @else
                                 @focus="handleNumberFocus('{{ $n['model'] }}')"
                                 @input="handleNumberInput('{{ $n['model'] }}')"
                                 @blur="handleNumberBlur('{{ $n['model'] }}')"
-                                @endif
-                                class="{{ $inputClass }} text-center font-medium {{ !$isProduksi ? 'cursor-not-allowed bg-gray-100' : '' }}"
+                                class="{{ $inputClass }} text-center font-medium"
                                 @if ($isProduksi && $n['required']) required @endif>
                             <span class="shrink-0 text-small font-medium text-muted">{{ $n['unit'] }}</span>
                         </div>

@@ -2,7 +2,10 @@
 
 namespace Database\Seeders;
 
+use App\Enums\MaterialCondition;
 use App\Models\Ingredient;
+use App\Models\MaterialReceipt;
+use App\Models\MaterialReceiptDetail;
 use App\Models\PurchaseOrder;
 use App\Models\PurchaseOrderDetail;
 use App\Models\Supplier;
@@ -161,6 +164,28 @@ class PurchaseOrderSeeder extends Seeder
             }
 
             $po->update(['total_amount' => $totalAmount]);
+
+            // Jaga konsistensi: setiap PO berstatus received wajib memiliki catatan MaterialReceipt
+            if ($data['status'] === 'received' && ! $po->materialReceipts()->exists()) {
+                $receipt = MaterialReceipt::create([
+                    'purchase_order_id' => $po->id,
+                    'received_by' => $gudang->id,
+                    'receipt_number' => MaterialReceipt::generateReceiptNumber(Carbon::parse($expectedDate)),
+                    'receipt_date' => $expectedDate,
+                    'notes' => "Penerimaan fisik lengkap untuk {$po->order_number}.",
+                ]);
+
+                foreach ($po->details()->get() as $poDetail) {
+                    MaterialReceiptDetail::create([
+                        'material_receipt_id' => $receipt->id,
+                        'ingredient_id' => $poDetail->ingredient_id,
+                        'quantity' => $poDetail->quantity,
+                        'unit' => $poDetail->unit,
+                        'condition' => MaterialCondition::Baik,
+                        'notes' => 'Diterima dalam kondisi baik sesuai kontrak.',
+                    ]);
+                }
+            }
         }
     }
 }

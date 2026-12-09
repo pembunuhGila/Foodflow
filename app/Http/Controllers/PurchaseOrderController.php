@@ -64,7 +64,7 @@ class PurchaseOrderController extends Controller
     /**
      * Menampilkan formulir pembuatan purchase order baru.
      */
-    public function create(): View
+    public function create(Request $request): View
     {
         $vendors = Supplier::query()
             ->active()
@@ -74,14 +74,16 @@ class PurchaseOrderController extends Controller
         $ingredients = Ingredient::query()
             ->active()
             ->orderBy('name')
-            ->get(['id', 'name', 'unit']);
+            ->get(['id', 'name', 'unit', 'current_stock', 'minimum_stock', 'standard_price']);
 
+        $selectedIngredientId = $request->integer('ingredient_id') ?: null;
         $suggestedOrderNumber = PurchaseOrder::generateOrderNumber();
         $today = Carbon::today()->format('Y-m-d');
 
         return view('purchase-orders.create', [
             'vendors' => $vendors,
             'ingredients' => $ingredients,
+            'selectedIngredientId' => $selectedIngredientId,
             'suggestedOrderNumber' => $suggestedOrderNumber,
             'today' => $today,
         ]);
@@ -184,6 +186,7 @@ class PurchaseOrderController extends Controller
             'vendor',
             'creator',
             'details.ingredient',
+            'materialReceipts.receiver',
         ]);
 
         return view('purchase-orders.show', [
@@ -199,6 +202,13 @@ class PurchaseOrderController extends Controller
         $validated = $request->validate([
             'status' => ['required', 'string', Rule::enum(PurchaseOrderStatus::class)],
         ]);
+
+        if ($validated['status'] === PurchaseOrderStatus::Received->value
+            && ! $purchaseOrder->materialReceipts()->exists()) {
+            return redirect()
+                ->back()
+                ->with('error', 'Status PO tidak dapat diubah menjadi Diterima/Selesai secara manual sebelum ada catatan Penerimaan Bahan. Silakan gunakan tombol "Catat Penerimaan Bahan" agar stok gudang ikut bertambah secara konsisten.');
+        }
 
         $purchaseOrder->update([
             'status' => $validated['status'],

@@ -82,9 +82,24 @@ class PurchaseOrderCreateTest extends TestCase
     }
 
     /** @test */
-    public function test_non_admin_roles_are_forbidden_from_create_form(): void
+    public function test_gudang_can_access_create_form_with_prefilled_ingredient_and_standard_price(): void
     {
-        foreach ([$this->gudang, $this->produksi, $this->owner] as $user) {
+        $this->ingredient1->update(['standard_price' => 14500]);
+
+        $response = $this->actingAs($this->gudang)->get(
+            route('purchase-orders.create', ['ingredient_id' => $this->ingredient1->id])
+        );
+
+        $response->assertOk();
+        $response->assertSee('Buat Purchase Order Bahan Baku');
+        $response->assertSee('Beras Merah Organik');
+        $response->assertSee('14500');
+    }
+
+    /** @test */
+    public function test_non_procurement_roles_are_forbidden_from_create_form(): void
+    {
+        foreach ([$this->produksi, $this->owner] as $user) {
             $response = $this->actingAs($user)->get(route('purchase-orders.create'));
             $response->assertForbidden();
         }
@@ -318,7 +333,37 @@ class PurchaseOrderCreateTest extends TestCase
     }
 
     /** @test */
-    public function test_non_admin_cannot_store_purchase_order(): void
+    public function test_gudang_can_store_purchase_order(): void
+    {
+        $payload = [
+            'vendor_id' => $this->vendor->id,
+            'order_date' => '2026-10-17',
+            'expected_date' => '2026-10-20',
+            'notes' => 'Order langsung oleh tim gudang',
+            'items' => [
+                [
+                    'ingredient_id' => $this->ingredient1->id,
+                    'quantity' => 10,
+                    'unit' => 'kg',
+                    'price' => 15000,
+                ],
+            ],
+        ];
+
+        $response = $this->actingAs($this->gudang)->post(route('purchase-orders.store'), $payload);
+        $order = PurchaseOrder::latest('id')->first();
+
+        $this->assertNotNull($order);
+        $response->assertRedirect(route('purchase-orders.show', $order));
+        $this->assertDatabaseHas('purchase_orders', [
+            'id' => $order->id,
+            'created_by' => $this->gudang->id,
+            'total_amount' => 150000,
+        ]);
+    }
+
+    /** @test */
+    public function test_non_procurement_roles_cannot_store_purchase_order(): void
     {
         $payload = [
             'vendor_id' => $this->vendor->id,
@@ -334,7 +379,7 @@ class PurchaseOrderCreateTest extends TestCase
             ],
         ];
 
-        foreach ([$this->gudang, $this->produksi, $this->owner] as $user) {
+        foreach ([$this->produksi, $this->owner] as $user) {
             $response = $this->actingAs($user)->post(route('purchase-orders.store'), $payload);
             $response->assertForbidden();
         }

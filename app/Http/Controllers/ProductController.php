@@ -138,8 +138,13 @@ class ProductController extends Controller
             // Staff Produksi / Ahli Gizi dapat memperbarui data menu dan data gizi
             $data = $request->validated();
         } else {
-            // Admin hanya boleh mengedit informasi umum menu, TIDAK MENGUBAH nilai gizi yang sudah ada
+            // Admin dapat memperbarui info menu sekaligus melengkapi/mengedit nilai gizi bila diisi
             $data = $request->safe()->only(['name', 'description', 'unit', 'selling_price']);
+            foreach (['calories', 'protein', 'fat', 'carbohydrates', 'dietary_fiber'] as $nutrient) {
+                if ($request->filled($nutrient)) {
+                    $data[$nutrient] = $request->input($nutrient);
+                }
+            }
         }
 
         $data['is_active'] = $request->boolean('is_active', true);

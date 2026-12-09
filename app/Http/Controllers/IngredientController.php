@@ -129,6 +129,7 @@ class IngredientController extends Controller
     public function store(StoreIngredientRequest $request): RedirectResponse
     {
         $data = $request->validated();
+        $data['standard_price'] = $data['standard_price'] ?? 0;
         $data['is_active'] = $request->boolean('is_active', true);
 
         $ingredient = Ingredient::create($data);
@@ -166,6 +167,7 @@ class IngredientController extends Controller
     public function update(UpdateIngredientRequest $request, Ingredient $ingredient): RedirectResponse
     {
         $data = $request->validated();
+        $data['standard_price'] = $data['standard_price'] ?? 0;
         $data['is_active'] = $request->boolean('is_active');
 
         $ingredient->update($data);

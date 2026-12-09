@@ -1,6 +1,7 @@
 <x-app-layout>
     @php
         $mrNumber = '#MR-' . str_pad($materialRequest->id, 4, '0', STR_PAD_LEFT);
+        view()->share('resolvedPageTitle', 'Detail Permintaan Bahan ' . $mrNumber);
         $isPending = $materialRequest->isPending();
         $isApproved = $materialRequest->isApproved();
         $canVerify = $isPending && (Auth::user()->isGudang() || Auth::user()->isAdmin());

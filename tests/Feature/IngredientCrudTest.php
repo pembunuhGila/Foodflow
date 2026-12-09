@@ -189,4 +189,37 @@ class IngredientCrudTest extends TestCase
         $response->assertSee('Daging Sapi Slice');
         $response->assertDontSee('Bayam Hijau Organik');
     }
+
+    public function test_admin_and_gudang_can_store_and_update_standard_price(): void
+    {
+        $response = $this->actingAs($this->gudang)->post(route('ingredients.store'), [
+            'name' => 'Gula Aren Organik',
+            'category' => 'Bumbu & Pemanis',
+            'unit' => 'kg',
+            'minimum_stock' => 5,
+            'standard_price' => 24000,
+            'is_active' => true,
+        ]);
+
+        $response->assertRedirect(route('ingredients.index'));
+        $ingredient = Ingredient::where('name', 'Gula Aren Organik')->firstOrFail();
+        $this->assertEquals(24000.0, (float) $ingredient->standard_price);
+
+        $updateResponse = $this->actingAs($this->admin)->put(route('ingredients.update', $ingredient), [
+            'name' => 'Gula Aren Organik',
+            'category' => 'Bumbu & Pemanis',
+            'unit' => 'kg',
+            'minimum_stock' => 5,
+            'standard_price' => 26500,
+            'is_active' => true,
+        ]);
+
+        $updateResponse->assertRedirect(route('ingredients.index'));
+        $this->assertEquals(26500.0, (float) $ingredient->fresh()->standard_price);
+
+        $showResponse = $this->actingAs($this->admin)->get(route('ingredients.show', $ingredient));
+        $showResponse->assertOk();
+        $showResponse->assertSee('26.500');
+        $showResponse->assertDontSee('<title>FoodFlow</title>', false);
+    }
 }
