@@ -70,39 +70,43 @@
                     <table class="min-w-full text-body">
                         <thead class="bg-primary/5">
                             <tr>
-                                <th class="px-6 py-3.5 text-left text-label uppercase text-muted">ID Permintaan</th>
-                                <th class="px-6 py-3.5 text-left text-label uppercase text-muted">Tanggal</th>
-                                <th class="px-6 py-3.5 text-left text-label uppercase text-muted">Rencana Produksi</th>
-                                <th class="px-6 py-3.5 text-left text-label uppercase text-muted">Pemohon (Dapur)</th>
-                                <th class="px-6 py-3.5 text-left text-label uppercase text-muted">Jumlah Item</th>
-                                <th class="px-6 py-3.5 text-left text-label uppercase text-muted">Status</th>
-                                <th class="px-6 py-3.5 text-right text-label uppercase text-muted">Aksi</th>
+                                <th class="px-4 py-3.5 text-left text-label uppercase text-muted xl:px-6">ID Permintaan</th>
+                                <th class="hidden px-4 py-3.5 text-left text-label uppercase text-muted xl:table-cell xl:px-6">Tanggal</th>
+                                <th class="px-4 py-3.5 text-left text-label uppercase text-muted xl:px-6">Rencana Produksi</th>
+                                <th class="px-4 py-3.5 text-left text-label uppercase text-muted xl:px-6">Pemohon</th>
+                                <th class="hidden px-4 py-3.5 text-left text-label uppercase text-muted xl:table-cell xl:px-6">Jumlah Item</th>
+                                <th class="px-4 py-3.5 text-left text-label uppercase text-muted xl:px-6">Status</th>
+                                <th class="px-4 py-3.5 text-right text-label uppercase text-muted xl:px-6">Aksi</th>
                             </tr>
                         </thead>
                         <tbody class="divide-y divide-line bg-white">
                             @foreach ($materialRequests as $req)
                                 <tr class="transition hover:bg-primary/5">
-                                    <td class="whitespace-nowrap px-6 py-4 font-medium text-ink">
-                                        #MR-{{ str_pad($req->id, 4, '0', STR_PAD_LEFT) }}
+                                    <td class="whitespace-nowrap px-4 py-4 font-medium text-ink xl:px-6">
+                                        <div>#MR-{{ str_pad($req->id, 4, '0', STR_PAD_LEFT) }}</div>
+                                        <div class="text-xs font-normal text-muted xl:hidden">
+                                            {{ $req->request_date ? \Carbon\Carbon::parse($req->request_date)->locale('id')->translatedFormat('d M Y') : '-' }}
+                                            · {{ $req->details_count ?? $req->details->count() }} Bahan
+                                        </div>
                                     </td>
-                                    <td class="whitespace-nowrap px-6 py-4 text-small text-muted">
+                                    <td class="hidden whitespace-nowrap px-4 py-4 text-small text-muted xl:table-cell xl:px-6">
                                         {{ $req->request_date ? \Carbon\Carbon::parse($req->request_date)->locale('id')->translatedFormat('d M Y') : '-' }}
                                     </td>
-                                    <td class="whitespace-nowrap px-6 py-4">
+                                    <td class="whitespace-nowrap px-4 py-4 xl:px-6">
                                         @if ($req->productionPlan)
                                             <a href="{{ route('production-plans.show', $req->productionPlan) }}" class="text-small font-medium text-primary transition hover:text-primary-dark">{{ $req->productionPlan->plan_number }}</a>
                                         @else
                                             <span class="text-small italic text-muted">Tanpa Rencana</span>
                                         @endif
                                     </td>
-                                    <td class="whitespace-nowrap px-6 py-4">
+                                    <td class="px-4 py-4 xl:px-6">
                                         <div class="font-medium text-ink">{{ $req->requestedBy?->name ?? 'Dapur' }}</div>
                                         <div class="text-small text-muted">{{ $req->requestedBy?->role?->label() ?? 'Staff' }}</div>
                                     </td>
-                                    <td class="whitespace-nowrap px-6 py-4 text-ink">
+                                    <td class="hidden whitespace-nowrap px-4 py-4 text-ink xl:table-cell xl:px-6">
                                         {{ $req->details_count ?? $req->details->count() }} Bahan
                                     </td>
-                                    <td class="whitespace-nowrap px-6 py-4">
+                                    <td class="whitespace-nowrap px-4 py-4 xl:px-6">
                                         @if ($req->isPending())
                                             <x-badge variant="warning">Menunggu Verifikasi Gudang</x-badge>
                                         @elseif ($req->isApproved())
@@ -111,11 +115,11 @@
                                             <x-badge variant="neutral">{{ ucfirst($req->status) }}</x-badge>
                                         @endif
                                     </td>
-                                    <td class="whitespace-nowrap px-6 py-4 text-right text-small font-medium">
+                                    <td class="whitespace-nowrap px-4 py-4 text-right text-small font-medium xl:px-6">
                                         @if ($req->isPending())
-                                            <a href="{{ route('material-requests.show', $req) }}" class="text-primary transition hover:text-primary-dark">Periksa & Verifikasi &rarr;</a>
+                                            <a href="{{ route('material-requests.show', $req) }}" class="text-primary transition hover:text-primary-dark">Verifikasi &rarr;</a>
                                         @else
-                                            <a href="{{ route('material-requests.show', $req) }}" class="text-primary transition hover:text-primary-dark">Lihat Detail</a>
+                                            <a href="{{ route('material-requests.show', $req) }}" class="text-primary transition hover:text-primary-dark">Detail</a>
                                         @endif
                                     </td>
                                 </tr>

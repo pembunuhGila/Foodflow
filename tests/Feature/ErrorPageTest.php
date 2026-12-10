@@ -42,4 +42,16 @@ class ErrorPageTest extends TestCase
             'message' => 'Resource tidak ditemukan.',
         ]);
     }
+
+    public function test_unauthorized_role_receives_custom_403_page_with_navigation_links(): void
+    {
+        $gudang = User::factory()->gudang()->create();
+
+        $response = $this->actingAs($gudang)->get(route('owner.reports.index'));
+
+        $response->assertForbidden();
+        $response->assertSee('Akses Ditolak');
+        $response->assertSee('Kembali ke Dashboard');
+        $response->assertSee('Halaman Sebelumnya');
+    }
 }

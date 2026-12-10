@@ -63,14 +63,38 @@
                     <span class="font-medium text-ink">{{ $order->created_at?->locale('id')->translatedFormat('d F Y, H:i') ?? '-' }}</span>
                 </p>
 
-                {{-- Ubah status (Admin & Gudang; Diterima wajib lewat Penerimaan Bahan) --}}
+                {{-- Ubah status (Admin & Gudang; Diterima wajib lewat Penerimaan Bahan; wajib konfirmasi) --}}
                 @if ($canManagePo)
-                <form method="POST" action="{{ route('purchase-orders.update-status', $order) }}"
-                    class="flex flex-wrap items-center gap-3 print:hidden">
+                <form id="po-status-form" method="POST" action="{{ route('purchase-orders.update-status', $order) }}"
+                    x-data="{
+                        currentStatus: '{{ $order->status?->value ?? '' }}',
+                        selectedStatus: '{{ $order->status?->value ?? '' }}',
+                        statusLabels: {
+                            draft: 'Draft',
+                            ordered: 'Dipesan',
+                            received: 'Diterima',
+                            cancelled: 'Dibatalkan'
+                        },
+                        requestConfirm() {
+                            if (this.selectedStatus === this.currentStatus) return;
+                            const isCancel = this.selectedStatus === 'cancelled';
+                            const targetLabel = this.statusLabels[this.selectedStatus] || this.selectedStatus;
+                            $dispatch('open-confirm', {
+                                title: isCancel ? 'Batalkan Purchase Order?' : 'Perbarui Status Purchase Order?',
+                                message: isCancel
+                                    ? 'Purchase Order {{ $order->order_number }} akan diubah menjadi Dibatalkan. Pastikan pembatalan ini memang disengaja.'
+                                    : 'Status Purchase Order {{ $order->order_number }} akan diubah menjadi ' + targetLabel + '.',
+                                confirmText: isCancel ? 'Ya, Batalkan PO' : 'Ya, Simpan Status',
+                                danger: isCancel,
+                                formId: 'po-status-form'
+                            });
+                        }
+                    }"
+                    class="flex flex-wrap items-center gap-2.5 print:hidden">
                     @csrf
                     @method('PATCH')
                     <label for="po-status" class="text-label uppercase text-muted">Ubah Status</label>
-                    <select id="po-status" name="status" onchange="this.form.submit()"
+                    <select id="po-status" name="status" x-model="selectedStatus"
                         class="rounded-input border border-line bg-white px-3 py-2 text-body text-ink focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary">
                         @foreach (\App\Enums\PurchaseOrderStatus::cases() as $st)
                         <option value="{{ $st->value }}"
@@ -80,6 +104,12 @@
                         </option>
                         @endforeach
                     </select>
+                    <button type="button"
+                        @click="requestConfirm()"
+                        :disabled="selectedStatus === currentStatus"
+                        class="inline-flex items-center rounded-input bg-primary px-3.5 py-2 text-small font-semibold text-white transition hover:bg-primary-dark disabled:cursor-not-allowed disabled:opacity-50">
+                        Simpan Status
+                    </button>
                 </form>
                 @endif
             </div>

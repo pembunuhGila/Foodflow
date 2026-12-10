@@ -190,4 +190,37 @@ class MaterialReceiptTest extends TestCase
         $this->artisan('purchase-orders:backfill-receipts')->assertSuccessful();
         $this->assertDatabaseCount('material_receipts', 1);
     }
+
+    public function test_gudang_can_record_standalone_receipt_without_purchase_order(): void
+    {
+        $this->ingredient->update(['current_stock' => 0]);
+
+        $response = $this->actingAs($this->gudang)->post(route('material-receipts.store'), [
+            'purchase_order_id' => null,
+            'receipt_date' => now()->format('Y-m-d'),
+            'notes' => 'Pembelian langsung pasar tanpa PO',
+            'items' => [
+                [
+                    'ingredient_id' => $this->ingredient->id,
+                    'quantity' => 5,
+                    'unit' => 'kg',
+                    'condition' => 'baik',
+                    'notes' => 'Segar',
+                ],
+            ],
+        ]);
+
+        $response->assertRedirect();
+        $this->assertDatabaseHas('material_receipts', [
+            'purchase_order_id' => null,
+            'received_by' => $this->gudang->id,
+        ]);
+        $this->assertEquals(5.0, (float) $this->ingredient->fresh()->current_stock);
+        $this->assertDatabaseHas('ingredient_stock_transactions', [
+            'ingredient_id' => $this->ingredient->id,
+            'transaction_type' => 'in',
+            'quantity' => 5,
+            'reference_type' => 'material_receipt',
+        ]);
+    }
 }

@@ -222,4 +222,35 @@ class IngredientCrudTest extends TestCase
         $showResponse->assertSee('26.500');
         $showResponse->assertDontSee('<title>FoodFlow</title>', false);
     }
+
+    public function test_manual_stock_edit_logs_adjustment_mutation_in_stock_card(): void
+    {
+        $ingredient = Ingredient::factory()->create([
+            'name' => 'Beras Audit Trail',
+            'unit' => 'kg',
+            'current_stock' => 0,
+            'minimum_stock' => 2,
+        ]);
+
+        $response = $this->actingAs($this->gudang)->put(route('ingredients.update', $ingredient), [
+            'name' => 'Beras Audit Trail',
+            'category' => 'Karbohidrat',
+            'unit' => 'kg',
+            'minimum_stock' => 2,
+            'current_stock' => 5,
+            'is_active' => true,
+        ]);
+
+        $response->assertRedirect(route('ingredients.index'));
+        $this->assertEquals(5.0, (float) $ingredient->fresh()->current_stock);
+
+        $this->assertDatabaseHas('ingredient_stock_transactions', [
+            'ingredient_id' => $ingredient->id,
+            'transaction_type' => 'adjustment',
+            'quantity' => 5,
+            'reference_type' => 'ingredient_edit',
+            'reference_id' => $ingredient->id,
+            'created_by' => $this->gudang->id,
+        ]);
+    }
 }

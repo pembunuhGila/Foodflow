@@ -213,4 +213,15 @@ class PurchaseOrderListTest extends TestCase
             'status' => 'ordered',
         ]);
     }
+
+    public function test_po_show_status_selector_requires_explicit_confirmation_instead_of_auto_submit(): void
+    {
+        $po = $this->createPurchaseOrder(['status' => PurchaseOrderStatus::Ordered]);
+
+        $response = $this->actingAs($this->gudang)->get(route('purchase-orders.show', $po));
+        $response->assertOk();
+        $response->assertDontSee('onchange="this.form.submit()"', false);
+        $response->assertSee('Simpan Status');
+        $response->assertSee('open-confirm');
+    }
 }

@@ -88,29 +88,29 @@
                 <table class="min-w-full text-body">
                     <thead class="bg-primary/5">
                         <tr>
-                            <th scope="col" class="px-6 py-3.5 text-left text-label uppercase text-muted">Nomor PO</th>
-                            <th scope="col" class="px-6 py-3.5 text-left text-label uppercase text-muted">Vendor</th>
-                            <th scope="col" class="px-6 py-3.5 text-left text-label uppercase text-muted">Tgl Pesan</th>
-                            <th scope="col" class="px-6 py-3.5 text-left text-label uppercase text-muted">Tgl Kirim</th>
-                            <th scope="col" class="px-6 py-3.5 text-left text-label uppercase text-muted">Jml Item</th>
-                            <th scope="col" class="px-6 py-3.5 text-left text-label uppercase text-muted">Status</th>
-                            <th scope="col" class="px-6 py-3.5 text-left text-label uppercase text-muted">Dibuat Oleh</th>
-                            <th scope="col" class="px-6 py-3.5 text-right text-label uppercase text-muted">Aksi</th>
+                            <th scope="col" class="px-4 py-3.5 text-left text-label uppercase text-muted xl:px-6">Nomor PO</th>
+                            <th scope="col" class="px-4 py-3.5 text-left text-label uppercase text-muted xl:px-6">Vendor</th>
+                            <th scope="col" class="px-4 py-3.5 text-left text-label uppercase text-muted xl:px-6">Tgl Pesan</th>
+                            <th scope="col" class="hidden px-4 py-3.5 text-left text-label uppercase text-muted xl:table-cell xl:px-6">Tgl Kirim</th>
+                            <th scope="col" class="px-4 py-3.5 text-left text-label uppercase text-muted xl:px-6">Jml Item</th>
+                            <th scope="col" class="px-4 py-3.5 text-left text-label uppercase text-muted xl:px-6">Status</th>
+                            <th scope="col" class="hidden px-4 py-3.5 text-left text-label uppercase text-muted xl:table-cell xl:px-6">Dibuat Oleh</th>
+                            <th scope="col" class="px-4 py-3.5 text-right text-label uppercase text-muted xl:px-6">Aksi</th>
                         </tr>
                     </thead>
                     <tbody class="divide-y divide-line bg-white">
                         @forelse ($orders as $order)
                         <tr class="transition hover:bg-primary/5">
-                            <td class="whitespace-nowrap px-6 py-4">
+                            <td class="whitespace-nowrap px-4 py-4 xl:px-6">
                                 <a href="{{ route('purchase-orders.show', $order) }}" class="font-medium text-primary transition hover:text-primary-dark">
                                     {{ $order->order_number }}
                                 </a>
                             </td>
-                            <td class="px-6 py-4 font-medium text-ink">{{ $order->vendor?->name ?? '-' }}</td>
-                            <td class="whitespace-nowrap px-6 py-4 text-ink">{{ $order->order_date?->format('d/m/Y') ?? '-' }}</td>
-                            <td class="whitespace-nowrap px-6 py-4 text-ink">{{ $order->expected_date?->format('d/m/Y') ?? '-' }}</td>
-                            <td class="whitespace-nowrap px-6 py-4 text-ink">{{ $order->details_count }} item</td>
-                            <td class="whitespace-nowrap px-6 py-4">
+                            <td class="px-4 py-4 font-medium text-ink xl:px-6">{{ $order->vendor?->name ?? '-' }}</td>
+                            <td class="whitespace-nowrap px-4 py-4 text-ink xl:px-6">{{ $order->order_date?->format('d/m/Y') ?? '-' }}</td>
+                            <td class="hidden whitespace-nowrap px-4 py-4 text-ink xl:table-cell xl:px-6">{{ $order->expected_date?->format('d/m/Y') ?? '-' }}</td>
+                            <td class="whitespace-nowrap px-4 py-4 text-ink xl:px-6">{{ $order->details_count }} item</td>
+                            <td class="whitespace-nowrap px-4 py-4 xl:px-6">
                                 @if ($order->status)
                                 <span class="inline-flex items-center gap-1.5 rounded-full bg-primary/10 px-2.5 py-1 text-small font-medium text-primary">
                                     <span class="h-1.5 w-1.5 rounded-full bg-primary"></span>
@@ -120,10 +120,10 @@
                                 <span class="text-muted">-</span>
                                 @endif
                             </td>
-                            <td class="whitespace-nowrap px-6 py-4 text-muted">{{ $order->creator?->name ?? '-' }}</td>
+                            <td class="hidden whitespace-nowrap px-4 py-4 text-muted xl:table-cell xl:px-6">{{ $order->creator?->name ?? '-' }}</td>
 
                             <!-- Aksi (teks, bukan tombol) -->
-                            <td class="whitespace-nowrap px-6 py-4 text-right text-small font-medium">
+                            <td class="whitespace-nowrap px-4 py-4 text-right text-small font-medium xl:px-6">
                                 <a href="{{ route('purchase-orders.show', $order) }}" class="text-primary transition hover:text-primary-dark">Detail</a>
                             </td>
                         </tr>
