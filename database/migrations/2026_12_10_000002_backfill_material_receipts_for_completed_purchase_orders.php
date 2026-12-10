@@ -15,7 +15,8 @@ return new class extends Migration
     {
         if (! Schema::hasTable('purchase_orders')
             || ! Schema::hasTable('material_receipts')
-            || ! Schema::hasTable('material_receipt_details')) {
+            || ! Schema::hasTable('material_receipt_details')
+            || ! Schema::hasColumn('material_receipts', 'received_by')) {
             return;
         }
 

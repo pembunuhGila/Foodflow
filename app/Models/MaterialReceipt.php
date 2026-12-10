@@ -10,6 +10,8 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\SoftDeletes;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Schema;
 
 class MaterialReceipt extends Model
 {
@@ -18,15 +20,46 @@ class MaterialReceipt extends Model
 
     use SoftDeletes;
 
+    /**
+     * Cache metadata kolom opsional legacy per driver database.
+     *
+     * @var array<string, array{created_by: bool, status: bool}>
+     */
+    protected static array $legacyColumnCache = [];
+
     protected $table = 'material_receipts';
 
     protected $fillable = [
         'purchase_order_id',
         'received_by',
+        'created_by',
         'receipt_number',
         'receipt_date',
+        'status',
         'notes',
     ];
+
+    protected static function booted(): void
+    {
+        static::creating(function (self $receipt): void {
+            $driver = DB::getDriverName();
+
+            if (! isset(self::$legacyColumnCache[$driver])) {
+                self::$legacyColumnCache[$driver] = [
+                    'created_by' => Schema::hasColumn('material_receipts', 'created_by'),
+                    'status' => Schema::hasColumn('material_receipts', 'status'),
+                ];
+            }
+
+            if (self::$legacyColumnCache[$driver]['created_by'] && empty($receipt->created_by) && ! empty($receipt->received_by)) {
+                $receipt->setAttribute('created_by', $receipt->received_by);
+            }
+
+            if (self::$legacyColumnCache[$driver]['status'] && empty($receipt->status)) {
+                $receipt->setAttribute('status', 'Completed');
+            }
+        });
+    }
 
     protected function casts(): array
     {
@@ -58,18 +91,19 @@ class MaterialReceipt extends Model
         $date = $date ?? Carbon::now();
         $datePrefix = 'RC-'.$date->format('Ymd').'-';
 
-        $last = static::query()
+        $last = static::withTrashed()
             ->where('receipt_number', 'LIKE', $datePrefix.'%')
             ->orderByDesc('id')
             ->first();
 
-        if (! $last) {
-            return $datePrefix.'0001';
+        $nextSeq = $last ? ((int) substr($last->receipt_number, -4)) + 1 : 1;
+        $candidate = $datePrefix.str_pad((string) $nextSeq, 4, '0', STR_PAD_LEFT);
+
+        while (static::withTrashed()->where('receipt_number', $candidate)->exists()) {
+            $nextSeq++;
+            $candidate = $datePrefix.str_pad((string) $nextSeq, 4, '0', STR_PAD_LEFT);
         }
 
-        $lastSeq = (int) substr($last->receipt_number, -4);
-        $nextSeq = str_pad((string) ($lastSeq + 1), 4, '0', STR_PAD_LEFT);
-
-        return $datePrefix.$nextSeq;
+        return $candidate;
     }
 }

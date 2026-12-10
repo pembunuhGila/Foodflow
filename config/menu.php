@@ -37,7 +37,7 @@ return [
             $kartuStok,
         ]],
         ['title' => 'Permintaan', 'items' => [
-            ['label' => 'Verifikasi Permintaan Bahan', 'route' => ['material-requests.index'], 'icon' => 'check'],
+            ['label' => 'Verifikasi Permintaan', 'route' => ['material-requests.index'], 'icon' => 'check'],
         ]],
         ['title' => 'Pengadaan', 'items' => [$penerimaan, $purchaseOrder]],
     ],

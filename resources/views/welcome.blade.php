@@ -308,11 +308,13 @@ $seoSchema = [
             </div>
 
             <div class="mt-8 flex flex-col items-center gap-3">
-                <span class="text-label uppercase text-muted">Didukung oleh</span>
+                <span class="text-label uppercase text-slate-300">Didukung oleh</span>
 
-                <div class="inline-flex items-center gap-2 text-muted opacity-70 grayscale transition hover:opacity-100 hover:grayscale-0">
-                    <x-brand-logo loading="lazy" class="h-8 w-auto" />
-                    <span class="font-display text-h3 font-semibold">FoodFlow</span>
+                <div class="inline-flex items-center gap-2.5 rounded-xl border border-white/15 bg-white/10 px-4 py-2 text-white shadow-sm transition hover:bg-white/15">
+                    <span class="flex h-8 w-10 items-center justify-center rounded-lg bg-white p-1 shadow-sm">
+                        <x-brand-logo loading="lazy" class="h-full w-full" />
+                    </span>
+                    <span class="font-display text-h3 font-semibold text-white">FoodFlow</span>
                 </div>
             </div>
         </div>

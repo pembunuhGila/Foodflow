@@ -6,8 +6,10 @@ use App\Http\Requests\StoreIngredientRequest;
 use App\Http\Requests\UpdateIngredientRequest;
 use App\Jobs\ProcessIngredientImport;
 use App\Models\Ingredient;
+use App\Models\IngredientStockTransaction;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\View\View;
 
@@ -170,7 +172,34 @@ class IngredientController extends Controller
         $data['standard_price'] = $data['standard_price'] ?? 0;
         $data['is_active'] = $request->boolean('is_active');
 
-        $ingredient->update($data);
+        $oldStock = (float) ($ingredient->current_stock ?? 0);
+        $hasNewStock = array_key_exists('current_stock', $data) && $data['current_stock'] !== null && $data['current_stock'] !== '';
+
+        if (! $hasNewStock) {
+            unset($data['current_stock']);
+        }
+
+        $newStock = $hasNewStock ? (float) $data['current_stock'] : $oldStock;
+        $stockDiff = round($newStock - $oldStock, 3);
+
+        DB::transaction(function () use ($ingredient, $data, $oldStock, $newStock, $stockDiff, $request): void {
+            $ingredient->update($data);
+
+            if (abs($stockDiff) > 0.0001) {
+                $diffText = $stockDiff >= 0 ? "+{$stockDiff}" : (string) $stockDiff;
+
+                IngredientStockTransaction::create([
+                    'ingredient_id' => $ingredient->id,
+                    'transaction_type' => 'adjustment',
+                    'quantity' => $stockDiff,
+                    'transaction_date' => now()->toDateString(),
+                    'reference_type' => 'ingredient_edit',
+                    'reference_id' => $ingredient->id,
+                    'notes' => "Penyesuaian stok dari edit master bahan baku ({$oldStock} → {$newStock} {$ingredient->unit}, selisih {$diffText} {$ingredient->unit}).",
+                    'created_by' => $request->user()?->id,
+                ]);
+            }
+        });
 
         return redirect()
             ->route('ingredients.index')
