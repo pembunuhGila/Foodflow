@@ -13,7 +13,6 @@ $foto = function ($base) {
     return null;
 };
 $tim = $foto('images/tim/tim');
-$trial = Route::has('trial.create') ? route('trial.create') : '#kontak';
 @endphp
 
 <section id="keunggulan" class="scroll-mt-24 bg-white py-20" x-data="kelebihan(@js(['n' => count($items), 'desc' => array_column($items, 'desc')]))"
@@ -70,7 +69,11 @@ $trial = Route::has('trial.create') ? route('trial.create') : '#kontak';
 
         <p class="mx-auto mt-6 min-h-[3rem] max-w-md text-center text-body text-muted" aria-live="polite" x-text="desc[a]"></p>
         <div class="mt-4 text-center">
-            <a href="{{ $trial }}" class="inline-flex items-center gap-2 rounded-full bg-ink px-7 py-3 text-body font-semibold text-white transition hover:bg-primary active:scale-[0.98]">Coba Gratis <x-icon name="arrow" class="h-4 w-4" /></a>
+            <button type="button" disabled aria-disabled="true" title="Demo belum tersedia"
+                class="inline-flex cursor-not-allowed select-none items-center gap-2 rounded-full border border-slate-200 bg-slate-100 px-7 py-3 text-body font-semibold text-slate-400">
+                Demo
+                <span class="rounded-full bg-slate-200 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-slate-500">Segera</span>
+            </button>
         </div>
     </div>
 </section>
