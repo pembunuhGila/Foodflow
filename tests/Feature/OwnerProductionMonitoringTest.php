@@ -225,4 +225,35 @@ class OwnerProductionMonitoringTest extends TestCase
         $response->assertSeeText('Unit Lebih Hemat');
         $response->assertSeeText('Hemat 0.50 Unit');
     }
+
+    public function test_active_batch_count_respects_selected_period_filter(): void
+    {
+        $today = Carbon::today();
+        $pastDate = $today->copy()->subDays(10);
+
+        ProductionPlan::create([
+            'plan_number' => 'PP-'.$today->format('Ymd').'-0301',
+            'plan_date' => $today,
+            'production_date' => $today,
+            'status' => ProductionPlanStatus::Completed,
+            'created_by' => $this->produksi->id,
+        ]);
+
+        ProductionPlan::create([
+            'plan_number' => 'PP-'.$pastDate->format('Ymd').'-0302',
+            'plan_date' => $pastDate,
+            'production_date' => $pastDate,
+            'status' => ProductionPlanStatus::Scheduled,
+            'created_by' => $this->produksi->id,
+        ]);
+
+        $responseToday = $this->actingAs($this->owner)->get(route('owner.production-monitoring.index', ['period' => 'today']));
+        $responseToday->assertOk();
+        $responseToday->assertViewHas('activeBatchCount', 0);
+        $responseToday->assertViewHas('completedBatchCount', 1);
+
+        $responseAll = $this->actingAs($this->owner)->get(route('owner.production-monitoring.index', ['period' => 'all']));
+        $responseAll->assertOk();
+        $responseAll->assertViewHas('activeBatchCount', 1);
+    }
 }

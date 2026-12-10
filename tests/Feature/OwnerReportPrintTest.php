@@ -2,12 +2,15 @@
 
 namespace Tests\Feature;
 
+use App\Enums\PurchaseOrderStatus;
 use App\Enums\UserRole;
 use App\Models\Ingredient;
 use App\Models\IngredientStockTransaction;
 use App\Models\Product;
 use App\Models\ProductionPlan;
 use App\Models\ProductionPlanDetail;
+use App\Models\PurchaseOrder;
+use App\Models\Supplier;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
@@ -234,5 +237,46 @@ class OwnerReportPrintTest extends TestCase
                 ->assertSee('Cetak Dokumen / Simpan PDF')
                 ->assertSee('digitalSignatureApp');
         }
+    }
+
+    public function test_supplier_report_renders_suppliers_and_po_totals_without_500_error(): void
+    {
+        $supplier = Supplier::factory()->create([
+            'name' => 'PT Mitra Pangan Sejahtera',
+            'is_active' => true,
+        ]);
+
+        $po = PurchaseOrder::create([
+            'vendor_id' => $supplier->id,
+            'created_by' => $this->admin->id,
+            'order_number' => 'PO-20261210-0001',
+            'order_date' => now()->format('Y-m-d'),
+            'expected_date' => now()->addDay()->format('Y-m-d'),
+            'status' => PurchaseOrderStatus::Received,
+        ]);
+
+        $ingredient = Ingredient::factory()->create(['name' => 'Beras Uji Laporan']);
+        $po->details()->create([
+            'ingredient_id' => $ingredient->id,
+            'quantity' => 5,
+            'unit' => 'kg',
+            'price' => 10000,
+            'subtotal' => 50000,
+        ]);
+
+        $response = $this->actingAs($this->owner)
+            ->get(route('owner.reports.suppliers', [
+                'from_date' => now()->startOfMonth()->format('Y-m-d'),
+                'to_date' => now()->endOfMonth()->format('Y-m-d'),
+            ]));
+
+        $response->assertOk()
+            ->assertSee('PT Mitra Pangan Sejahtera')
+            ->assertSee('1 Transaksi')
+            ->assertSee('Rp 50.000');
+
+        $hub = $this->actingAs($this->owner)->get(route('owner.reports.index'));
+        $hub->assertOk()
+            ->assertSee("\$el.form.target !== '_blank'", false);
     }
 }

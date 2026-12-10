@@ -20,7 +20,7 @@
     <button
         type="submit"
         x-data="{ submitting: false }"
-        @click="if ($el.form && $el.form.checkValidity()) { setTimeout(() => { submitting = true }, 50) }"
+        @click="if ($el.form && $el.form.target !== '_blank' && $el.form.checkValidity()) { setTimeout(() => { submitting = true }, 50) }"
         :disabled="submitting"
         :class="{ 'cursor-wait opacity-75 pointer-events-none': submitting }"
         {{ $attributes->merge(['class' => $classes]) }}

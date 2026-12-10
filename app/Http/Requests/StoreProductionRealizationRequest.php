@@ -39,6 +39,12 @@ class StoreProductionRealizationRequest extends FormRequest
             'items.*.detail_id' => ['required', 'integer', 'exists:production_plan_details,id'],
             'items.*.actual_quantity' => ['required', 'integer', 'min:0'],
             'items.*.notes' => ['nullable', 'string', 'max:500'],
+            'material_usages' => ['nullable', 'array'],
+            'material_usages.*.ingredient_id' => ['required_with:material_usages', 'integer', 'exists:ingredients,id'],
+            'material_usages.*.planned_quantity' => ['nullable', 'numeric', 'min:0'],
+            'material_usages.*.actual_quantity' => ['nullable', 'numeric', 'min:0'],
+            'material_usages.*.unit' => ['nullable', 'string', 'max:50'],
+            'material_usages.*.notes' => ['nullable', 'string', 'max:500'],
         ];
     }
 

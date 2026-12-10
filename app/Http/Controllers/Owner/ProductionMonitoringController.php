@@ -55,7 +55,7 @@ class ProductionMonitoringController extends Controller
             ? round(($totalActualPortions / $totalPlannedPortions) * 100, 1)
             : 0.0;
 
-        $activeBatchCount = ProductionPlan::query()
+        $activeBatchCount = (clone $summaryQuery)
             ->whereIn('status', [
                 ProductionPlanStatus::Scheduled->value,
                 ProductionPlanStatus::InProgress->value,

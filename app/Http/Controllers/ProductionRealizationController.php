@@ -5,7 +5,9 @@ namespace App\Http\Controllers;
 use App\Enums\ProductionPlanStatus;
 use App\Http\Requests\StoreProductionRealizationRequest;
 use App\Models\Production;
+use App\Models\ProductionMaterialUsage;
 use App\Models\ProductionPlan;
+use App\Services\ProductionIngredientCalculator;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
@@ -15,6 +17,10 @@ use Illuminate\View\View;
 
 class ProductionRealizationController extends Controller
 {
+    public function __construct(
+        protected ProductionIngredientCalculator $calculator
+    ) {}
+
     /**
      * Menampilkan daftar rencana produksi aktif yang siap / sedang dicatat realisasinya.
      */
@@ -24,7 +30,7 @@ class ProductionRealizationController extends Controller
 
         $query = ProductionPlan::query()
             ->with(['creator', 'details.product', 'details.production'])
-            ->withCount('details');
+            ->withCount(['details', 'materialUsages']);
 
         if ($request->filled('search')) {
             $search = trim($request->input('search'));
@@ -111,13 +117,34 @@ class ProductionRealizationController extends Controller
 
         $productionPlan->load([
             'creator',
-            'details.product',
+            'details.product.recipeItems.ingredient',
             'details.production',
+            'materialUsages',
         ]);
+
+        $calculation = $this->calculator->calculateForPlan($productionPlan);
+        $existingUsages = $productionPlan->materialUsages->keyBy('ingredient_id');
+
+        $materialUsageItems = collect($calculation['items'])->map(function (array $item) use ($existingUsages): array {
+            $ingredient = $item['ingredient'];
+            $existing = $existingUsages->get($ingredient->id);
+            $planned = round((float) ($item['required_quantity'] ?? 0), 3);
+            $actual = $existing ? round((float) $existing->actual_quantity, 3) : $planned;
+
+            return [
+                'ingredient_id' => $ingredient->id,
+                'ingredient_name' => $ingredient->name,
+                'unit' => $item['unit'] ?? $ingredient->unit,
+                'planned_quantity' => $planned,
+                'actual_quantity' => $actual,
+                'notes' => $existing?->notes ?? '',
+            ];
+        })->values()->all();
 
         return view('productions.create', [
             'plan' => $productionPlan,
             'today' => Carbon::today()->format('Y-m-d'),
+            'materialUsageItems' => $materialUsageItems,
         ]);
     }
 
@@ -189,6 +216,34 @@ class ProductionRealizationController extends Controller
                     }
 
                     Production::create($createPayload);
+                }
+            }
+
+            // Simpan pemakaian bahan aktual (opsional, untuk metrik Efisiensi Bahan & Varians Biaya)
+            if (! empty($validated['material_usages']) && is_array($validated['material_usages'])) {
+                foreach ($validated['material_usages'] as $usageItem) {
+                    if (! isset($usageItem['actual_quantity']) || $usageItem['actual_quantity'] === '' || $usageItem['actual_quantity'] === null) {
+                        continue;
+                    }
+
+                    $plannedQty = round((float) ($usageItem['planned_quantity'] ?? 0), 3);
+                    $actualQty = round((float) $usageItem['actual_quantity'], 3);
+                    $diffQty = round($actualQty - $plannedQty, 3);
+
+                    ProductionMaterialUsage::updateOrCreate(
+                        [
+                            'production_plan_id' => $productionPlan->id,
+                            'ingredient_id' => (int) $usageItem['ingredient_id'],
+                        ],
+                        [
+                            'planned_quantity' => $plannedQty,
+                            'actual_quantity' => $actualQty,
+                            'difference_quantity' => $diffQty,
+                            'unit' => $usageItem['unit'] ?? 'kg',
+                            'notes' => $usageItem['notes'] ?? null,
+                            'recorded_by' => $userId,
+                        ]
+                    );
                 }
             }
 
