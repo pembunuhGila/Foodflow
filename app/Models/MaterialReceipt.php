@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use Carbon\CarbonInterface;
 use Database\Factories\MaterialReceiptFactory;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
@@ -52,7 +53,7 @@ class MaterialReceipt extends Model
     /**
      * Menghasilkan nomor tanda terima penerimaan bahan: RC-YYYYMMDD-XXXX.
      */
-    public static function generateReceiptNumber(?Carbon $date = null): string
+    public static function generateReceiptNumber(?CarbonInterface $date = null): string
     {
         $date = $date ?? Carbon::now();
         $datePrefix = 'RC-'.$date->format('Ymd').'-';

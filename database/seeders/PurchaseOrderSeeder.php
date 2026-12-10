@@ -169,7 +169,7 @@ class PurchaseOrderSeeder extends Seeder
             if ($data['status'] === 'received' && ! $po->materialReceipts()->exists()) {
                 $receipt = MaterialReceipt::create([
                     'purchase_order_id' => $po->id,
-                    'received_by' => $gudang->id,
+                    'received_by' => $gudang?->id ?? $po->created_by,
                     'receipt_number' => MaterialReceipt::generateReceiptNumber(Carbon::parse($expectedDate)),
                     'receipt_date' => $expectedDate,
                     'notes' => "Penerimaan fisik lengkap untuk {$po->order_number}.",
