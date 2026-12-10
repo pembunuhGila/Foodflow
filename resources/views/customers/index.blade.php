@@ -73,7 +73,7 @@
                         <tr>
                             <th scope="col" class="px-3 py-3 text-left text-label uppercase text-muted">Nama Pelanggan / Instansi</th>
                             <th scope="col" class="px-3 py-3 text-left text-label uppercase text-muted">Kontak</th>
-                            <th scope="col" class="px-3 py-3 text-left text-label uppercase text-muted">Alamat Pengiriman</th>
+                            <th scope="col" class="hidden px-3 py-3 text-left text-label uppercase text-muted xl:table-cell">Alamat Pengiriman</th>
                             <th scope="col" class="px-3 py-3 text-left text-label uppercase text-muted">Status</th>
                             <th scope="col" class="px-3 py-3 text-right text-label uppercase text-muted">Aksi</th>
                         </tr>
@@ -92,8 +92,8 @@
                                 <div class="max-w-[9.5rem] truncate text-xs text-muted" title="{{ $item->email ?: '-' }}">{{ $item->email ?: '-' }}</div>
                             </td>
 
-                            <!-- Alamat -->
-                            <td class="px-3 py-3">
+                            <!-- Alamat (tampil di layar lebar agar tombol aksi tidak kepotong di 1024px) -->
+                            <td class="hidden px-3 py-3 xl:table-cell">
                                 <div class="max-w-[10rem] truncate text-xs text-muted" title="{{ $item->address }}">
                                     {{ $item->address ?: '-' }}
                                 </div>

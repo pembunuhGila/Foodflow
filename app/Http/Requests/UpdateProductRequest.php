@@ -57,7 +57,7 @@ class UpdateProductRequest extends FormRequest
             $rules['carbohydrates'] = ['required', 'numeric', 'min:0'];
             $rules['dietary_fiber'] = ['nullable', 'numeric', 'min:0'];
         } else {
-            // Admin tidak mengelola nilai gizi
+            // Admin dapat mengedit identitas menu sekaligus memperbarui nilai gizi (opsional)
             $rules['calories'] = ['nullable', 'numeric', 'min:0'];
             $rules['protein'] = ['nullable', 'numeric', 'min:0'];
             $rules['fat'] = ['nullable', 'numeric', 'min:0'];

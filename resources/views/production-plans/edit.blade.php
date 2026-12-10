@@ -1,5 +1,6 @@
 <x-app-layout>
     @php
+        view()->share('resolvedPageTitle', 'Edit Rencana ' . $plan->plan_number);
         $inputClass = 'block w-full rounded-input border border-line bg-white px-3 py-2.5 text-body text-ink placeholder:text-muted focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary';
         $labelClass = 'mb-1.5 block text-label uppercase text-muted';
         $currentVal = old('status', $plan->status instanceof \App\Enums\ProductionPlanStatus ? $plan->status->value : $plan->status);
@@ -86,6 +87,18 @@
                         <select name="status" id="status" required class="{{ $inputClass }}">
                             @foreach ($statuses as $st)
                             <option value="{{ $st->value }}" {{ $currentVal === $st->value ? 'selected' : '' }}>{{ $st->label() }}</option>
+                            @endforeach
+                        </select>
+                    </div>
+
+                    <div class="md:col-span-3">
+                        <label for="catering_order_id" class="{{ $labelClass }}">Referensi Pesanan Catering (Opsional)</label>
+                        <select name="catering_order_id" id="catering_order_id" class="{{ $inputClass }}">
+                            <option value="">-- Tidak terhubung --</option>
+                            @foreach ($availableOrders ?? [] as $ord)
+                            <option value="{{ $ord->id }}" {{ old('catering_order_id', $plan->catering_order_id) == $ord->id ? 'selected' : '' }}>
+                                {{ $ord->order_number }} — {{ $ord->customer?->name ?? 'Pelanggan' }}
+                            </option>
                             @endforeach
                         </select>
                     </div>

@@ -1,4 +1,5 @@
 <x-app-layout>
+    @php view()->share('resolvedPageTitle', 'Detail Bahan Baku: ' . $ingredient->name); @endphp
     {{-- Header: breadcrumb + nama + status, tombol di kanan --}}
     <div class="mb-6 flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
         <div>
@@ -106,6 +107,17 @@
                 <div class="rounded-input border border-line bg-primary/5 p-4">
                     <dt class="text-label uppercase text-muted">Batas Minimum</dt>
                     <dd class="mt-1.5 text-body font-medium text-ink">{{ number_format($ingredient->minimum_stock, 2) }} {{ $ingredient->unit }}</dd>
+                </div>
+
+                <div class="rounded-input border border-line bg-primary/5 p-4">
+                    <dt class="text-label uppercase text-muted">Estimasi Harga Satuan</dt>
+                    <dd class="mt-1.5 text-body font-medium text-ink">
+                        @if ((float) ($ingredient->standard_price ?? 0) > 0)
+                            Rp {{ number_format((float) $ingredient->standard_price, 0, ',', '.') }} / {{ $ingredient->unit }}
+                        @else
+                            <span class="text-muted">Belum ditetapkan (mengikuti PO)</span>
+                        @endif
+                    </dd>
                 </div>
 
                 <div class="rounded-input border border-line bg-primary/5 p-4 md:col-span-2 lg:col-span-3">

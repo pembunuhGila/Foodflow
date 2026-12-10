@@ -4,6 +4,8 @@ namespace Tests\Feature;
 
 use App\Enums\ProductionPlanStatus;
 use App\Enums\UserRole;
+use App\Models\CateringOrder;
+use App\Models\Customer;
 use App\Models\Product;
 use App\Models\ProductionPlan;
 use App\Models\User;
@@ -334,5 +336,46 @@ class ProductionPlanTest extends TestCase
 
         $this->assertSoftDeleted('production_plans', ['id' => $plan->id]);
         $this->assertSoftDeleted('production_plan_details', ['production_plan_id' => $plan->id]);
+    }
+
+    public function test_production_plan_can_link_to_catering_order_and_show_renders_valid_request_button(): void
+    {
+        $customer = Customer::factory()->create();
+        $order = CateringOrder::create([
+            'customer_id' => $customer->id,
+            'created_by' => $this->admin->id,
+            'order_date' => '2026-10-15',
+            'delivery_date' => '2026-10-16',
+            'status' => 'confirmed',
+            'total_amount' => 250000,
+        ]);
+
+        $response = $this->actingAs($this->produksi)->post(route('production-plans.store'), [
+            'catering_order_id' => $order->id,
+            'plan_date' => '2026-10-15',
+            'production_date' => '2026-10-16',
+            'items' => [
+                [
+                    'product_id' => $this->product1->id,
+                    'planned_quantity' => 10,
+                ],
+            ],
+        ]);
+
+        $plan = ProductionPlan::latest('id')->first();
+        $this->assertNotNull($plan);
+        $response->assertRedirect(route('production-plans.show', $plan));
+        $this->assertEquals($order->id, $plan->catering_order_id);
+
+        $showResponse = $this->actingAs($this->produksi)->get(route('production-plans.show', $plan));
+        $showResponse->assertOk();
+        $showResponse->assertSee($order->order_number);
+        $showResponse->assertSee('Ajukan ke Gudang');
+        $showResponse->assertSee('open-confirm');
+        $showResponse->assertDontSee('@js(', false);
+
+        $orderShowResponse = $this->actingAs($this->admin)->get(route('catering-orders.show', $order));
+        $orderShowResponse->assertOk();
+        $orderShowResponse->assertSee($plan->plan_number);
     }
 }

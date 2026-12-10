@@ -1,5 +1,6 @@
 <x-app-layout>
     @php
+    view()->share('resolvedPageTitle', 'Peracik Resep: ' . $product->name);
     $inputClass = 'block w-full rounded-input border border-line bg-white px-3 py-2.5 text-body text-ink placeholder:text-muted focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary';
     $unitLabel = $product->unit ?? 'porsi';
     @endphp

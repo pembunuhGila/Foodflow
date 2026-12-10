@@ -116,7 +116,35 @@
         </div>
     @endif
 
-    <form method="POST" action="{{ route('login') }}" x-data="{ show: false }" class="space-y-4">
+    <form method="POST" action="{{ route('login') }}" novalidate
+          x-data="{
+              show: false,
+              loading: false,
+              emailVal: @js(old('email', '')),
+              emailError: '',
+              passwordError: '',
+              submitForm(e) {
+                  this.emailError = '';
+                  this.passwordError = '';
+                  const email = (this.$refs.emailInput?.value || '').trim();
+                  const pass = this.$refs.passwordInput?.value || '';
+                  if (!email) {
+                      this.emailError = 'Alamat email wajib diisi.';
+                  } else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+                      this.emailError = 'Format alamat email tidak valid. Contoh: nama@foodflow.test.';
+                  }
+                  if (!pass) {
+                      this.passwordError = 'Kata sandi wajib diisi.';
+                  }
+                  if (this.emailError || this.passwordError) {
+                      e.preventDefault();
+                      return;
+                  }
+                  this.loading = true;
+              }
+          }"
+          @submit="submitForm($event)"
+          class="space-y-4">
         @csrf
 
         {{-- Email: border & fokus otomatis dari app.css --}}
@@ -124,10 +152,13 @@
             <label for="email" class="mb-1.5 block text-label uppercase text-muted">Alamat Email</label>
             <div class="relative">
                 <x-icon name="mail" class="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-muted" />
-                <input id="email" type="email" name="email" value="{{ old('email') }}" x-ref="emailInput"
+                <input id="email" type="email" name="email" x-model="emailVal" x-ref="emailInput" @input="emailError = ''"
                        required autofocus autocomplete="username" placeholder="nama@foodflow.test"
-                       class="h-11 w-full pl-10 pr-4 text-body {{ $errors->has('email') ? 'border-danger-text focus:border-danger-text focus:ring-danger-text/20' : '' }}">
+                       :class="(emailError || {{ $errors->has('email') ? 'true' : 'false' }}) ? 'border-danger-text focus:border-danger-text focus:ring-danger-text/20' : ''"
+                       class="h-11 w-full pl-10 pr-4 text-body">
             </div>
+            <p x-show="emailError" x-cloak x-text="emailError" class="mt-1.5 text-xs font-medium text-danger-text" role="alert"></p>
+            <x-input-error :messages="$errors->get('email')" class="mt-1.5" />
         </div>
 
         {{-- Password --}}
@@ -135,8 +166,9 @@
             <label for="password" class="mb-1.5 block text-label uppercase text-muted">Kata Sandi</label>
             <div class="relative">
                 <x-icon name="key" class="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-muted" />
-                <input id="password" name="password" :type="show ? 'text' : 'password'" x-ref="passwordInput"
+                <input id="password" name="password" :type="show ? 'text' : 'password'" x-ref="passwordInput" @input="passwordError = ''"
                        required autocomplete="current-password" placeholder="••••••••"
+                       :class="(passwordError || {{ $errors->has('password') ? 'true' : 'false' }}) ? 'border-danger-text focus:border-danger-text focus:ring-danger-text/20' : ''"
                        class="h-11 w-full pl-10 pr-11 text-body">
                 <button type="button" @click="show = !show"
                         class="absolute right-0 top-1/2 flex h-11 w-11 -translate-y-1/2 items-center justify-center rounded-r-lg text-slate-500 hover:text-slate-700"
@@ -145,6 +177,8 @@
                     <x-icon name="eye-off" class="h-4 w-4" x-show="show" x-cloak />
                 </button>
             </div>
+            <p x-show="passwordError" x-cloak x-text="passwordError" class="mt-1.5 text-xs font-medium text-danger-text" role="alert"></p>
+            <x-input-error :messages="$errors->get('password')" class="mt-1.5" />
         </div>
 
         @if (Route::has('password.request'))
@@ -157,8 +191,6 @@
 
         {{-- Tombol: .btn-primary dari app.css --}}
         <button type="submit"
-                x-data="{ loading: false }"
-                @click="if ($el.form && $el.form.checkValidity()) { setTimeout(() => { loading = true }, 50) }"
                 :disabled="loading"
                 :class="{ 'opacity-75 cursor-wait pointer-events-none': loading }"
                 class="flex h-11 w-full items-center justify-center gap-2 rounded-lg bg-primary text-sm font-semibold text-white shadow-sm transition hover:bg-primary-dark active:scale-[0.99]">

@@ -172,7 +172,7 @@ class PurchaseOrderListTest extends TestCase
         ]);
     }
 
-    public function test_non_admin_cannot_update_po_status(): void
+    public function test_gudang_can_update_po_status_but_produksi_and_owner_cannot(): void
     {
         $po = $this->createPurchaseOrder(['status' => PurchaseOrderStatus::Draft]);
 
@@ -180,12 +180,37 @@ class PurchaseOrderListTest extends TestCase
             ->patch(route('purchase-orders.update-status', $po), [
                 'status' => 'ordered',
             ])
-            ->assertForbidden();
+            ->assertRedirect();
 
-        $this->actingAs($this->produksi)
+        $this->assertDatabaseHas('purchase_orders', [
+            'id' => $po->id,
+            'status' => 'ordered',
+        ]);
+
+        foreach ([$this->produksi, $this->owner] as $user) {
+            $this->actingAs($user)
+                ->patch(route('purchase-orders.update-status', $po), [
+                    'status' => 'cancelled',
+                ])
+                ->assertForbidden();
+        }
+    }
+
+    public function test_po_cannot_manually_be_marked_received_without_material_receipt(): void
+    {
+        $po = $this->createPurchaseOrder(['status' => PurchaseOrderStatus::Ordered]);
+
+        $response = $this->actingAs($this->admin)
             ->patch(route('purchase-orders.update-status', $po), [
-                'status' => 'ordered',
-            ])
-            ->assertForbidden();
+                'status' => 'received',
+            ]);
+
+        $response->assertRedirect();
+        $response->assertSessionHas('error');
+
+        $this->assertDatabaseHas('purchase_orders', [
+            'id' => $po->id,
+            'status' => 'ordered',
+        ]);
     }
 }

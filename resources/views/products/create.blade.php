@@ -1,5 +1,6 @@
 <x-app-layout>
     @php
+    view()->share('resolvedPageTitle', 'Tambah Menu & Gizi');
     $isProduksi = auth()->user()->role?->value === 'produksi';
     $inputClass = 'block w-full rounded-input border border-line bg-white px-3 py-2.5 text-body text-ink placeholder:text-muted focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary';
 
@@ -123,7 +124,7 @@
                 <div class="flex flex-col gap-3 border-b border-line pb-4 sm:flex-row sm:items-center sm:justify-between">
                     <div>
                         <h2 class="text-lg font-semibold text-ink">Kandungan Gizi per Porsi</h2>
-                        <p class="mt-0.5 text-small text-muted">Dikelola oleh Staff Produksi / Ahli Gizi untuk 1 satuan takaran porsi hidangan.</p>
+                        <p class="mt-0.5 text-small text-muted">Informasi takaran gizi untuk 1 satuan porsi hidangan (dapat diisi Admin maupun Staff Produksi / Ahli Gizi).</p>
                     </div>
                     <div class="self-start rounded-full bg-primary/10 px-3 py-1 text-small font-medium text-primary sm:self-center">
                         Total Makronutrisi: <span x-text="totalMacros()">0</span> g
@@ -131,9 +132,9 @@
                 </div>
 
                 @if (!$isProduksi)
-                <div class="mt-6 rounded-input border border-line bg-primary/5 p-4 text-small text-muted">
-                    <span class="font-semibold text-ink">Perhatian hak akses:</span>
-                    Nilai gizi menu baru diisi secara resmi oleh Staff Produksi / Ahli Gizi. Anda dapat mendaftarkan identitas menu sekarang, dan nilai gizi dapat dilengkapi kemudian oleh staf dapur.
+                <div class="mt-6 rounded-input border border-line bg-primary/5 p-4 text-small leading-relaxed text-muted">
+                    <span class="font-semibold text-ink">Catatan pengisian:</span>
+                    Kolom nilai gizi bersifat opsional bagi Admin saat mendaftarkan menu baru, sehingga dapat langsung diisi sekarang atau dilengkapi kemudian bersama Staff Produksi / Ahli Gizi.
                 </div>
                 @endif
 

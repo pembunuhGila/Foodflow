@@ -45,16 +45,16 @@ $thumb = file_exists(public_path('images/menu/sate.png')) ? asset('images/menu/s
         </div>
 
         {{-- Baris bawah: judul raksasa + kartu biru --}}
-        <div class="grid items-end gap-8 lg:grid-cols-[1fr_auto]">
-            <div class="relative">
+        <div class="grid items-end gap-8 lg:grid-cols-[minmax(0,1fr)_19.5rem] xl:grid-cols-[minmax(0,1fr)_22rem]">
+            <div class="relative min-w-0">
                 <span class="absolute right-[8%] top-[6%] z-10 hidden -rotate-6 rounded-full bg-primary px-5 py-2 font-display text-body font-extrabold uppercase text-white shadow-lg md:block">Ayo pesan!</span>
                 <h1 id="hero-judul">
-                    <span class="kh-title block text-[clamp(5.5rem,19vw,19rem)] leading-[.84] [text-shadow:0_4px_30px_rgba(0,0,0,.35)]">{{ $kata }}</span>
+                    <span class="kh-title block text-[clamp(3.75rem,13.5vw,15rem)] xl:text-[clamp(5.5rem,16vw,18rem)] leading-[.84] [text-shadow:0_4px_30px_rgba(0,0,0,.35)]">{{ $kata }}</span>
                     <span class="sr-only">{{ $mitra['nama'] }}, katering {{ $mitra['kota'] }}</span>
                 </h1>
             </div>
 
-            <div class="relative w-full rounded-[1.75rem] bg-gradient-to-br from-primary to-primary-container p-5 text-white shadow-popover lg:mb-2 lg:w-[22rem]">
+            <div class="relative w-full rounded-[1.75rem] bg-gradient-to-br from-primary to-primary-container p-5 text-white shadow-popover lg:mb-2">
                 @if ($thumb)
                 <a href="#menu-pilihan" aria-label="Lihat menu pilihan" class="absolute -top-9 right-4 hidden h-24 w-36 overflow-hidden rounded-2xl border-4 border-white bg-white shadow-lg sm:block">
                     <img src="{{ $thumb }}" alt="" class="h-full w-full object-cover" loading="lazy">

@@ -139,4 +139,27 @@ class AuthenticationTest extends TestCase
 
         $response->assertStatus(403);
     }
+
+    public function test_login_validation_errors_are_in_indonesian(): void
+    {
+        $response = $this->from(route('login'))->post('/login', [
+            'email' => '',
+            'password' => '',
+        ]);
+
+        $response->assertRedirect(route('login'));
+        $response->assertSessionHasErrors([
+            'email' => 'Alamat email wajib diisi.',
+            'password' => 'Kata sandi wajib diisi.',
+        ]);
+
+        $invalidEmailResponse = $this->from(route('login'))->post('/login', [
+            'email' => 'bukan-email',
+            'password' => 'secret123',
+        ]);
+
+        $invalidEmailResponse->assertSessionHasErrors([
+            'email' => 'Format alamat email tidak valid. Contoh: nama@foodflow.test.',
+        ]);
+    }
 }

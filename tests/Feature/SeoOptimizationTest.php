@@ -168,8 +168,7 @@ class SeoOptimizationTest extends TestCase
         $landing->assertOk();
         $landing->assertSee('rel="preload" as="style" href="https://fonts.googleapis.com/css2', false);
         $landing->assertSee('<noscript>', false);
-        $landing->assertSee('role="progressbar"', false);
-        $landing->assertSee('aria-label="Progres masak dapur sentral hari ini"', false);
+        $landing->assertSee('aria-labelledby="hero-judul"', false);
 
         $login = $this->get('/login');
         $login->assertOk();
@@ -183,5 +182,20 @@ class SeoOptimizationTest extends TestCase
         $dashboard->assertOk();
         $dashboard->assertSee('rel="preload" as="style" href="https://fonts.googleapis.com/css2', false);
         $dashboard->assertSee('role="progressbar" aria-label="', false);
+    }
+
+    public function test_landing_page_logos_and_crud_page_titles_are_valid(): void
+    {
+        $landing = $this->get('/');
+        $landing->assertOk();
+        $landing->assertSee('images/Mitra.png', false);
+        $landing->assertDontSee('images/mitra.png', false);
+        $landing->assertDontSee('images/logo.png', false);
+
+        $admin = User::factory()->create(['role' => UserRole::Admin]);
+        $createIngredient = $this->actingAs($admin)->get(route('ingredients.create'));
+        $createIngredient->assertOk();
+        $createIngredient->assertSee('<title>Tambah Bahan Baku', false);
+        $createIngredient->assertDontSee('<title>FoodFlow</title>', false);
     }
 }

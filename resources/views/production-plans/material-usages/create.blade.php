@@ -2,6 +2,7 @@
     @php
     $inputClass = 'block w-full rounded-input border border-line bg-white px-3 py-2.5 text-body text-ink placeholder:text-muted focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary';
     $planCode = $plan->plan_number ?? $plan->plan_code;
+    view()->share('resolvedPageTitle', 'Catat Pemakaian Bahan ' . $planCode);
     @endphp
 
     {{-- Header --}}

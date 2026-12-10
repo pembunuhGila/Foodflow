@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Enums\ProductionPlanStatus;
 use App\Http\Requests\StoreProductionPlanRequest;
 use App\Http\Requests\UpdateProductionPlanRequest;
+use App\Models\CateringOrder;
 use App\Models\Product;
 use App\Models\ProductionPlan;
 use App\Services\ProductionIngredientCalculator;
@@ -40,7 +41,7 @@ class ProductionPlanController extends Controller
         $statusInput = $request->input('status');
 
         $query = ProductionPlan::query()
-            ->with(['creator', 'details.product'])
+            ->with(['creator', 'cateringOrder:id,order_number', 'details.product'])
             ->withCount('details')
             ->withSum('details as total_portions', 'planned_quantity');
 
@@ -191,7 +192,7 @@ class ProductionPlanController extends Controller
     /**
      * Menampilkan formulir pembuatan rencana produksi baru.
      */
-    public function create(): View
+    public function create(Request $request): View
     {
         $products = Product::query()
             ->active()
@@ -199,11 +200,44 @@ class ProductionPlanController extends Controller
             ->orderBy('name')
             ->get();
 
+        $selectedOrderId = $request->integer('catering_order_id') ?: null;
+
+        $availableOrders = CateringOrder::query()
+            ->with(['customer:id,name', 'details.product:id,name'])
+            ->where(function ($query) use ($selectedOrderId): void {
+                $query->whereIn('status', ['confirmed', 'processing']);
+                if ($selectedOrderId) {
+                    $query->orWhere('id', $selectedOrderId);
+                }
+            })
+            ->orderBy('delivery_date')
+            ->orderByDesc('id')
+            ->get()
+            ->map(function (CateringOrder $order): array {
+                return [
+                    'id' => $order->id,
+                    'order_number' => $order->order_number,
+                    'customer_name' => $order->customer?->name ?? 'Pelanggan Umum',
+                    'delivery_date' => $order->delivery_date?->format('Y-m-d'),
+                    'delivery_date_label' => $order->delivery_date?->locale('id')->translatedFormat('d M Y') ?? '-',
+                    'status_label' => $order->status_label,
+                    'notes' => $order->notes ?? '',
+                    'items' => $order->details->map(fn ($d) => [
+                        'product_id' => $d->product_id,
+                        'planned_quantity' => (int) $d->quantity,
+                        'notes' => $d->notes ?? '',
+                    ])->values()->all(),
+                ];
+            })
+            ->values();
+
         $suggestedPlanNumber = ProductionPlan::generatePlanNumber();
         $today = Carbon::today()->format('Y-m-d');
 
         return view('production-plans.create', [
             'products' => $products,
+            'availableOrders' => $availableOrders,
+            'selectedOrderId' => $selectedOrderId,
             'suggestedPlanNumber' => $suggestedPlanNumber,
             'today' => $today,
         ]);
@@ -223,6 +257,7 @@ class ProductionPlanController extends Controller
 
             $productionPlan = ProductionPlan::create([
                 'plan_number' => $planNumber,
+                'catering_order_id' => $validated['catering_order_id'] ?? null,
                 'plan_date' => $validated['plan_date'],
                 'production_date' => $validated['production_date'],
                 'status' => ProductionPlanStatus::Scheduled,
@@ -253,6 +288,8 @@ class ProductionPlanController extends Controller
     {
         $productionPlan->load([
             'creator',
+            'cateringOrder.customer',
+            'materialRequests',
             'details.product.recipeItems.ingredient',
         ]);
 
@@ -303,7 +340,7 @@ class ProductionPlanController extends Controller
      */
     public function edit(ProductionPlan $productionPlan): View
     {
-        $productionPlan->load('details.product');
+        $productionPlan->load(['details.product', 'cateringOrder:id,order_number']);
 
         $products = Product::query()
             ->active()
@@ -311,9 +348,22 @@ class ProductionPlanController extends Controller
             ->orderBy('name')
             ->get();
 
+        $availableOrders = CateringOrder::query()
+            ->with('customer:id,name')
+            ->where(function ($query) use ($productionPlan): void {
+                $query->whereIn('status', ['confirmed', 'processing']);
+                if ($productionPlan->catering_order_id) {
+                    $query->orWhere('id', $productionPlan->catering_order_id);
+                }
+            })
+            ->orderBy('delivery_date')
+            ->orderByDesc('id')
+            ->get(['id', 'order_number', 'customer_id', 'delivery_date']);
+
         return view('production-plans.edit', [
             'plan' => $productionPlan,
             'products' => $products,
+            'availableOrders' => $availableOrders,
             'statuses' => ProductionPlanStatus::cases(),
         ]);
     }
@@ -327,6 +377,7 @@ class ProductionPlanController extends Controller
 
         DB::transaction(function () use ($validated, $productionPlan) {
             $productionPlan->update([
+                'catering_order_id' => $validated['catering_order_id'] ?? $productionPlan->catering_order_id,
                 'plan_date' => $validated['plan_date'],
                 'production_date' => $validated['production_date'],
                 'status' => $validated['status'],

@@ -196,6 +196,7 @@ class CateringOrderController extends Controller
             'customer',
             'creator',
             'details.product',
+            'productionPlans:id,catering_order_id,plan_number,production_date,status',
         ]);
 
         return view('catering-orders.show', [

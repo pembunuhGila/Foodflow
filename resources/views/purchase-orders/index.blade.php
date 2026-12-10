@@ -1,6 +1,6 @@
 <x-app-layout>
     @php
-    $isAdmin = Auth::user()->isAdmin();
+    $canManagePo = Auth::user()->isAdmin() || Auth::user()->isGudang();
     $hasFilter = $currentSearch || $currentStatus || $currentDate;
 
     $inputClass = 'block w-full rounded-input border border-line bg-white px-3 py-2.5 text-body text-ink placeholder:text-muted focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary';
@@ -27,7 +27,7 @@
     <x-page-header eyebrow="Pengadaan" :title="__('Daftar Purchase Order')"
         subtitle="Kelola semua purchase order pengadaan bahan baku ke vendor.">
         <x-slot name="actions">
-            @if ($isAdmin)
+            @if ($canManagePo)
             <x-button :href="route('purchase-orders.create')">
                 <x-icon name="plus" class="h-4 w-4" />
                 Buat PO Baru
@@ -133,7 +133,7 @@
                                 <p class="font-medium text-ink">Belum ada purchase order yang ditemukan.</p>
                                 @if ($hasFilter)
                                 <a href="{{ route('purchase-orders.index') }}" class="mt-1 inline-block text-small font-medium text-primary hover:text-primary-dark">Reset filter</a>
-                                @elseif ($isAdmin)
+                                @elseif ($canManagePo)
                                 <a href="{{ route('purchase-orders.create') }}" class="mt-1 inline-block text-small font-medium text-primary hover:text-primary-dark">Buat PO pertama Anda</a>
                                 @endif
                             </td>

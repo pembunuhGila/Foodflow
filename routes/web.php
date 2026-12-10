@@ -302,22 +302,22 @@ Route::middleware(['auth'])->group(function () {
         ->middleware('role:admin');
 });
 
-// Purchase Order Pengadaan Bahan Baku (UC-27, FR-20, FR-27)
+// Purchase Order Pengadaan Bahan Baku (UC-27, FR-20, FR-27: Kelola oleh Admin & Gudang, Lihat oleh Owner)
 Route::middleware(['auth'])->group(function () {
     Route::get('/purchase-orders', [PurchaseOrderController::class, 'index'])
         ->middleware('role:admin,gudang,owner')
         ->name('purchase-orders.index');
     Route::get('/purchase-orders/create', [PurchaseOrderController::class, 'create'])
-        ->middleware('role:admin')
+        ->middleware('role:admin,gudang')
         ->name('purchase-orders.create');
     Route::post('/purchase-orders', [PurchaseOrderController::class, 'store'])
-        ->middleware('role:admin')
+        ->middleware('role:admin,gudang')
         ->name('purchase-orders.store');
     Route::get('/purchase-orders/{purchaseOrder}', [PurchaseOrderController::class, 'show'])
         ->middleware('role:admin,gudang,owner')
         ->name('purchase-orders.show');
     Route::patch('/purchase-orders/{purchaseOrder}/status', [PurchaseOrderController::class, 'updateStatus'])
-        ->middleware('role:admin')
+        ->middleware('role:admin,gudang')
         ->name('purchase-orders.update-status');
 });
 

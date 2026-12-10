@@ -1,7 +1,22 @@
 <x-app-layout>
     @php
+    view()->share('resolvedPageTitle', 'Buat Purchase Order');
     $inputClass = 'block w-full rounded-input border border-line bg-white px-3 py-2.5 text-body text-ink placeholder:text-muted focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary';
     $labelClass = 'mb-1.5 block text-label uppercase text-muted';
+
+    $defaultRow = [['ingredient_id' => '', 'quantity' => '', 'unit' => '', 'price' => '']];
+    if (! empty($selectedIngredientId)) {
+        $preselected = $ingredients->firstWhere('id', (int) $selectedIngredientId);
+        if ($preselected) {
+            $deficit = $preselected->getStockDeficit();
+            $defaultRow = [[
+                'ingredient_id' => $preselected->id,
+                'quantity' => $deficit > 0 ? $deficit : 1,
+                'unit' => $preselected->unit,
+                'price' => (float) ($preselected->standard_price ?? 0) > 0 ? (float) $preselected->standard_price : '',
+            ]];
+        }
+    }
     @endphp
 
     {{-- Header --}}
@@ -46,7 +61,7 @@
         <form method="POST" action="{{ route('purchase-orders.store') }}"
             x-data="purchaseOrderForm({
                   availableIngredients: @js($ingredients),
-                  oldItems: @js(old('items', [['ingredient_id' => '', 'quantity' => '', 'unit' => '', 'price' => '']]))
+                  oldItems: @js(old('items', $defaultRow))
               })"
             class="space-y-6">
             @csrf
@@ -237,6 +252,10 @@
                     const item = this.items[index];
                     const ingredient = this.availableIngredients.find(ing => ing.id == item.ingredient_id);
                     item.unit = ingredient ? ingredient.unit : '';
+                    if (ingredient && parseFloat(ingredient.standard_price) > 0 && !item.price) {
+                        item.price = parseFloat(ingredient.standard_price);
+                    }
+                    this.recalcSubtotal(index);
                 },
 
                 recalcSubtotal(index) {

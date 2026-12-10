@@ -240,9 +240,9 @@
                 <a href="{{ $r('purchase-orders.show', $po) }}"
                     class="flex items-center justify-between gap-4 border-b border-line px-6 py-4 transition last:border-b-0 hover:bg-primary/5">
                     <div class="min-w-0">
-                        <div class="font-medium text-ink">{{ $po->po_number ?? 'PO #' . $po->id }}</div>
+                        <div class="font-medium text-ink">{{ $po->order_number ?? $po->po_number ?? 'PO #' . $po->id }}</div>
                         <div class="truncate text-small text-muted">
-                            {{ $po->supplier?->name ?? 'Supplier tidak ditemukan' }} &middot; {{ $po->created_at?->translatedFormat('d M Y') }}
+                            {{ $po->vendor?->name ?? $po->supplier?->name ?? 'Supplier tidak ditemukan' }} &middot; {{ $po->created_at?->translatedFormat('d M Y') }}
                         </div>
                     </div>
                     <span class="inline-flex shrink-0 items-center gap-1.5 rounded-full bg-info-bg px-2.5 py-1 text-label uppercase text-info-text">
@@ -317,7 +317,7 @@
                                 </span>
                             </td>
                             <td class="whitespace-nowrap px-6 py-4 text-right text-small font-medium">
-                                <a href="{{ $r('purchase-orders.create') }}" class="text-primary transition hover:text-primary-dark">Buat PO</a>
+                                <a href="{{ $r('purchase-orders.create', ['ingredient_id' => $item->id]) }}" class="text-primary transition hover:text-primary-dark">Buat PO</a>
                             </td>
                         </tr>
                         @endforeach
