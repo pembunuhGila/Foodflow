@@ -48,12 +48,12 @@ $standar = ['Sertifikat Laik Higiene Sanitasi Jasa Boga', 'Standar Keamanan Pang
 $btnPrimary = 'inline-flex items-center justify-center gap-2 rounded-full bg-primary px-6 py-3 text-body font-semibold text-white transition hover:bg-primary-container hover:shadow-glow active:scale-[0.98]';
 $btnLight = 'inline-flex items-center justify-center gap-2 rounded-full bg-white px-6 py-3 text-body font-semibold text-primary shadow-sm border border-line transition hover:bg-sky-50 active:scale-[0.98]';
 
-$judul = $mitra['nama'].' — Katering Nasi Kotak & Prasmanan '.$mitra['kota'];
-$deskripsi = $mitra['nama'].' melayani katering nasi kotak, prasmanan, dan instansi di '.$mitra['kota'].' dengan operasional dapur terpadu FoodFlow ERP.';
+$judul = 'FoodFlow — '.$mitra['nama'].' (Katering Nasi Kotak & Prasmanan '.$mitra['kota'].')';
+$deskripsi = 'FoodFlow ERP Katering — '.$mitra['nama'].' melayani nasi kotak, prasmanan, dan acara di '.$mitra['kota'].' dengan operasional dapur terpadu.';
 $seoSchema = [
 '@context' => 'https://schema.org',
 '@graph' => [
-['@type' => 'WebSite', '@id' => url('/').'#website', 'url' => url('/'), 'name' => $mitra['nama'], 'inLanguage' => 'id-ID'],
+['@type' => 'WebSite', '@id' => url('/').'#website', 'url' => url('/'), 'name' => 'FoodFlow — '.$mitra['nama'], 'alternateName' => ['FoodFlow', 'FoodFlow ERP', $mitra['nama']], 'inLanguage' => 'id-ID'],
 [
 '@type' => 'SoftwareApplication', '@id' => url('/').'#software',
 'name' => 'FoodFlow ERP', 'applicationCategory' => 'BusinessApplication', 'operatingSystem' => 'Web', 'url' => url('/'),
@@ -79,7 +79,7 @@ $seoSchema = [
     <title>{{ $judul }}</title>
 
     <x-seo-meta :title="$judul" :description="$deskripsi"
-        keywords="katering {{ $mitra['kota'] }}, nasi kotak {{ $mitra['kota'] }}, prasmanan, katering instansi, {{ $mitra['nama'] }}"
+        keywords="FoodFlow, FoodFlow ERP, FoodFlow katering, katering {{ $mitra['kota'] }}, nasi kotak {{ $mitra['kota'] }}, prasmanan, katering instansi, {{ $mitra['nama'] }}"
         :canonical="url('/')" robots="index, follow" />
 
     <script type="application/ld+json">
