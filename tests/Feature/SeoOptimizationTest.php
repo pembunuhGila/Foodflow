@@ -16,6 +16,8 @@ class SeoOptimizationTest extends TestCase
         $response = $this->get('/');
 
         $response->assertOk();
+        $response->assertSee('<meta name="google-site-verification" content="pbHcyAnf2ZglfrQf3c-HPQQpUFMXh2u5Nd-JP-VQgIE">', false);
+        $response->assertSee('<title>FoodFlow —', false);
         $response->assertSee('<meta name="description"', false);
         $response->assertSee('<meta name="keywords"', false);
         $response->assertSee('<meta name="robots" content="index, follow">', false);

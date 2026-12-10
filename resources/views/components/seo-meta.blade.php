@@ -9,6 +9,7 @@
     'ogImageAlt' => 'FoodFlow — Platform ERP Manajemen Katering & Dapur Produksi',
 ])
 
+<meta name="google-site-verification" content="pbHcyAnf2ZglfrQf3c-HPQQpUFMXh2u5Nd-JP-VQgIE">
 <meta name="description" content="{{ $description }}">
 @if ($keywords)
     <meta name="keywords" content="{{ $keywords }}">
