@@ -92,18 +92,19 @@ class Production extends Model
         $date = $date ?? Carbon::now();
         $datePrefix = 'PRD-'.$date->format('Ymd').'-';
 
-        $lastProduction = static::query()
+        $lastProduction = static::withTrashed()
             ->where('production_number', 'LIKE', $datePrefix.'%')
-            ->orderByDesc('id')
+            ->orderByDesc('production_number')
             ->first();
 
-        if (! $lastProduction) {
-            return $datePrefix.'0001';
+        $nextSeq = $lastProduction ? ((int) substr((string) $lastProduction->production_number, -4)) + 1 : 1;
+        $candidate = $datePrefix.str_pad((string) $nextSeq, 4, '0', STR_PAD_LEFT);
+
+        while (static::withTrashed()->where('production_number', $candidate)->exists()) {
+            $nextSeq++;
+            $candidate = $datePrefix.str_pad((string) $nextSeq, 4, '0', STR_PAD_LEFT);
         }
 
-        $lastSeq = (int) substr((string) $lastProduction->production_number, -4);
-        $nextSeq = str_pad((string) ($lastSeq + 1), 4, '0', STR_PAD_LEFT);
-
-        return $datePrefix.$nextSeq;
+        return $candidate;
     }
 }

@@ -378,4 +378,43 @@ class ProductionPlanTest extends TestCase
         $orderShowResponse->assertOk();
         $orderShowResponse->assertSee($plan->plan_number);
     }
+
+    public function test_creating_plan_after_soft_deleting_latest_plan_number_does_not_collide(): void
+    {
+        $plan1 = ProductionPlan::create([
+            'plan_number' => 'PLN-20261210-0001',
+            'plan_date' => '2026-12-10',
+            'production_date' => '2026-12-11',
+            'status' => ProductionPlanStatus::Scheduled,
+            'created_by' => $this->produksi->id,
+        ]);
+
+        $plan2 = ProductionPlan::create([
+            'plan_number' => 'PLN-20261210-0002',
+            'plan_date' => '2026-12-10',
+            'production_date' => '2026-12-11',
+            'status' => ProductionPlanStatus::Scheduled,
+            'created_by' => $this->produksi->id,
+        ]);
+
+        // Soft-delete PLN-20261210-0002
+        $plan2->delete();
+
+        $response = $this->actingAs($this->produksi)->post(route('production-plans.store'), [
+            'plan_date' => '2026-12-10',
+            'production_date' => '2026-12-11',
+            'items' => [
+                [
+                    'product_id' => $this->product1->id,
+                    'planned_quantity' => 15,
+                ],
+            ],
+        ]);
+
+        $created = ProductionPlan::where('id', '>', $plan2->id)->first();
+        $this->assertNotNull($created);
+        $response->assertRedirect(route('production-plans.show', $created));
+        $this->assertSame('PLN-20261210-0003', $created->plan_number);
+        $this->assertNotNull($plan1->fresh());
+    }
 }
