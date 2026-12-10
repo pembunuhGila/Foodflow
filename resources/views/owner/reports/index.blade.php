@@ -31,9 +31,9 @@
         </x-slot>
     </x-page-header>
 
-    <div class="grid grid-cols-1 gap-6 md:grid-cols-2 lg:grid-cols-3">
+    <div class="grid grid-cols-1 gap-6 md:grid-cols-2 xl:grid-cols-3">
         @foreach ($reports as $i => $report)
-        <x-card class="flex flex-col justify-between gap-5 sm:p-8">
+        <x-card class="flex flex-col justify-between gap-5 sm:p-6 xl:p-7">
             <div>
                 <span class="mb-4 flex h-12 w-12 items-center justify-center rounded-input bg-info-bg text-primary">
                     <x-icon :name="$report['icon']" class="h-6 w-6" />
@@ -43,7 +43,7 @@
             </div>
 
             <form method="GET" action="{{ route($report['route']) }}" target="_blank" class="space-y-4 border-t border-line pt-5">
-                <div class="grid grid-cols-2 gap-3">
+                <div class="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-1 2xl:grid-cols-2">
                     <div>
                         <x-input-label for="from_date_{{ $i }}" value="Dari Tanggal" />
                         <x-text-input type="date" name="from_date" id="from_date_{{ $i }}" :value="date('Y-m-01')" class="mt-1.5 block w-full" />

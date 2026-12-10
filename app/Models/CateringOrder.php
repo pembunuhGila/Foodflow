@@ -70,7 +70,8 @@ class CateringOrder extends Model
     {
         $prefix = 'ORD-'.now()->format('Ymd').'-';
 
-        $latestOrder = self::where('order_number', 'like', $prefix.'%')
+        $latestOrder = self::withTrashed()
+            ->where('order_number', 'like', $prefix.'%')
             ->orderByDesc('order_number')
             ->first();
 
@@ -81,7 +82,7 @@ class CateringOrder extends Model
 
         $candidate = sprintf('%s%04d', $prefix, $nextSequence);
 
-        while (self::where('order_number', $candidate)->exists()) {
+        while (self::withTrashed()->where('order_number', $candidate)->exists()) {
             $nextSequence++;
             $candidate = sprintf('%s%04d', $prefix, $nextSequence);
         }

@@ -56,28 +56,28 @@
                 <table class="min-w-full text-body">
                     <thead class="bg-primary/5">
                         <tr>
-                            <th scope="col" class="px-6 py-3.5 text-left text-label uppercase text-muted">Pengguna & Email</th>
-                            <th scope="col" class="px-6 py-3.5 text-left text-label uppercase text-muted">Waktu Diajukan</th>
-                            <th scope="col" class="px-6 py-3.5 text-left text-label uppercase text-muted">Status</th>
-                            <th scope="col" class="px-6 py-3.5 text-left text-label uppercase text-muted">Keterangan / Diproses Oleh</th>
-                            <th scope="col" class="px-6 py-3.5 text-right text-label uppercase text-muted">Aksi</th>
+                            <th scope="col" class="px-4 py-3.5 text-left text-label uppercase text-muted xl:px-6">Pengguna &amp; Email</th>
+                            <th scope="col" class="px-4 py-3.5 text-left text-label uppercase text-muted xl:px-6">Waktu Diajukan</th>
+                            <th scope="col" class="px-4 py-3.5 text-left text-label uppercase text-muted xl:px-6">Status</th>
+                            <th scope="col" class="hidden px-4 py-3.5 text-left text-label uppercase text-muted xl:table-cell xl:px-6">Keterangan / Diproses Oleh</th>
+                            <th scope="col" class="px-4 py-3.5 text-right text-label uppercase text-muted xl:px-6">Aksi</th>
                         </tr>
                     </thead>
                     <tbody class="divide-y divide-line bg-white">
                         @forelse ($requests as $item)
                         <tr class="transition hover:bg-primary/5">
-                            <td class="whitespace-nowrap px-6 py-4">
+                            <td class="px-4 py-4 xl:px-6">
                                 <div class="font-medium text-ink">{{ $item->user?->name ?? 'User Tidak Ditemukan' }}</div>
-                                <div class="text-small text-muted">{{ $item->email }}</div>
+                                <div class="break-all text-small text-muted">{{ $item->email }}</div>
                                 <div class="mt-0.5 text-small text-muted">Role: {{ $item->user?->role?->label() ?? '-' }}</div>
                             </td>
 
-                            <td class="whitespace-nowrap px-6 py-4 text-small text-ink">
+                            <td class="whitespace-nowrap px-4 py-4 text-small text-ink xl:px-6">
                                 {{ $item->created_at->locale('id')->translatedFormat('d M Y, H:i') }}
                                 <div class="text-small text-muted">{{ $item->created_at->locale('id')->diffForHumans() }}</div>
                             </td>
 
-                            <td class="whitespace-nowrap px-6 py-4">
+                            <td class="whitespace-nowrap px-4 py-4 xl:px-6">
                                 @php
                                 $badgeVariant = match($item->status->value) {
                                 'diajukan' => 'warning',
@@ -90,7 +90,7 @@
                                 <x-badge :variant="$badgeVariant">{{ $item->status->label() }}</x-badge>
                             </td>
 
-                            <td class="px-6 py-4 text-small text-muted">
+                            <td class="hidden px-4 py-4 text-small text-muted xl:table-cell xl:px-6">
                                 @if ($item->processor)
                                 <div class="font-medium text-ink">Oleh: {{ $item->processor->name }}</div>
                                 <div class="text-small text-muted">{{ $item->processed_at?->locale('id')->translatedFormat('d M Y, H:i') }}</div>
@@ -103,12 +103,12 @@
                             </td>
 
                             <!-- Aksi (teks, bukan tombol) -->
-                            <td class="whitespace-nowrap px-6 py-4 text-right text-small font-medium">
+                            <td class="whitespace-nowrap px-4 py-4 text-right text-small font-medium xl:px-6">
                                 @if ($item->isPending())
-                                <div class="flex items-center justify-end gap-3">
+                                <div class="flex flex-wrap items-center justify-end gap-x-3 gap-y-1">
                                     <button type="button"
                                         @click="processModalOpen = true; selectedRequest = @js(($item->user?->name ?? '-') . ' (' . $item->email . ')'); processAction = @js(route('admin.password-resets.approve', $item))"
-                                        class="text-primary transition hover:text-primary-dark">Proses & Buat Password</button>
+                                        class="text-primary transition hover:text-primary-dark">Proses</button>
 
                                     <button type="button"
                                         @click="rejectModalOpen = true; selectedRequest = @js(($item->user?->name ?? '-') . ' (' . $item->email . ')'); rejectAction = @js(route('admin.password-resets.reject', $item))"

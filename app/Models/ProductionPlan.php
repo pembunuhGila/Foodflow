@@ -226,18 +226,19 @@ class ProductionPlan extends Model
         $date = $date ?? Carbon::now();
         $datePrefix = 'PLN-'.$date->format('Ymd').'-';
 
-        $lastPlan = static::query()
+        $lastPlan = static::withTrashed()
             ->where('plan_number', 'LIKE', $datePrefix.'%')
-            ->orderByDesc('id')
+            ->orderByDesc('plan_number')
             ->first();
 
-        if (! $lastPlan) {
-            return $datePrefix.'0001';
+        $nextSeq = $lastPlan ? ((int) substr($lastPlan->plan_number, -4)) + 1 : 1;
+        $candidate = $datePrefix.str_pad((string) $nextSeq, 4, '0', STR_PAD_LEFT);
+
+        while (static::withTrashed()->where('plan_number', $candidate)->exists()) {
+            $nextSeq++;
+            $candidate = $datePrefix.str_pad((string) $nextSeq, 4, '0', STR_PAD_LEFT);
         }
 
-        $lastSeq = (int) substr($lastPlan->plan_number, -4);
-        $nextSeq = str_pad((string) ($lastSeq + 1), 4, '0', STR_PAD_LEFT);
-
-        return $datePrefix.$nextSeq;
+        return $candidate;
     }
 }

@@ -147,18 +147,19 @@ class PurchaseOrder extends Model
         $date = $date ?? Carbon::now();
         $datePrefix = 'PO-'.$date->format('Ymd').'-';
 
-        $lastOrder = static::query()
+        $lastOrder = static::withTrashed()
             ->where('order_number', 'LIKE', $datePrefix.'%')
-            ->orderByDesc('id')
+            ->orderByDesc('order_number')
             ->first();
 
-        if (! $lastOrder) {
-            return $datePrefix.'0001';
+        $nextSeq = $lastOrder ? ((int) substr($lastOrder->order_number, -4)) + 1 : 1;
+        $candidate = $datePrefix.str_pad((string) $nextSeq, 4, '0', STR_PAD_LEFT);
+
+        while (static::withTrashed()->where('order_number', $candidate)->exists()) {
+            $nextSeq++;
+            $candidate = $datePrefix.str_pad((string) $nextSeq, 4, '0', STR_PAD_LEFT);
         }
 
-        $lastSeq = (int) substr($lastOrder->order_number, -4);
-        $nextSeq = str_pad((string) ($lastSeq + 1), 4, '0', STR_PAD_LEFT);
-
-        return $datePrefix.$nextSeq;
+        return $candidate;
     }
 }
