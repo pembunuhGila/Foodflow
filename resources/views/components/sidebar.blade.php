@@ -1,7 +1,6 @@
 @php
 $user = auth()->user();
 $role = $user->role instanceof \BackedEnum ? $user->role->value : (string) $user->role;
-$roleLabel = ['admin' => 'Admin', 'gudang' => 'Staf Gudang', 'produksi' => 'Staf Produksi', 'owner' => 'Owner'][$role] ?? ucfirst($role);
 $groups = config('menu.' . $role, []);
 
 // Hitung total item menu navigasi pada sidebar role ini
@@ -32,18 +31,18 @@ $isActive = function (?string $name) {
 @endphp
 
 <aside
-    class="fixed inset-y-0 left-0 z-40 flex w-64 -translate-x-full flex-col border-r border-slate-800 bg-[#0F172A] text-slate-200 transition-transform duration-200 lg:sticky lg:top-0 lg:h-screen lg:shrink-0 lg:self-start lg:translate-x-0 shadow-2xl"
+    class="fixed inset-y-0 left-0 z-40 flex h-dvh w-64 -translate-x-full flex-col overflow-hidden border-r border-slate-800 bg-[#0F172A] text-slate-200 shadow-2xl transition-transform duration-200 lg:sticky lg:top-0 lg:bottom-auto lg:h-dvh lg:shrink-0 lg:self-start lg:translate-x-0"
     :class="{ '!translate-x-0': sidebarOpen }"
     aria-label="Navigasi utama">
 
     {{-- 1. Logo & Branding Katering --}}
-    <div class="flex shrink-0 items-center justify-between border-b border-slate-800/80 px-5 py-4 bg-[#0B132B]/50">
-        <a href="{{ route('dashboard') }}" class="flex items-center gap-3 group">
-            <div class="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-white/95 border border-white/30 p-1 shadow-sm transition group-hover:bg-white">
+    <div class="flex shrink-0 items-center justify-between border-b border-slate-800/80 bg-[#0B132B]/50 px-5 py-4">
+        <a href="{{ route('dashboard') }}" class="group flex items-center gap-3">
+            <div class="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg border border-white/30 bg-white/95 p-1 shadow-sm transition group-hover:bg-white">
                 <x-brand-logo class="h-full w-full object-contain" />
             </div>
             <div class="leading-tight">
-                <div class="font-display text-base font-bold text-white tracking-tight flex items-center gap-1.5">
+                <div class="flex items-center gap-1.5 font-display text-base font-bold tracking-tight text-white">
                     FoodFlow
                 </div>
                 <div class="text-xs text-slate-400">Operasional &amp; Dapur</div>
@@ -54,8 +53,8 @@ $isActive = function (?string $name) {
         </button>
     </div>
 
-    {{-- 2. Menu Navigasi --}}
-    <nav class="min-h-0 flex-1 overflow-y-auto overflow-x-hidden px-3 py-3 space-y-1">
+    {{-- 2. Menu Navigasi (area yang scroll) --}}
+    <nav class="min-h-0 flex-1 space-y-1 overflow-y-auto overflow-x-hidden overscroll-contain px-3 py-3 pb-6 [scrollbar-width:thin] [scrollbar-color:#334155_transparent]">
         @foreach ($groups as $group)
         @php
         $items = collect($group['items'])->map(function ($item) use ($resolve, $isActive) {
@@ -64,8 +63,8 @@ $isActive = function (?string $name) {
             return $item;
         });
         $groupActive = $items->contains('active', true);
-        
-        // Hanya buat dropdown jika role memiliki menu >= 6 dan grup bukan 'Utama'
+
+        // Hanya buat dropdown jika role memiliki menu > 6 dan grup bukan 'Utama'
         $isDropdown = $isDropdownRole && ($group['title'] !== 'Utama');
         @endphp
 
@@ -94,7 +93,7 @@ $isActive = function (?string $name) {
                         <span class="truncate">{{ $item['label'] }}</span>
                     </a>
                     @else
-                    <div class="flex cursor-not-allowed items-center gap-3 rounded-lg px-3 py-2 text-sm text-slate-500 bg-slate-900/60 border border-slate-800/60"
+                    <div class="flex cursor-not-allowed items-center gap-3 rounded-lg border border-slate-800/60 bg-slate-900/60 px-3 py-2 text-sm text-slate-500"
                         title="Fitur ini belum tersedia">
                         <x-icon :name="$item['icon']" class="h-4 w-4 shrink-0 text-slate-600" />
                         <span class="truncate">{{ $item['label'] }}</span>
@@ -124,7 +123,7 @@ $isActive = function (?string $name) {
                         <span class="truncate">{{ $item['label'] }}</span>
                     </a>
                     @else
-                    <div class="flex cursor-not-allowed items-center gap-3 rounded-lg px-3 py-2 text-sm text-slate-500 bg-slate-900/60 border border-slate-800/60"
+                    <div class="flex cursor-not-allowed items-center gap-3 rounded-lg border border-slate-800/60 bg-slate-900/60 px-3 py-2 text-sm text-slate-500"
                         title="Fitur ini belum tersedia">
                         <x-icon :name="$item['icon']" class="h-4 w-4 shrink-0 text-slate-600" />
                         <span class="truncate">{{ $item['label'] }}</span>
@@ -139,32 +138,28 @@ $isActive = function (?string $name) {
         @endforeach
     </nav>
 
-    {{-- 3. Bawah: Kartu Profil Pengguna Terintegrasi --}}
-    <div class="shrink-0 border-t border-slate-800 bg-[#0B132B]/80 p-3">
-        <div class="flex items-center justify-between gap-2 rounded-xl bg-slate-900/90 border border-slate-800/90 p-2.5 shadow-inner">
-            <div class="flex items-center gap-2.5 min-w-0 flex-1">
+    {{-- 3. Bawah: Kartu Profil Pengguna (tetap menempel, tidak ikut scroll) --}}
+    <div class="shrink-0 border-t border-slate-800 bg-[#0B132B] p-3">
+        <div class="flex items-center justify-between gap-2 rounded-xl border border-slate-800/90 bg-slate-900/90 p-2.5 shadow-inner">
+            <div class="flex min-w-0 flex-1 items-center gap-2.5">
                 <div class="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-blue-600 font-display text-xs font-bold text-white shadow-sm ring-1 ring-blue-400/40">
                     {{ \Illuminate\Support\Str::upper(\Illuminate\Support\Str::substr($user->name, 0, 1)) }}
                 </div>
                 <div class="min-w-0 flex-1 leading-tight">
-                    <div class="text-xs font-bold text-white truncate" title="{{ $user->name }}">{{ $user->name }}</div>
-                    <div class="text-[10px] text-slate-400 truncate flex items-center gap-1 mt-0.5">
-                        <span class="inline-block h-1.5 w-1.5 rounded-full bg-emerald-400"></span>
-                        <span class="truncate">{{ $roleLabel }}</span>
-                    </div>
+                    <div class="truncate text-xs font-bold text-white" title="{{ $user->name }}">{{ $user->name }}</div>
                 </div>
             </div>
 
-            <div class="flex items-center gap-0.5 shrink-0">
+            <div class="flex shrink-0 items-center gap-0.5">
                 @if (\Illuminate\Support\Facades\Route::has('profile.edit'))
                 <a href="{{ route('profile.edit') }}" title="Pengaturan Akun &amp; Profil"
-                   class="flex h-7 w-7 items-center justify-center rounded-md text-slate-400 hover:text-white hover:bg-slate-800 transition">
+                   class="flex h-7 w-7 items-center justify-center rounded-md text-slate-400 transition hover:bg-slate-800 hover:text-white">
                     <x-icon name="settings" class="h-3.5 w-3.5" />
                 </a>
                 @endif
 
                 <button type="button" @click="sidebarOpen = false; $dispatch('open-logout')" title="Keluar Sistem"
-                        class="flex h-7 w-7 items-center justify-center rounded-md text-rose-400 hover:text-rose-300 hover:bg-rose-950/40 transition">
+                        class="flex h-7 w-7 items-center justify-center rounded-md text-rose-400 transition hover:bg-rose-950/40 hover:text-rose-300">
                     <x-icon name="logout" class="h-3.5 w-3.5" />
                 </button>
             </div>
