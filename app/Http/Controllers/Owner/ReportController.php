@@ -148,7 +148,8 @@ class ReportController extends Controller
         $suppliers = Supplier::query()
             ->with(['purchaseOrders' => function ($query) use ($fromDate, $toDate) {
                 $query->whereDate('order_date', '>=', $fromDate)
-                    ->whereDate('order_date', '<=', $toDate);
+                    ->whereDate('order_date', '<=', $toDate)
+                    ->withSum('details as computed_total', 'subtotal');
             }])
             ->orderBy('name')
             ->get();
@@ -156,7 +157,11 @@ class ReportController extends Controller
         $reportData = $suppliers->map(function ($supplier) {
             $pos = $supplier->purchaseOrders;
             $poCount = $pos->count();
-            $poSpend = (float) $pos->sum('total_amount');
+            $poSpend = (float) $pos->sum(function ($po): float {
+                $detailTotal = (float) ($po->computed_total ?? 0);
+
+                return $detailTotal > 0 ? $detailTotal : (float) ($po->total_amount ?? 0);
+            });
 
             return [
                 'supplier' => $supplier,

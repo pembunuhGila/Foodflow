@@ -4,6 +4,7 @@ namespace Tests\Feature;
 
 use App\Enums\ProductionPlanStatus;
 use App\Enums\UserRole;
+use App\Models\Ingredient;
 use App\Models\Product;
 use App\Models\Production;
 use App\Models\ProductionPlan;
@@ -667,5 +668,48 @@ class ProductionRealizationTest extends TestCase
 
         $this->assertTrue(Schema::hasTable('productions'));
         $this->assertDatabaseCount('productions', 1);
+    }
+
+    public function test_realization_can_record_actual_material_usage_for_efficiency_tracking(): void
+    {
+        $ingredient = Ingredient::factory()->create([
+            'name' => 'Beras Uji Efisiensi',
+            'unit' => 'kg',
+        ]);
+
+        $response = $this->actingAs($this->produksi)
+            ->post(route('production-plans.realization.store', $this->inProgressPlan), [
+                'production_date' => '2026-10-19',
+                'items' => [
+                    [
+                        'detail_id' => $this->detail1->id,
+                        'actual_quantity' => 50,
+                    ],
+                    [
+                        'detail_id' => $this->detail2->id,
+                        'actual_quantity' => 30,
+                    ],
+                ],
+                'material_usages' => [
+                    [
+                        'ingredient_id' => $ingredient->id,
+                        'planned_quantity' => 1.0,
+                        'actual_quantity' => 0.9,
+                        'unit' => 'kg',
+                        'notes' => 'Hemat 0,1 kg',
+                    ],
+                ],
+            ]);
+
+        $response->assertRedirect(route('productions.index'));
+
+        $this->assertDatabaseHas('production_material_usages', [
+            'production_plan_id' => $this->inProgressPlan->id,
+            'ingredient_id' => $ingredient->id,
+            'planned_quantity' => 1.0,
+            'actual_quantity' => 0.9,
+            'difference_quantity' => -0.1,
+            'recorded_by' => $this->produksi->id,
+        ]);
     }
 }

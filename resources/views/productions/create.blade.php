@@ -189,8 +189,66 @@
                         </tbody>
                     </table>
                 </div>
+            </x-card>
 
-                <div class="flex flex-col gap-4 border-t border-line bg-primary/5 px-6 py-4 sm:flex-row sm:items-center sm:justify-between">
+            @if (! empty($materialUsageItems))
+            <!-- Pemakaian Bahan Aktual (Efisiensi & Varians Biaya Masak) -->
+            <x-card :padding="false" class="overflow-hidden">
+                <div class="border-b border-line px-6 py-5">
+                    <h2 class="text-lg font-semibold text-ink">Pemakaian Bahan Baku Aktual (Efisiensi &amp; Varians)</h2>
+                    <p class="mt-0.5 text-small text-muted">
+                        Isi jumlah bahan aktual yang terpakai selama memasak agar metrik Efisiensi Bahan dan Varians Biaya Masak otomatis terekam di Monitoring Owner.
+                    </p>
+                </div>
+
+                <div class="overflow-x-auto">
+                    <table class="min-w-full text-body">
+                        <thead class="bg-primary/5">
+                            <tr>
+                                <th scope="col" class="px-6 py-3.5 text-left text-label uppercase text-muted">Bahan Baku</th>
+                                <th scope="col" class="px-6 py-3.5 text-right text-label uppercase text-muted">Target Resep</th>
+                                <th scope="col" class="w-48 px-6 py-3.5 text-left text-label uppercase text-muted">Pemakaian Aktual</th>
+                                <th scope="col" class="px-6 py-3.5 text-left text-label uppercase text-muted">Catatan Pemakaian</th>
+                            </tr>
+                        </thead>
+                        <tbody class="divide-y divide-line bg-white">
+                            @foreach ($materialUsageItems as $mIdx => $mItem)
+                            <tr class="transition hover:bg-primary/5">
+                                <td class="px-6 py-4">
+                                    <div class="font-medium text-ink">{{ $mItem['ingredient_name'] }}</div>
+                                    <div class="text-small text-muted">Satuan: {{ $mItem['unit'] }}</div>
+                                    <input type="hidden" name="material_usages[{{ $mIdx }}][ingredient_id]" value="{{ $mItem['ingredient_id'] }}">
+                                    <input type="hidden" name="material_usages[{{ $mIdx }}][planned_quantity]" value="{{ $mItem['planned_quantity'] }}">
+                                    <input type="hidden" name="material_usages[{{ $mIdx }}][unit]" value="{{ $mItem['unit'] }}">
+                                </td>
+                                <td class="whitespace-nowrap px-6 py-4 text-right font-medium text-ink">
+                                    {{ rtrim(rtrim(number_format($mItem['planned_quantity'], 3, ',', '.'), '0'), ',') }} {{ $mItem['unit'] }}
+                                </td>
+                                <td class="px-6 py-4">
+                                    <input type="number" step="0.001" min="0"
+                                           name="material_usages[{{ $mIdx }}][actual_quantity]"
+                                           aria-label="Pemakaian aktual {{ $mItem['ingredient_name'] }}"
+                                           value="{{ old("material_usages.{$mIdx}.actual_quantity", rtrim(rtrim(number_format($mItem['actual_quantity'], 3, '.', ''), '0'), '.')) }}"
+                                           class="{{ $inputClass }} text-right">
+                                </td>
+                                <td class="px-6 py-4">
+                                    <input type="text"
+                                           name="material_usages[{{ $mIdx }}][notes]"
+                                           aria-label="Catatan pemakaian {{ $mItem['ingredient_name'] }}"
+                                           value="{{ old("material_usages.{$mIdx}.notes", $mItem['notes']) }}"
+                                           placeholder="Contoh: sesuai takaran resep / tambah bumbu"
+                                           class="{{ $inputClass }}">
+                                </td>
+                            </tr>
+                            @endforeach
+                        </tbody>
+                    </table>
+                </div>
+            </x-card>
+            @endif
+
+            <x-card :padding="false" class="overflow-hidden">
+                <div class="flex flex-col gap-4 bg-primary/5 px-6 py-4 sm:flex-row sm:items-center sm:justify-between">
                     <p class="text-small text-muted">
                         <span class="font-medium text-ink">Catatan validasi:</span> nilai aktual tidak boleh negatif. Nilai lebih tinggi dari target diperbolehkan jika dapur menghasilkan porsi cadangan.
                     </p>
