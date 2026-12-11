@@ -18,10 +18,16 @@ jobs:
           username: ${{ secrets.SERVER_USER }}
           key: ${{ secrets.SSH_PRIVATE_KEY }}
           script: |
+            set -euo pipefail
             cd /var/www/Foodflow
-            git pull origin main
+            git fetch origin main
+            git checkout -B main origin/main
+            git reset --hard origin/main
+            git rev-parse --short HEAD
+            ls -lh public/images/menu/nasi-lemak.webp public/images/menu/sate-thumb.webp
             npm run build
             php artisan migrate --force
             php artisan optimize:clear
+            php artisan view:clear
             php artisan optimize
             sudo systemctl reload php8.4-fpm
