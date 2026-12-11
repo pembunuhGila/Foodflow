@@ -7,6 +7,7 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Facades\URL;
 use Illuminate\Support\ServiceProvider;
+use Illuminate\Support\Str;
 use Illuminate\Validation\Rules\Password;
 
 class AppServiceProvider extends ServiceProvider
@@ -31,11 +32,24 @@ class AppServiceProvider extends ServiceProvider
                 ->numbers();
         });
 
-        // Rate Limiter khusus alur autentikasi login (5 percobaan per menit per email + IP)
+        // Rate Limiter khusus alur autentikasi login (5 percobaan per menit per email ternormalisasi + IP, dan batas per IP)
         RateLimiter::for('login', function (Request $request) {
-            $email = (string) $request->input('email');
+            $email = Str::transliterate(Str::lower(trim((string) $request->input('email'))));
 
-            return Limit::perMinute(5)->by($email.$request->ip());
+            return [
+                Limit::perMinute(5)->by($email.'|'.$request->ip()),
+                Limit::perMinute(25)->by($request->ip()),
+            ];
+        });
+
+        // Rate Limiter pengajuan lupa kata sandi (5 per menit per email ternormalisasi + IP, dan 10 per menit per IP)
+        RateLimiter::for('password-reset', function (Request $request) {
+            $email = Str::transliterate(Str::lower(trim((string) $request->input('email'))));
+
+            return [
+                Limit::perMinute(5)->by($email.'|'.$request->ip()),
+                Limit::perMinute(10)->by($request->ip()),
+            ];
         });
 
         // Rate Limiter pengajuan akun staf operasional dari halaman publik (10 per menit per IP)
