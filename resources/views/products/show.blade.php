@@ -92,15 +92,18 @@
                     </div>
 
                     <div class="rounded-input border border-line bg-primary/5 p-4">
-                        <dt class="text-label uppercase text-muted">Estimasi Margin Kotor</dt>
-                        <dd class="mt-1.5 text-body font-semibold {{ $hppBreakdown['margin'] >= 0 ? 'text-success-text' : 'text-danger-text' }}">
+                        <dt class="text-label uppercase text-muted">Estimasi Margin Kotor Bahan</dt>
+                        <dd class="mt-1.5 text-body font-semibold {{ ! $hppBreakdown['has_selling_price'] ? 'text-muted' : ($hppBreakdown['margin'] >= 0 ? 'text-success-text' : 'text-danger-text') }}">
                             @if ($product->recipeItems->isEmpty())
                                 <span class="font-medium text-muted">-</span>
+                            @elseif (! $hppBreakdown['has_selling_price'])
+                                <span class="font-medium text-muted">Harga jual belum diatur</span>
                             @else
                                 Rp {{ number_format($hppBreakdown['margin'], 0, ',', '.') }}
                                 <span class="text-small font-medium">({{ number_format($hppBreakdown['margin_percent'], 1, ',', '.') }}%)</span>
                             @endif
                         </dd>
+                        <p class="mt-1 text-[11px] text-muted">HPP bahan baku saja — belum termasuk tenaga kerja &amp; overhead.</p>
                     </div>
 
                     <div class="rounded-input border border-line bg-primary/5 p-4 md:col-span-2">

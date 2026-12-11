@@ -104,7 +104,7 @@
         <x-card :padding="false" class="overflow-hidden">
             <div class="border-b border-line px-6 py-5">
                 <h2 class="text-lg font-semibold text-ink">Perbandingan Takaran Fisik &amp; Analisis Biaya Bahan Baku</h2>
-                <p class="mt-0.5 text-small text-muted">Harga satuan bersumber dari harga beli Purchase Order (PO) terbaru atau standar estimasi pasar katering.</p>
+                <p class="mt-0.5 text-small text-muted">Biaya dihitung dari estimasi harga satuan bahan yang dikunci saat pencatatan pemakaian (harga standar bahan atau harga PO diterima terbaru).</p>
             </div>
 
             <div class="overflow-x-auto">
@@ -155,7 +155,11 @@
                                 @endif
                             </td>
                             <td class="whitespace-nowrap px-4 py-3.5 text-right text-muted font-mono text-small">
-                                Rp {{ number_format($usage->unit_cost ?? 0, 0, ',', '.') }}
+                                @if ($usage->has_unit_cost)
+                                    Rp {{ number_format((float) $usage->display_unit_cost, 0, ',', '.') }}
+                                @else
+                                    <span class="rounded-full bg-warning-bg px-2 py-0.5 font-sans text-[11px] font-medium text-warning-text">Belum ada harga</span>
+                                @endif
                             </td>
                             <td class="whitespace-nowrap px-4 py-3.5 text-right text-ink font-mono text-small">
                                 Rp {{ number_format($usage->planned_cost ?? 0, 0, ',', '.') }}

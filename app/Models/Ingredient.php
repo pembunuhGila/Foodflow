@@ -2,6 +2,9 @@
 
 namespace App\Models;
 
+use App\Enums\PurchaseOrderStatus;
+use App\Services\UnitConverter;
+use Carbon\CarbonInterface;
 use Database\Factories\IngredientFactory;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
@@ -9,6 +12,8 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\SoftDeletes;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Schema;
 
 class Ingredient extends Model
 {
@@ -259,28 +264,107 @@ class Ingredient extends Model
     }
 
     /**
-     * Harga satuan aktual bahan baku (standard_price jika > 0, else harga PO terakhir, else 0.0).
+     * Ambil harga satuan PO diterima terbaru per bahan baku secara batch (tanpa eager-load seluruh purchaseOrderDetails).
+     * Hanya mengambil PO berstatus `received` yang memiliki `material_receipts` aktif, diurutkan dari `receipt_date` terbaru,
+     * serta memastikan satuan PO sama atau kompatibel (dikonversi ke satuan dasar bahan).
+     *
+     * @param  array<int, int|string>  $ingredientIds
+     * @return array<int, float>
      */
-    public function getEffectiveUnitCostAttribute(): float
+    public static function latestReceivedUnitCosts(
+        array $ingredientIds,
+        ?CarbonInterface $upToDate = null,
+        ?UnitConverter $converter = null
+    ): array {
+        $ids = array_values(array_unique(array_filter(array_map('intval', $ingredientIds), fn (int $id): bool => $id > 0)));
+
+        if ($ids === [] || ! Schema::hasTable('purchase_order_details') || ! Schema::hasTable('purchase_orders') || ! Schema::hasTable('material_receipts')) {
+            return [];
+        }
+
+        $converter ??= app(UnitConverter::class);
+
+        $rows = DB::table('purchase_order_details as pod')
+            ->join('purchase_orders as po', 'po.id', '=', 'pod.purchase_order_id')
+            ->join('material_receipts as mr', 'mr.purchase_order_id', '=', 'po.id')
+            ->join('ingredients as ing', 'ing.id', '=', 'pod.ingredient_id')
+            ->whereIn('pod.ingredient_id', $ids)
+            ->whereNull('pod.deleted_at')
+            ->whereNull('po.deleted_at')
+            ->whereNull('mr.deleted_at')
+            ->where('po.status', PurchaseOrderStatus::Received->value)
+            ->where('pod.price', '>', 0)
+            ->when($upToDate !== null, fn ($query) => $query->whereDate('mr.receipt_date', '<=', $upToDate->toDateString()))
+            ->orderByDesc('mr.receipt_date')
+            ->orderByDesc('mr.id')
+            ->orderByDesc('pod.id')
+            ->get([
+                'pod.ingredient_id',
+                'pod.price',
+                'pod.unit as po_unit',
+                'ing.unit as ingredient_unit',
+            ]);
+
+        $resolved = [];
+
+        foreach ($rows as $row) {
+            $ingredientId = (int) $row->ingredient_id;
+            if (isset($resolved[$ingredientId])) {
+                continue;
+            }
+
+            $poPrice = (float) $row->price;
+            if ($poPrice <= 0) {
+                continue;
+            }
+
+            $poUnit = trim((string) ($row->po_unit ?? ''));
+            $ingredientUnit = trim((string) ($row->ingredient_unit ?? ''));
+
+            if ($poUnit === '' || $ingredientUnit === '' || strtolower($poUnit) === strtolower($ingredientUnit)) {
+                $resolved[$ingredientId] = round($poPrice, 4);
+
+                continue;
+            }
+
+            $factor = $converter->convert(1.0, $poUnit, $ingredientUnit);
+            if ($factor !== null && $factor > 0) {
+                $resolved[$ingredientId] = round($poPrice / $factor, 4);
+            }
+        }
+
+        return $resolved;
+    }
+
+    /**
+     * Selesaikan harga satuan aktual bahan baku (`standard_price` jika > 0, else harga PO diterima terbaru yang satuannya kompatibel, else `null`).
+     *
+     * @param  array<int, float>|null  $preloadedReceivedCosts
+     */
+    public function resolveEffectiveUnitCost(?array $preloadedReceivedCosts = null): ?float
     {
         if ($this->standard_price !== null && (float) $this->standard_price > 0) {
             return (float) $this->standard_price;
         }
 
-        if ($this->relationLoaded('purchaseOrderDetails')) {
-            $latestLoaded = $this->purchaseOrderDetails
-                ->sortByDesc('id')
-                ->first(fn (PurchaseOrderDetail $detail): bool => (float) ($detail->price ?? 0) > 0);
+        if ($preloadedReceivedCosts !== null) {
+            $cost = $preloadedReceivedCosts[$this->id] ?? null;
 
-            return $latestLoaded ? (float) $latestLoaded->price : 0.0;
+            return ($cost !== null && $cost > 0) ? (float) $cost : null;
         }
 
-        $latestPrice = $this->purchaseOrderDetails()
-            ->where('price', '>', 0)
-            ->latest('id')
-            ->value('price');
+        $costs = self::latestReceivedUnitCosts([(int) $this->id]);
+        $cost = $costs[$this->id] ?? null;
 
-        return $latestPrice !== null ? (float) $latestPrice : 0.0;
+        return ($cost !== null && $cost > 0) ? (float) $cost : null;
+    }
+
+    /**
+     * Harga satuan aktual bahan baku (wrapper numerik dari resolveEffectiveUnitCost).
+     */
+    public function getEffectiveUnitCostAttribute(): float
+    {
+        return $this->resolveEffectiveUnitCost() ?? 0.0;
     }
 
     /**

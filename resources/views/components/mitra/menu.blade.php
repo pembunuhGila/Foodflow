@@ -13,9 +13,6 @@ $bgUrl = file_exists(public_path($bg)) ? asset($bg) : null;
 $cfg = ['wa' => $mitra['wa'], 'items' => array_map(fn ($i) => array_intersect_key($i, array_flip(['name', 'note', 'price'])), $items)];
 @endphp
 
-<link rel="preload" as="style" href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,700;0,800;1,700;1,800&display=swap" onload="this.onload=null;this.rel='stylesheet'">
-<noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,700;0,800;1,700;1,800&display=swap"></noscript>
-
 <section id="menu-pilihan" aria-label="Menu pilihan" x-data="mitraHero(@js($cfg))"
     @mouseenter="hold()" @mouseleave="release()" @focusin="hold()" @focusout="release()"
     @keydown.arrow-left="go(a - 1)" @keydown.arrow-right="go(a + 1)"

@@ -18,18 +18,23 @@ class ProductRecipeController extends Controller
     {
         $product->load(['recipeItems.ingredient']);
 
-        $availableIngredients = Ingredient::query()
-            ->with('purchaseOrderDetails')
+        $ingredients = Ingredient::query()
             ->active()
             ->orderBy('name')
-            ->get(['id', 'name', 'unit', 'category', 'standard_price'])
-            ->map(function (Ingredient $ing): array {
+            ->get(['id', 'name', 'unit', 'category', 'standard_price']);
+
+        $receivedCosts = Ingredient::latestReceivedUnitCosts($ingredients->pluck('id')->all());
+
+        $availableIngredients = $ingredients
+            ->map(function (Ingredient $ing) use ($receivedCosts): array {
+                $resolvedCost = $ing->resolveEffectiveUnitCost($receivedCosts);
+
                 return [
                     'id' => $ing->id,
                     'name' => $ing->name,
                     'unit' => $ing->unit,
                     'category' => $ing->category,
-                    'unit_cost' => round($ing->effective_unit_cost, 2),
+                    'unit_cost' => $resolvedCost !== null ? round($resolvedCost, 2) : null,
                 ];
             })
             ->values();

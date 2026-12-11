@@ -1,7 +1,8 @@
 <x-app-layout>
     @php
     // ---------- Helper ----------
-    $today = $today ?? now();
+    $timezone = (string) config('app.timezone', 'Asia/Jakarta');
+    $today = isset($today) ? $today->copy()->timezone($timezone) : now($timezone);
     $r = fn (string $name, $params = []) => \Illuminate\Support\Facades\Route::has($name) ? route($name, $params) : '#';
     $firstRoute = function (array $names, $params = []) {
     $found = collect($names)->first(fn ($n) => \Illuminate\Support\Facades\Route::has($n));
@@ -43,11 +44,35 @@
                     ->whereDate('production_date', '<=', $toStr);
             });
         })
-        ->get();
+        ->get()
+        ->unique('id');
         $validPlans = $plans->filter(fn ($p) => in_array($val($p->status), $validStatuses, true));
-        $target = (int) $validPlans->sum(fn ($p) => $p->totalPlannedQuantity());
-        $actual = (int) $validPlans->sum(fn ($p) => $p->totalActualQuantity());
-        $achievement = $pct($actual, $target);
+        $scheduledValidPlans = $validPlans->filter(function ($p) use ($fromStr, $toStr) {
+            $planDate = $p->production_date?->toDateString();
+
+            return $planDate !== null && $planDate >= $fromStr && $planDate <= $toStr;
+        });
+
+        // Target murni mengikuti jadwal periode; realisasi murni mengikuti tanggal masak pada periode
+        $target = (int) $scheduledValidPlans->sum(fn ($p) => $p->totalPlannedQuantity());
+        $scheduledActual = (int) $scheduledValidPlans->sum(fn ($p) => $p->totalActualQuantity());
+
+        $periodProductions = \App\Models\Production::query()
+            ->whereDate('production_date', '>=', $fromStr)
+            ->whereDate('production_date', '<=', $toStr)
+            ->whereHas('planDetail.plan', fn ($q) => $q->whereIn('status', $validStatuses))
+            ->with('planDetail.plan:id,production_date')
+            ->get();
+
+        $actual = (int) $periodProductions->sum('actual_quantity');
+        $earlyActual = (int) $periodProductions
+            ->filter(function ($prod) use ($fromStr, $toStr) {
+                $planDate = $prod->planDetail?->plan?->production_date?->toDateString();
+
+                return $planDate !== null && ($planDate < $fromStr || $planDate > $toStr);
+            })
+            ->sum('actual_quantity');
+        $achievement = $pct($scheduledActual, $target);
         $planDone = $validPlans->filter(fn ($p) => $val($p->status) === 'completed')->count();
 
         $statusDefs = [
@@ -153,7 +178,7 @@
 
                                     // ---------- Tampilan ----------
                                     $metrics = [
-                                    ['label' => 'Realisasi Produksi', 'value' => $fmt($actual), 'unit' => 'porsi', 'caption' => 'Pencapaian ' . $achievement . '% dari target ' . $fmt($target) . ' porsi', 'href' => $firstRoute(['owner.production-monitoring.index']), 'icon' => 'check', 'valueClass' => 'text-primary'],
+                                    ['label' => 'Realisasi Produksi', 'value' => $fmt($actual), 'unit' => 'porsi', 'caption' => 'Pencapaian ' . $achievement . '% dari target ' . $fmt($target) . ' porsi' . ($earlyActual > 0 ? ' (termasuk ' . $fmt($earlyActual) . ' porsi realisasi awal)' : ''), 'href' => $firstRoute(['owner.production-monitoring.index']), 'icon' => 'check', 'valueClass' => 'text-primary'],
                                     ['label' => 'Pesanan Katering', 'value' => $fmt($ordersInPeriod), 'unit' => 'pesanan', 'caption' => $fmt($customerCount) . ' pelanggan terdaftar', 'href' => $r('catering-orders.index'), 'icon' => 'clipboard', 'valueClass' => 'text-ink'],
                                     $poValue !== null
                                     ? ['label' => 'Pembelian Bahan', 'value' => $rupiah($poValue), 'unit' => '', 'caption' => $fmt($poInPeriod) . ' purchase order', 'href' => $r('purchase-orders.index'), 'icon' => 'calendar', 'valueClass' => 'text-ink']

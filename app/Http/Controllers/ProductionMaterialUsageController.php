@@ -24,24 +24,39 @@ class ProductionMaterialUsageController extends Controller
     {
         $productionPlan->load([
             'details.product',
-            'materialUsages.ingredient.purchaseOrderDetails',
+            'materialUsages.ingredient',
             'materialUsages.recorder',
         ]);
 
         $calculation = $this->calculator->calculateForPlan($productionPlan);
 
+        $missingPriceIngredientIds = $productionPlan->materialUsages
+            ->filter(fn (ProductionMaterialUsage $usage): bool => $usage->unit_cost === null)
+            ->pluck('ingredient_id')
+            ->filter()
+            ->unique()
+            ->all();
+
+        $receivedCosts = Ingredient::latestReceivedUnitCosts($missingPriceIngredientIds);
+
         $totalPlannedCost = 0.0;
         $totalActualCost = 0.0;
 
         foreach ($productionPlan->materialUsages as $usage) {
-            $unitCost = $usage->unit_cost !== null
+            $hasSnapshot = $usage->unit_cost !== null && (float) $usage->unit_cost > 0;
+            $resolvedUnitCost = $hasSnapshot
                 ? (float) $usage->unit_cost
-                : ($usage->ingredient?->estimated_cost_per_unit ?? 0.0);
-            $plannedCost = (float) $usage->planned_quantity * $unitCost;
-            $actualCost = (float) $usage->actual_quantity * $unitCost;
+                : $usage->ingredient?->resolveEffectiveUnitCost($receivedCosts);
+
+            $hasUnitCost = $resolvedUnitCost !== null && $resolvedUnitCost > 0;
+            $effectiveCost = $hasUnitCost ? (float) $resolvedUnitCost : 0.0;
+
+            $plannedCost = (float) $usage->planned_quantity * $effectiveCost;
+            $actualCost = (float) $usage->actual_quantity * $effectiveCost;
             $costDiff = $actualCost - $plannedCost;
 
-            $usage->setAttribute('unit_cost', $unitCost);
+            $usage->setAttribute('display_unit_cost', $hasUnitCost ? round($effectiveCost, 2) : null);
+            $usage->setAttribute('has_unit_cost', $hasUnitCost);
             $usage->setAttribute('planned_cost', $plannedCost);
             $usage->setAttribute('actual_cost', $actualCost);
             $usage->setAttribute('cost_difference', $costDiff);
@@ -116,7 +131,8 @@ class ProductionMaterialUsageController extends Controller
 
         DB::transaction(function () use ($validated, $productionPlan, $request) {
             $ingredientIds = collect($validated['items'])->pluck('ingredient_id')->unique()->all();
-            $ingredients = Ingredient::with('purchaseOrderDetails')->whereIn('id', $ingredientIds)->get()->keyBy('id');
+            $ingredients = Ingredient::query()->whereIn('id', $ingredientIds)->get()->keyBy('id');
+            $receivedCosts = Ingredient::latestReceivedUnitCosts($ingredientIds);
             $existingUsages = ProductionMaterialUsage::query()
                 ->where('production_plan_id', $productionPlan->id)
                 ->whereIn('ingredient_id', $ingredientIds)
@@ -131,11 +147,12 @@ class ProductionMaterialUsageController extends Controller
                 $existing = $existingUsages->get($ingredientId);
                 $ingredient = $ingredients->get($ingredientId);
 
-                $snapshotCost = ($existing && $existing->unit_cost !== null)
-                    ? (float) $existing->unit_cost
-                    : (($ingredient?->effective_unit_cost ?? 0.0) > 0
-                        ? (float) $ingredient->effective_unit_cost
-                        : ($ingredient?->estimated_cost_per_unit ?? 0.0));
+                if ($existing && $existing->unit_cost !== null && (float) $existing->unit_cost > 0) {
+                    $snapshotCost = (float) $existing->unit_cost;
+                } else {
+                    $resolved = $ingredient?->resolveEffectiveUnitCost($receivedCosts);
+                    $snapshotCost = ($resolved !== null && $resolved > 0) ? round($resolved, 2) : null;
+                }
 
                 ProductionMaterialUsage::updateOrCreate(
                     [
@@ -147,7 +164,7 @@ class ProductionMaterialUsageController extends Controller
                         'actual_quantity' => $actual,
                         'difference_quantity' => $difference,
                         'unit' => $item['unit'],
-                        'unit_cost' => round($snapshotCost, 2),
+                        'unit_cost' => $snapshotCost,
                         'notes' => $item['notes'] ?? null,
                         'recorded_by' => $request->user()->id,
                     ]

@@ -2,16 +2,23 @@
 
 namespace Tests\Feature;
 
+use App\Enums\PurchaseOrderStatus;
 use App\Enums\UserRole;
 use App\Models\CateringOrder;
 use App\Models\Customer;
 use App\Models\Ingredient;
+use App\Models\MaterialReceipt;
 use App\Models\Product;
 use App\Models\ProductIngredient;
+use App\Models\ProductionMaterialUsage;
 use App\Models\ProductionPlan;
 use App\Models\ProductionPlanDetail;
+use App\Models\PurchaseOrder;
+use App\Models\PurchaseOrderDetail;
+use App\Models\Supplier;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Schema;
 use Tests\TestCase;
 
 class ProductionMaterialUsageTest extends TestCase
@@ -202,5 +209,79 @@ class ProductionMaterialUsageTest extends TestCase
         $orderView->assertOk()
             ->assertSee('Rp 20.000')
             ->assertSee('Rp 200.000');
+    }
+
+    public function test_missing_price_stores_null_snapshot_and_backfill_command_fills_from_received_po(): void
+    {
+        $this->ingredient->update(['standard_price' => 0]);
+
+        // Simpan pemakaian saat bahan belum punya harga -> unit_cost harus NULL (bukan 0.00 terkunci)
+        $this->actingAs($this->produksi)
+            ->post(route('production-plans.material-usages.store', $this->plan), [
+                'items' => [
+                    [
+                        'ingredient_id' => $this->ingredient->id,
+                        'planned_quantity' => 3.0,
+                        'actual_quantity' => 3.0,
+                        'unit' => 'kg',
+                    ],
+                ],
+            ])
+            ->assertRedirect(route('production-plans.material-usages.show', $this->plan));
+
+        $usage = ProductionMaterialUsage::where('production_plan_id', $this->plan->id)
+            ->where('ingredient_id', $this->ingredient->id)
+            ->firstOrFail();
+        $this->assertNull($usage->unit_cost);
+
+        $this->actingAs($this->owner)
+            ->get(route('production-plans.material-usages.show', $this->plan))
+            ->assertOk()
+            ->assertSee('Belum ada harga');
+
+        // Buat PO diterima dengan harga valid
+        $supplier = Supplier::factory()->create();
+        $po = PurchaseOrder::create([
+            'vendor_id' => $supplier->id,
+            'created_by' => $this->admin->id,
+            'order_number' => 'PO-BF-0001',
+            'order_date' => now()->toDateString(),
+            'status' => PurchaseOrderStatus::Received,
+        ]);
+        PurchaseOrderDetail::create([
+            'purchase_order_id' => $po->id,
+            'ingredient_id' => $this->ingredient->id,
+            'quantity' => 10,
+            'unit' => 'kg',
+            'price' => 18000,
+            'subtotal' => 180000,
+        ]);
+        MaterialReceipt::create([
+            'purchase_order_id' => $po->id,
+            'received_by' => $this->admin->id,
+            'receipt_number' => 'RC-BF-0001',
+            'receipt_date' => now()->toDateString(),
+        ]);
+
+        // Dry-run tidak mengubah DB
+        $this->artisan('production:backfill-usage-costs --dry-run')->assertSuccessful();
+        $this->assertNull($usage->fresh()->unit_cost);
+
+        // Eksekusi backfill mengisi unit_cost yang NULL dari PO diterima
+        $this->artisan('production:backfill-usage-costs')->assertSuccessful();
+        $this->assertEquals(18000.00, (float) $usage->fresh()->unit_cost);
+    }
+
+    public function test_unit_cost_migration_rolls_back_and_reapplies_cleanly(): void
+    {
+        $migration = require database_path('migrations/2026_12_11_000001_add_unit_cost_to_production_material_usages_table.php');
+
+        $this->assertTrue(Schema::hasColumn('production_material_usages', 'unit_cost'));
+
+        $migration->down();
+        $this->assertFalse(Schema::hasColumn('production_material_usages', 'unit_cost'));
+
+        $migration->up();
+        $this->assertTrue(Schema::hasColumn('production_material_usages', 'unit_cost'));
     }
 }

@@ -9,8 +9,6 @@ $thumb = file_exists(public_path('images/menu/sate-thumb.webp'))
     ? asset('images/menu/sate-thumb.webp')
     : (file_exists(public_path('images/menu/sate.webp')) ? asset('images/menu/sate.webp') : null);
 @endphp
-<link rel="preload" as="style" href="https://fonts.googleapis.com/css2?family=Anton&display=swap" onload="this.onload=null;this.rel='stylesheet'">
-<noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Anton&display=swap"></noscript>
 
 <section id="beranda" aria-labelledby="hero-judul"
     class="kh relative flex min-h-[100svh] overflow-hidden bg-gradient-to-br from-sidebar-start to-sidebar-end text-white">
