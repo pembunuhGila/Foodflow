@@ -5,14 +5,17 @@ $foto = $mitra['hero_foto'] ?? 'images/hero/katering.jpg';
 $fotoUrl = file_exists(public_path($foto)) ? asset($foto) : null;
 $kata = $mitra['hero_kata'] ?? 'Katering';
 $stat = $mitra['hero_stat'] ?? ['1.500+', 'porsi / hari'];   // sesuaikan dengan data riil
-$thumb = file_exists(public_path('images/menu/sate.png')) ? asset('images/menu/sate.png') : null;
+$thumb = file_exists(public_path('images/menu/sate-thumb.webp'))
+    ? asset('images/menu/sate-thumb.webp')
+    : (file_exists(public_path('images/menu/sate.webp')) ? asset('images/menu/sate.webp') : null);
 @endphp
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Anton&display=swap">
+<link rel="preload" as="style" href="https://fonts.googleapis.com/css2?family=Anton&display=swap" onload="this.onload=null;this.rel='stylesheet'">
+<noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Anton&display=swap"></noscript>
 
 <section id="beranda" aria-labelledby="hero-judul"
     class="kh relative flex min-h-[100svh] overflow-hidden bg-gradient-to-br from-sidebar-start to-sidebar-end text-white">
     @if ($fotoUrl)
-    <img src="{{ $fotoUrl }}" alt="Hidangan katering {{ $mitra['nama'] }}" class="absolute inset-0 h-full w-full object-cover" fetchpriority="high">
+    <img src="{{ $fotoUrl }}" alt="Hidangan katering {{ $mitra['nama'] }}" class="absolute inset-0 h-full w-full object-cover" fetchpriority="high" decoding="async">
     @endif
     {{-- Selimut biru di atas foto (tema biru) --}}
     <div class="absolute inset-0 bg-gradient-to-b from-sidebar-start/70 via-primary/10 to-sidebar-end/50" aria-hidden="true"></div>
@@ -34,7 +37,7 @@ $thumb = file_exists(public_path('images/menu/sate.png')) ? asset('images/menu/s
             </a>
 
             <div class="max-w-sm">
-                <p class="mb-2 text-small font-bold uppercase tracking-wider text-sky-300">{{ $mitra['nama'] }} &middot; {{ $mitra['kota'] }}</p>
+                <p class="mb-2 text-small font-bold uppercase tracking-wider text-sky-100 [text-shadow:0_1px_8px_rgba(0,0,0,.5)]">{{ $mitra['nama'] }} &middot; {{ $mitra['kota'] }}</p>
                 <p class="text-small font-semibold uppercase leading-relaxed tracking-wide [text-shadow:0_1px_8px_rgba(0,0,0,.5)] sm:text-body">{{ $mitra['tagline'] }}</p>
             </div>
 
@@ -57,7 +60,7 @@ $thumb = file_exists(public_path('images/menu/sate.png')) ? asset('images/menu/s
             <div class="relative w-full rounded-[1.75rem] bg-gradient-to-br from-primary to-primary-container p-5 text-white shadow-popover lg:mb-2">
                 @if ($thumb)
                 <a href="#menu-pilihan" aria-label="Lihat menu pilihan" class="absolute -top-9 right-4 hidden h-24 w-36 overflow-hidden rounded-2xl border-4 border-white bg-white shadow-lg sm:block">
-                    <img src="{{ $thumb }}" alt="" class="h-full w-full object-cover" loading="lazy">
+                    <img src="{{ $thumb }}" alt="" width="144" height="96" class="h-full w-full object-cover" loading="lazy" decoding="async">
                     <span class="absolute inset-0 flex items-center justify-center"><span class="flex h-9 w-9 items-center justify-center rounded-full bg-white text-ink shadow"><svg class="h-4 w-4" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 14 14 6M7 6h7v7"/></svg></span></span>
                 </a>
                 @endif

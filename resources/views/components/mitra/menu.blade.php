@@ -1,11 +1,11 @@
 @props(['mitra'])
 @php
 $items = [
-['name' => 'Nasi Lemak', 'note' => 'Nasi gurih dengan telur, sambal, kacang, dan pelengkap khas.', 'price' => 'Satuan?', 'img' => 'images/menu/Nasi lemak.png', 'r' => 1.0],
-['name' => 'Ayam Bakar', 'note' => 'Ayam bakar berbumbu rempah, disajikan dengan lalapan segar.', 'price' => 'Request?', 'img' => 'images/menu/Ayam bakar.png', 'r' => 0.402],
-['name' => 'Sate', 'note' => 'Sate bakar berbumbu dengan lalapan, cocok untuk prasmanan.', 'price' => 'Acara?', 'img' => 'images/menu/sate.png', 'r' => 0.691],
-['name' => 'Tumpeng', 'note' => 'Nasi kuning tumpeng lengkap untuk syukuran dan acara besar.', 'price' => 'Harian?', 'img' => 'images/menu/tumpeng.png', 'r' => 0.931],
-['name' => 'Nasi Goreng', 'note' => 'Nasi goreng spesial dengan bumbu rahasia dan topping pilihan.', 'price' => 'Paket?', 'img' => 'images/menu/Nasi Goreng.png', 'r' => 0.8],
+['name' => 'Nasi Lemak', 'note' => 'Nasi gurih dengan telur, sambal, kacang, dan pelengkap khas.', 'price' => 'Satuan?', 'img' => 'images/menu/nasi-lemak.webp', 'r' => 1.0],
+['name' => 'Ayam Bakar', 'note' => 'Ayam bakar berbumbu rempah, disajikan dengan lalapan segar.', 'price' => 'Request?', 'img' => 'images/menu/ayam-bakar.webp', 'r' => 0.402],
+['name' => 'Sate', 'note' => 'Sate bakar berbumbu dengan lalapan, cocok untuk prasmanan.', 'price' => 'Acara?', 'img' => 'images/menu/sate.webp', 'r' => 0.691],
+['name' => 'Tumpeng', 'note' => 'Nasi kuning tumpeng lengkap untuk syukuran dan acara besar.', 'price' => 'Harian?', 'img' => 'images/menu/tumpeng.webp', 'r' => 0.931],
+['name' => 'Nasi Goreng', 'note' => 'Nasi goreng spesial dengan bumbu rahasia dan topping pilihan.', 'price' => 'Paket?', 'img' => 'images/menu/nasi-goreng.webp', 'r' => 0.8],
 ];
 // Foto latar menu: ubah nama file di sini, atau lewat 'menu_foto' di data $mitra (path dihitung dari folder public).
 $bg = $mitra['menu_foto'] ?? 'images/hero-kitchen.avif';
@@ -13,9 +13,8 @@ $bgUrl = file_exists(public_path($bg)) ? asset($bg) : null;
 $cfg = ['wa' => $mitra['wa'], 'items' => array_map(fn ($i) => array_intersect_key($i, array_flip(['name', 'note', 'price'])), $items)];
 @endphp
 
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Alex+Brush&family=Cormorant+Garamond:ital,wght@0,600;0,700;1,600;1,700&family=Playfair+Display:ital,wght@0,700;0,800;1,700;1,800&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link rel="preload" as="style" href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,700;0,800;1,700;1,800&display=swap" onload="this.onload=null;this.rel='stylesheet'">
+<noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,700;0,800;1,700;1,800&display=swap"></noscript>
 
 <section id="menu-pilihan" aria-label="Menu pilihan" x-data="mitraHero(@js($cfg))"
     @mouseenter="hold()" @mouseleave="release()" @focusin="hold()" @focusout="release()"
@@ -61,7 +60,7 @@ $cfg = ['wa' => $mitra['wa'], 'items' => array_map(fn ($i) => array_intersect_ke
                     class="text-[clamp(2.5rem,7vw,5.25rem)] font-extrabold italic leading-[1.02] tracking-normal">
                     {{ $it['name'] }}
                 </div>
-                <p class="mx-auto mt-3 max-w-md text-body text-muted">{{ $it['note'] }}</p>
+                <p class="mx-auto mt-3 max-w-md text-body font-medium text-slate-800">{{ $it['note'] }}</p>
             </div>
             @endforeach
         </div>
@@ -95,8 +94,8 @@ $cfg = ['wa' => $mitra['wa'], 'items' => array_map(fn ($i) => array_intersect_ke
             </svg>
 
             <span class="relative block h-full w-full p-4 transition-all duration-700" :class="a === {{ $i }} && 'scale-[1.5] !p-0'">
-                <img src="{{ asset($it['img']) }}" alt="{{ $it['name'] }}" width="900" height="{{ round(900 * $it['r']) }}"
-                    class="mh-pic h-full w-full object-contain" :class="a === {{ $i }} && 'mh-bob mh-pic-on'" @if ($i===0) fetchpriority="high" @endif>
+                <img src="{{ asset($it['img']) }}" alt="" width="720" height="{{ round(720 * $it['r']) }}"
+                    class="mh-pic h-full w-full object-contain" :class="a === {{ $i }} && 'mh-bob mh-pic-on'" loading="lazy" decoding="async">
             </span>
 
             <span class="absolute inset-x-3 bottom-3 rounded-full bg-ink/70 py-1.5 text-center text-[1.2rem] font-semibold text-white backdrop-blur transition-opacity duration-500"
@@ -115,16 +114,16 @@ $cfg = ['wa' => $mitra['wa'], 'items' => array_map(fn ($i) => array_intersect_ke
             </span>
         </div>
 
-        <div class="mt-2 flex items-center gap-3">
-            <div class="flex gap-2">
+        <div class="mt-2 flex items-center gap-1.5">
+            <div class="flex gap-0.5">
                 @foreach ($items as $i => $it)
-                <button type="button" @click="go({{ $i }})" aria-label="Menu {{ $it['name'] }}" class="flex h-6 items-center">
-                    <span class="block h-2 rounded-full bg-primary transition-all duration-300" :class="a === {{ $i }} ? 'w-8' : 'w-2 opacity-40'"></span>
+                <button type="button" @click="go({{ $i }})" aria-label="Menu {{ $it['name'] }}" class="flex min-h-[44px] min-w-[44px] items-center justify-center rounded-full">
+                    <span class="block h-2 rounded-full bg-primary transition-all duration-300" :class="a === {{ $i }} ? 'w-8' : 'w-2 opacity-60'"></span>
                 </button>
                 @endforeach
             </div>
             <button type="button" @click="toggle()" :aria-label="paused ? 'Putar otomatis' : 'Jeda putar otomatis'"
-                class="flex h-8 w-8 items-center justify-center rounded-full border border-primary/30 text-primary transition hover:bg-primary/10">
+                class="flex h-11 w-11 items-center justify-center rounded-full border border-primary/40 bg-white/80 text-primary transition hover:bg-white">
                 <svg x-show="!paused" class="h-3 w-3" viewBox="0 0 12 12" fill="currentColor" aria-hidden="true">
                     <rect x="1.5" y="1" width="3" height="10" rx="1" />
                     <rect x="7.5" y="1" width="3" height="10" rx="1" />

@@ -19,9 +19,20 @@ class ProductRecipeController extends Controller
         $product->load(['recipeItems.ingredient']);
 
         $availableIngredients = Ingredient::query()
+            ->with('purchaseOrderDetails')
             ->active()
             ->orderBy('name')
-            ->get(['id', 'name', 'unit', 'category']);
+            ->get(['id', 'name', 'unit', 'category', 'standard_price'])
+            ->map(function (Ingredient $ing): array {
+                return [
+                    'id' => $ing->id,
+                    'name' => $ing->name,
+                    'unit' => $ing->unit,
+                    'category' => $ing->category,
+                    'unit_cost' => round($ing->effective_unit_cost, 2),
+                ];
+            })
+            ->values();
 
         $initialItems = $product->recipeItems->map(function ($item) {
             $cleanQty = rtrim(rtrim(number_format(round((float) $item->quantity_per_unit, 4), 4, '.', ''), '0'), '.');

@@ -259,6 +259,31 @@ class Ingredient extends Model
     }
 
     /**
+     * Harga satuan aktual bahan baku (standard_price jika > 0, else harga PO terakhir, else 0.0).
+     */
+    public function getEffectiveUnitCostAttribute(): float
+    {
+        if ($this->standard_price !== null && (float) $this->standard_price > 0) {
+            return (float) $this->standard_price;
+        }
+
+        if ($this->relationLoaded('purchaseOrderDetails')) {
+            $latestLoaded = $this->purchaseOrderDetails
+                ->sortByDesc('id')
+                ->first(fn (PurchaseOrderDetail $detail): bool => (float) ($detail->price ?? 0) > 0);
+
+            return $latestLoaded ? (float) $latestLoaded->price : 0.0;
+        }
+
+        $latestPrice = $this->purchaseOrderDetails()
+            ->where('price', '>', 0)
+            ->latest('id')
+            ->value('price');
+
+        return $latestPrice !== null ? (float) $latestPrice : 0.0;
+    }
+
+    /**
      * Rincian permintaan bahan baku yang melibatkan bahan ini.
      *
      * @return HasMany<MaterialRequestDetail, $this>

@@ -149,9 +149,9 @@ $seoSchema = [
 <body class="overflow-x-clip bg-white font-sans text-ink antialiased" x-data="{ mobileMenuOpen: false, scrolled: false }" @scroll.window="scrolled = window.scrollY > 20">
 
     {{-- ===== STRIP FOODFLOW (ikut tergulung) ===== --}}
-    <div class="bg-ink px-4 py-2 text-center text-small text-white/85 print:hidden">
+    <div class="bg-ink px-4 py-1 text-center text-small text-white/90 print:hidden">
         Sistem dapur ini dibuat oleh tim <strong class="font-semibold text-white">FoodFlow</strong>, ERP untuk katering dan dapur sentral.
-        <a href="#alur" class="ml-1 font-semibold text-sky-300 underline-offset-4 hover:underline">Lihat cara kerjanya</a>
+        <a href="#alur" class="ml-1 inline-flex min-h-[44px] items-center font-semibold text-sky-200 underline underline-offset-4 hover:text-white">Lihat cara kerjanya</a>
     </div>
 
     {{-- ===== NAVBAR ===== --}}
@@ -175,7 +175,7 @@ $seoSchema = [
 
                 <div class="hidden items-center gap-1 lg:flex">
                     @foreach ($nav as [$href, $label])
-                    <a href="{{ $href }}" class="rounded-full px-4 py-2 text-body font-medium text-slate-600 transition hover:bg-primary/10 hover:text-primary">{{ $label }}</a>
+                    <a href="{{ $href }}" class="inline-flex min-h-[44px] items-center rounded-full px-4 py-2 text-body font-medium text-slate-700 transition hover:bg-primary/10 hover:text-primary">{{ $label }}</a>
                     @endforeach
                 </div>
 
@@ -234,12 +234,12 @@ $seoSchema = [
                 {{-- Kiri: ajakan memesan --}}
                 <div class="text-center lg:text-left">
                     <h2 class="reveal mb-4 font-display text-3xl font-bold text-ink sm:text-4xl">Siap Memesan Katering<br class="hidden sm:block"> untuk Acara Anda?</h2>
-                    <p class="reveal mx-auto mb-8 max-w-lg text-body text-muted lg:mx-0">Hubungi kami untuk konsultasi menu, jumlah porsi, dan jadwal kirim. Pesanan dicatat langsung di sistem sehingga tidak ada yang terlewat.</p>
+                    <p class="reveal mx-auto mb-8 max-w-lg text-body text-slate-700 lg:mx-0">Hubungi kami untuk konsultasi menu, jumlah porsi, dan jadwal kirim. Pesanan dicatat langsung di sistem sehingga tidak ada yang terlewat.</p>
                     <div class="reveal mb-8 flex flex-wrap justify-center gap-3 lg:justify-start">
                         <a href="{{ $mitra['wa'] }}" class="{{ $btnPrimary }}"><x-icon name="arrow" class="h-5 w-5" /> Pesan via WhatsApp</a>
-                        <a href="tel:{{ $mitra['telp_href'] }}" class="inline-flex items-center justify-center gap-2 rounded-full border border-primary/30 bg-white/60 px-6 py-3 text-body font-semibold text-primary transition hover:bg-white">{{ $mitra['telp'] }}</a>
+                        <a href="tel:{{ $mitra['telp_href'] }}" class="inline-flex items-center justify-center gap-2 rounded-full border border-primary/30 bg-white/80 px-6 py-3 text-body font-semibold text-primary transition hover:bg-white">{{ $mitra['telp'] }}</a>
                     </div>
-                    <ul class="reveal space-y-1.5 text-small text-muted">
+                    <ul class="reveal space-y-1.5 text-small text-slate-700">
                         <li>{{ $mitra['alamat'] }}</li>
                         <li class="flex items-center justify-center gap-2 lg:justify-start"><x-icon name="clock" class="h-4 w-4 text-primary" /> {{ $mitra['jam'] }}</li>
                     </ul>

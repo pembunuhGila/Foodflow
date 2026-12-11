@@ -3,6 +3,8 @@
 namespace Tests\Feature;
 
 use App\Enums\UserRole;
+use App\Models\CateringOrder;
+use App\Models\Customer;
 use App\Models\Ingredient;
 use App\Models\Product;
 use App\Models\ProductIngredient;
@@ -139,5 +141,66 @@ class ProductionMaterialUsageTest extends TestCase
             'notes' => 'Tumpah 250gr saat proses blender bumbu',
             'recorded_by' => $this->produksi->id,
         ]);
+    }
+
+    public function test_master_price_changes_do_not_alter_historical_material_usage_or_order_costs(): void
+    {
+        $this->ingredient->update(['standard_price' => 10000]);
+
+        $this->actingAs($this->produksi)
+            ->post(route('production-plans.material-usages.store', $this->plan), [
+                'items' => [
+                    [
+                        'ingredient_id' => $this->ingredient->id,
+                        'planned_quantity' => 5.0,
+                        'actual_quantity' => 6.0,
+                        'unit' => 'kg',
+                    ],
+                ],
+            ])
+            ->assertRedirect(route('production-plans.material-usages.show', $this->plan));
+
+        $this->assertDatabaseHas('production_material_usages', [
+            'production_plan_id' => $this->plan->id,
+            'ingredient_id' => $this->ingredient->id,
+            'unit_cost' => 10000.00,
+        ]);
+
+        // Catat juga pesanan katering saat harga jual produk Rp 20.000
+        $customer = Customer::factory()->create();
+        $menu = Product::factory()->create(['selling_price' => 20000]);
+        $order = CateringOrder::create([
+            'customer_id' => $customer->id,
+            'created_by' => $this->admin->id,
+            'order_date' => now()->format('Y-m-d'),
+            'delivery_date' => now()->addDay()->format('Y-m-d'),
+            'status' => 'confirmed',
+            'total_amount' => 200000,
+        ]);
+        $order->details()->create([
+            'product_id' => $menu->id,
+            'quantity' => 10,
+            'unit_price' => 20000,
+            'subtotal' => 200000,
+        ]);
+
+        // Ubah harga master bahan baku & harga jual menu ke nilai baru
+        $this->ingredient->update(['standard_price' => 25000]);
+        $menu->update(['selling_price' => 35000]);
+
+        // Riwayat biaya pemakaian bahan harus tetap mengunci harga Rp 10.000 -> 50.000 & 60.000
+        $usageView = $this->actingAs($this->owner)->get(route('production-plans.material-usages.show', $this->plan));
+        $usageView->assertOk()
+            ->assertSee('Rp 10.000')
+            ->assertSee('Rp 50.000')
+            ->assertSee('Rp 60.000')
+            ->assertDontSee('Rp 25.000')
+            ->assertDontSee('Rp 150.000');
+
+        // Riwayat pesanan katering tetap mengunci harga Rp 20.000 / subtotal Rp 200.000
+        $orderView = $this->actingAs($this->admin)->get(route('catering-orders.show', $order));
+        $orderView->assertOk()
+            ->assertSee('Rp 20.000')
+            ->assertSee('Rp 200.000');
     }
 }

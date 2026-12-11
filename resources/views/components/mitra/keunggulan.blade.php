@@ -25,7 +25,7 @@ $tim = $foto('images/tim/tim');
             {{-- Gulungan: teks abu di atas/bawah, kartu tim di tengah --}}
             <div class="relative mx-auto h-[30rem] w-[min(29rem,90vw)]" x-cloak>
                 @foreach ($items as $i => $it)
-                <button type="button" @click="go({{ $i }})" aria-label="Tampilkan {{ strip_tags(str_replace('<br>', ' ', $it['big'])) }}" tabindex="-1"
+                <button type="button" @click="go({{ $i }})" aria-hidden="true" tabindex="-1"
                     class="kl-ghost absolute left-1/2 top-1/2 flex h-[16rem] w-full items-center justify-center text-center font-display text-[clamp(2.75rem,6vw,4.75rem)] font-extrabold leading-none text-slate-200"
                     :style="ghost({{ $i }})">{!! $it['big'] !!}</button>
                 @endforeach
@@ -54,9 +54,9 @@ $tim = $foto('images/tim/tim');
                     @foreach ($roles as [$label, $slug, $ic])
                     <span class="kl-duo relative h-16 w-16 overflow-hidden rounded-full bg-sky-300 ring-4 ring-white" title="{{ $label }}">
                         @if ($f = $foto("images/tim/$slug"))
-                        <img src="{{ $f }}" alt="{{ $label }}" class="h-full w-full object-cover">
+                        <img src="{{ $f }}" alt="" width="64" height="64" loading="lazy" decoding="async" class="h-full w-full object-cover">
                         @else
-                        <svg viewBox="0 0 48 48" class="h-full w-full" role="img" aria-label="{{ $label }}"><circle cx="24" cy="18" r="8" fill="#1d4ed8" opacity=".8"/><path d="M8 46c0-10 7-16 16-16s16 6 16 16z" fill="#1d4ed8" opacity=".8"/></svg>
+                        <svg viewBox="0 0 48 48" class="h-full w-full" aria-hidden="true"><circle cx="24" cy="18" r="8" fill="#1d4ed8" opacity=".8"/><path d="M8 46c0-10 7-16 16-16s16 6 16 16z" fill="#1d4ed8" opacity=".8"/></svg>
                         @endif
                     </span>
                     @endforeach
@@ -70,9 +70,9 @@ $tim = $foto('images/tim/tim');
         <p class="mx-auto mt-6 min-h-[3rem] max-w-md text-center text-body text-muted" aria-live="polite" x-text="desc[a]"></p>
         <div class="mt-4 text-center">
             <button type="button" disabled aria-disabled="true" title="Demo belum tersedia"
-                class="inline-flex cursor-not-allowed select-none items-center gap-2 rounded-full border border-slate-200 bg-slate-100 px-7 py-3 text-body font-semibold text-slate-400">
+                class="inline-flex min-h-[44px] cursor-not-allowed select-none items-center gap-2 rounded-full border border-slate-300 bg-slate-100 px-7 py-3 text-body font-semibold text-slate-700">
                 Demo
-                <span class="rounded-full bg-slate-200 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-slate-500">Segera</span>
+                <span class="rounded-full bg-slate-200 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-slate-800">Segera</span>
             </button>
         </div>
     </div>
