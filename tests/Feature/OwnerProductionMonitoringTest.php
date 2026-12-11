@@ -309,20 +309,62 @@ class OwnerProductionMonitoringTest extends TestCase
             'status' => 'completed',
         ]);
 
-        // Target hari ini tetap 20 (bukan 70), realisasi masak hari ini = 25 (10 + 15), efisiensi jadwal = 50%
+        // Target hari ini tetap 20 (bukan 70), realisasi jadwal = 10/20 (50%), total masak hari ini = 25 (+15 awal)
         $dashboard = $this->actingAs($this->owner)->get(route('owner.dashboard', ['periode' => 'today']));
         $dashboard->assertOk()
-            ->assertSee('Pencapaian 50% dari target 20 porsi (termasuk 15 porsi realisasi awal)');
+            ->assertSee('Pencapaian 50% dari target 20 porsi (+15 porsi realisasi awal)');
 
         $monitoring = $this->actingAs($this->owner)->get(route('owner.production-monitoring.index', ['period' => 'today']));
         $monitoring->assertOk()
             ->assertSeeText($todayPlan->plan_number)
             ->assertSeeText($futurePlan->plan_number)
             ->assertViewHas('totalPlannedPortions', 20)
+            ->assertViewHas('scheduledActualPortions', 10)
             ->assertViewHas('totalActualPortions', 25)
             ->assertViewHas('earlyRealizedPortions', 15)
             ->assertViewHas('overallEfficiencyRate', 50.0)
             ->assertViewHas('activeBatchCount', 1)
-            ->assertViewHas('completedBatchCount', 1);
+            ->assertViewHas('completedBatchCount', 1)
+            ->assertSeeText('Total dimasak periode ini: 25 porsi (+15 realisasi awal jadwal lain).');
+    }
+
+    public function test_today_headline_matches_scheduled_progress_when_plan_was_realized_earlier(): void
+    {
+        $timezone = (string) config('app.timezone', 'Asia/Jakarta');
+        $today = Carbon::today($timezone);
+        $yesterday = $today->copy()->subDay();
+
+        $product = Product::factory()->create(['name' => 'Menu Jadwal Hari Ini Dimasak Kemarin']);
+
+        $plan = ProductionPlan::create([
+            'plan_number' => 'PLN-'.$today->format('Ymd').'-0501',
+            'plan_date' => $yesterday,
+            'production_date' => $today,
+            'status' => ProductionPlanStatus::Completed,
+            'created_by' => $this->produksi->id,
+        ]);
+
+        $detail = ProductionPlanDetail::create([
+            'production_plan_id' => $plan->id,
+            'product_id' => $product->id,
+            'planned_quantity' => 10,
+        ]);
+
+        Production::create([
+            'production_number' => 'PRD-'.$yesterday->format('Ymd').'-0501',
+            'production_plan_detail_id' => $detail->id,
+            'created_by' => $this->produksi->id,
+            'production_date' => $yesterday,
+            'actual_quantity' => 10,
+            'status' => 'completed',
+        ]);
+
+        $monitoring = $this->actingAs($this->owner)->get(route('owner.production-monitoring.index', ['period' => 'today']));
+        $monitoring->assertOk()
+            ->assertViewHas('scheduledActualPortions', 10)
+            ->assertViewHas('totalPlannedPortions', 10)
+            ->assertViewHas('overallEfficiencyRate', 100.0)
+            ->assertSeeText('10 / 10 Porsi Target')
+            ->assertSeeText('100%');
     }
 }

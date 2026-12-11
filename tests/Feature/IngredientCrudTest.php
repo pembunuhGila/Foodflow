@@ -253,4 +253,21 @@ class IngredientCrudTest extends TestCase
             'created_by' => $this->gudang->id,
         ]);
     }
+
+    public function test_admin_and_gudang_can_open_ingredient_edit_page(): void
+    {
+        $ingredient = Ingredient::factory()->create([
+            'name' => 'Beras Uji Edit',
+            'unit' => 'kg',
+            'standard_price' => 10000,
+        ]);
+
+        foreach ([$this->admin, $this->gudang] as $user) {
+            $this->actingAs($user)
+                ->get(route('ingredients.edit', $ingredient))
+                ->assertOk()
+                ->assertSee('Edit Bahan Baku: Beras Uji Edit')
+                ->assertSee(route('stock-adjustments.create', ['ingredient_id' => $ingredient->id]), false);
+        }
+    }
 }

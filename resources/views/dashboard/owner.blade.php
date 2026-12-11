@@ -177,8 +177,12 @@
                                     )->count();
 
                                     // ---------- Tampilan ----------
+                                    $displayActual = $target > 0 ? $scheduledActual : $actual;
+                                    $productionCaption = $target > 0
+                                        ? ('Pencapaian ' . $achievement . '% dari target ' . $fmt($target) . ' porsi' . ($earlyActual > 0 ? ' (+' . $fmt($earlyActual) . ' porsi realisasi awal)' : ''))
+                                        : ($earlyActual > 0 ? 'Realisasi awal dari jadwal lain (target periode 0 porsi)' : 'Pencapaian 0% dari target 0 porsi');
                                     $metrics = [
-                                    ['label' => 'Realisasi Produksi', 'value' => $fmt($actual), 'unit' => 'porsi', 'caption' => 'Pencapaian ' . $achievement . '% dari target ' . $fmt($target) . ' porsi' . ($earlyActual > 0 ? ' (termasuk ' . $fmt($earlyActual) . ' porsi realisasi awal)' : ''), 'href' => $firstRoute(['owner.production-monitoring.index']), 'icon' => 'check', 'valueClass' => 'text-primary'],
+                                    ['label' => 'Realisasi Produksi', 'value' => $fmt($displayActual), 'unit' => 'porsi', 'caption' => $productionCaption, 'href' => $firstRoute(['owner.production-monitoring.index']), 'icon' => 'check', 'valueClass' => 'text-primary'],
                                     ['label' => 'Pesanan Katering', 'value' => $fmt($ordersInPeriod), 'unit' => 'pesanan', 'caption' => $fmt($customerCount) . ' pelanggan terdaftar', 'href' => $r('catering-orders.index'), 'icon' => 'clipboard', 'valueClass' => 'text-ink'],
                                     $poValue !== null
                                     ? ['label' => 'Pembelian Bahan', 'value' => $rupiah($poValue), 'unit' => '', 'caption' => $fmt($poInPeriod) . ' purchase order', 'href' => $r('purchase-orders.index'), 'icon' => 'calendar', 'valueClass' => 'text-ink']
