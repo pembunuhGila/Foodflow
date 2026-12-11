@@ -19,6 +19,7 @@
 <meta name="theme-color" content="#1D4ED8">
 
 <link rel="canonical" href="{{ $canonical }}">
+<link rel="icon" href="{{ asset('favicon.ico') }}" sizes="any">
 <link rel="icon" type="image/png" href="{{ asset('images/Logo.png') }}">
 <link rel="apple-touch-icon" href="{{ asset('images/Logo.png') }}">
 <link rel="manifest" href="{{ asset('site.webmanifest') }}">

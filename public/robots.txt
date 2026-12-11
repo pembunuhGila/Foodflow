@@ -9,6 +9,7 @@ Disallow: /profile
 Disallow: /export/
 Disallow: /demo/
 Disallow: /api/
+Disallow: /login
 Disallow: /register
 Disallow: /forgot-password
 Disallow: /reset-password
