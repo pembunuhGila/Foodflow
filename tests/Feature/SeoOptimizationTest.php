@@ -200,4 +200,34 @@ class SeoOptimizationTest extends TestCase
         $createIngredient->assertSee('<title>Tambah Bahan Baku', false);
         $createIngredient->assertDontSee('<title>FoodFlow</title>', false);
     }
+
+    public function test_public_about_and_features_pages_render_seo_metadata_faq_schema_and_are_in_sitemap(): void
+    {
+        $about = $this->get(route('pages.about-foodflow'));
+        $about->assertOk();
+        $about->assertSee('<meta name="robots" content="index, follow">', false);
+        $about->assertSee('Tentang FoodFlow');
+        $about->assertSee('FAQPage', false);
+        $about->assertSee('pbHcyAnf2ZglfrQf3c-HPQQpUFMXh2u5Nd-JP-VQgIE', false);
+
+        preg_match('/<meta name="description" content="([^"]+)"/', (string) $about->getContent(), $aboutDesc);
+        $this->assertNotEmpty($aboutDesc[1] ?? '');
+        $this->assertLessThanOrEqual(160, mb_strlen($aboutDesc[1]));
+
+        $features = $this->get(route('pages.features-foodflow'));
+        $features->assertOk();
+        $features->assertSee('<meta name="robots" content="index, follow">', false);
+        $features->assertSee('Fitur Lengkap FoodFlow ERP');
+        $features->assertSee('SoftwareApplication', false);
+
+        preg_match('/<meta name="description" content="([^"]+)"/', (string) $features->getContent(), $featDesc);
+        $this->assertNotEmpty($featDesc[1] ?? '');
+        $this->assertLessThanOrEqual(160, mb_strlen($featDesc[1]));
+
+        $sitemap = $this->get('/sitemap.xml');
+        $sitemap->assertOk();
+        $sitemap->assertSee(route('pages.about-foodflow'), false);
+        $sitemap->assertSee(route('pages.features-foodflow'), false);
+        $sitemap->assertSee(route('login'), false);
+    }
 }

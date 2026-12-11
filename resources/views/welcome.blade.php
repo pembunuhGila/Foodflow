@@ -285,6 +285,8 @@ $seoSchema = [
                         @foreach ($nav as [$href, $label])
                         <li><a href="{{ $href }}" class="inline-flex min-h-[44px] items-center text-body transition hover:text-white">{{ $label }}</a></li>
                         @endforeach
+                        <li><a href="{{ route('pages.about-foodflow') }}" class="inline-flex min-h-[44px] items-center text-body transition hover:text-white">Tentang FoodFlow</a></li>
+                        <li><a href="{{ route('pages.features-foodflow') }}" class="inline-flex min-h-[44px] items-center text-body transition hover:text-white">Fitur FoodFlow ERP</a></li>
                     </ul>
                 </div>
 
@@ -310,12 +312,12 @@ $seoSchema = [
             <div class="mt-8 flex flex-col items-center gap-3">
                 <span class="text-label uppercase text-slate-300">Didukung oleh</span>
 
-                <div class="inline-flex items-center gap-2.5 rounded-xl border border-white/15 bg-white/10 px-4 py-2 text-white shadow-sm transition hover:bg-white/15">
+                <a href="{{ route('pages.about-foodflow') }}" class="inline-flex items-center gap-2.5 rounded-xl border border-white/15 bg-white/10 px-4 py-2 text-white shadow-sm transition hover:bg-white/15">
                     <span class="flex h-8 w-10 items-center justify-center rounded-lg bg-white p-1 shadow-sm">
                         <x-brand-logo loading="lazy" class="h-full w-full" />
                     </span>
                     <span class="font-display text-h3 font-semibold text-white">FoodFlow</span>
-                </div>
+                </a>
             </div>
         </div>
     </footer>

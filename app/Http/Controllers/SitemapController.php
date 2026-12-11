@@ -12,16 +12,37 @@ class SitemapController extends Controller
      */
     public function __invoke(): Response
     {
-        $welcomePath = resource_path('views/welcome.blade.php');
-        $lastModTimestamp = file_exists($welcomePath) ? filemtime($welcomePath) : time();
-        $lastMod = Carbon::createFromTimestamp($lastModTimestamp)->toAtomString();
+        $lastModFor = function (string $relativeView): string {
+            $fullPath = resource_path($relativeView);
+            $timestamp = file_exists($fullPath) ? filemtime($fullPath) : time();
+
+            return Carbon::createFromTimestamp($timestamp)->toAtomString();
+        };
 
         $urls = [
             [
                 'loc' => url('/'),
-                'lastmod' => $lastMod,
+                'lastmod' => $lastModFor('views/welcome.blade.php'),
                 'changefreq' => 'weekly',
                 'priority' => '1.0',
+            ],
+            [
+                'loc' => route('pages.about-foodflow'),
+                'lastmod' => $lastModFor('views/pages/about-foodflow.blade.php'),
+                'changefreq' => 'monthly',
+                'priority' => '0.9',
+            ],
+            [
+                'loc' => route('pages.features-foodflow'),
+                'lastmod' => $lastModFor('views/pages/features-foodflow.blade.php'),
+                'changefreq' => 'monthly',
+                'priority' => '0.9',
+            ],
+            [
+                'loc' => route('login'),
+                'lastmod' => $lastModFor('views/auth/login.blade.php'),
+                'changefreq' => 'monthly',
+                'priority' => '0.6',
             ],
         ];
 
