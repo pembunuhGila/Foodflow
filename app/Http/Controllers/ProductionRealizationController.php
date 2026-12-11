@@ -223,7 +223,8 @@ class ProductionRealizationController extends Controller
             // Simpan pemakaian bahan aktual (opsional, untuk metrik Efisiensi Bahan & Varians Biaya)
             if (! empty($validated['material_usages']) && is_array($validated['material_usages'])) {
                 $usageIngredientIds = collect($validated['material_usages'])->pluck('ingredient_id')->filter()->unique()->all();
-                $usageIngredients = Ingredient::with('purchaseOrderDetails')->whereIn('id', $usageIngredientIds)->get()->keyBy('id');
+                $usageIngredients = Ingredient::query()->whereIn('id', $usageIngredientIds)->get()->keyBy('id');
+                $receivedCosts = Ingredient::latestReceivedUnitCosts($usageIngredientIds);
                 $existingUsages = ProductionMaterialUsage::query()
                     ->where('production_plan_id', $productionPlan->id)
                     ->whereIn('ingredient_id', $usageIngredientIds)
@@ -242,11 +243,12 @@ class ProductionRealizationController extends Controller
                     $existingUsage = $existingUsages->get($ingredientId);
                     $ingredient = $usageIngredients->get($ingredientId);
 
-                    $snapshotCost = ($existingUsage && $existingUsage->unit_cost !== null)
-                        ? (float) $existingUsage->unit_cost
-                        : (($ingredient?->effective_unit_cost ?? 0.0) > 0
-                            ? (float) $ingredient->effective_unit_cost
-                            : ($ingredient?->estimated_cost_per_unit ?? 0.0));
+                    if ($existingUsage && $existingUsage->unit_cost !== null && (float) $existingUsage->unit_cost > 0) {
+                        $snapshotCost = (float) $existingUsage->unit_cost;
+                    } else {
+                        $resolved = $ingredient?->resolveEffectiveUnitCost($receivedCosts);
+                        $snapshotCost = ($resolved !== null && $resolved > 0) ? round($resolved, 2) : null;
+                    }
 
                     ProductionMaterialUsage::updateOrCreate(
                         [
@@ -258,7 +260,7 @@ class ProductionRealizationController extends Controller
                             'actual_quantity' => $actualQty,
                             'difference_quantity' => $diffQty,
                             'unit' => $usageItem['unit'] ?? 'kg',
-                            'unit_cost' => round($snapshotCost, 2),
+                            'unit_cost' => $snapshotCost,
                             'notes' => $usageItem['notes'] ?? null,
                             'recorded_by' => $userId,
                         ]

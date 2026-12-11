@@ -87,22 +87,33 @@ class Product extends Model
     }
 
     /**
-     * Hitung estimasi HPP (Harga Pokok Produksi) per 1 satuan menu berdasarkan resep dan harga bahan aktual.
+     * Hitung estimasi HPP (Harga Pokok Produksi) bahan baku per 1 satuan menu berdasarkan resep dan harga bahan aktual.
      *
+     * @param  array<int, float>|null  $preloadedReceivedCosts
      * @return array{
      *     hpp: float,
      *     margin: float,
-     *     margin_percent: float,
+     *     margin_percent: ?float,
+     *     has_selling_price: bool,
      *     missing_price_count: int,
-     *     item_costs: array<int, array{unit_cost: float, converted_quantity: float, line_cost: float, has_price: bool}>
+     *     item_costs: array<int, array{unit_cost: ?float, converted_quantity: float, line_cost: float, has_price: bool}>
      * }
      */
-    public function calculateHppBreakdown(?UnitConverter $converter = null): array
+    public function calculateHppBreakdown(?UnitConverter $converter = null, ?array $preloadedReceivedCosts = null): array
     {
         $converter ??= app(UnitConverter::class);
 
         if (! $this->relationLoaded('recipeItems')) {
-            $this->load('recipeItems.ingredient.purchaseOrderDetails');
+            $this->load('recipeItems.ingredient');
+        }
+
+        if ($preloadedReceivedCosts === null) {
+            $ingredientIds = $this->recipeItems
+                ->pluck('ingredient_id')
+                ->filter()
+                ->unique()
+                ->all();
+            $preloadedReceivedCosts = Ingredient::latestReceivedUnitCosts($ingredientIds, null, $converter);
         }
 
         $totalHpp = 0.0;
@@ -111,8 +122,8 @@ class Product extends Model
 
         foreach ($this->recipeItems as $item) {
             $ingredient = $item->ingredient;
-            $unitCost = $ingredient ? $ingredient->effective_unit_cost : 0.0;
-            $hasPrice = $unitCost > 0;
+            $unitCost = $ingredient ? $ingredient->resolveEffectiveUnitCost($preloadedReceivedCosts) : null;
+            $hasPrice = $unitCost !== null && $unitCost > 0;
 
             if (! $hasPrice) {
                 $missingPriceCount++;
@@ -130,7 +141,7 @@ class Product extends Model
             $totalHpp += $lineCost;
 
             $itemCosts[$item->id] = [
-                'unit_cost' => round($unitCost, 2),
+                'unit_cost' => $hasPrice ? round($unitCost, 2) : null,
                 'converted_quantity' => round($convertedQty, 4),
                 'line_cost' => $lineCost,
                 'has_price' => $hasPrice,
@@ -139,13 +150,15 @@ class Product extends Model
 
         $totalHpp = round($totalHpp, 2);
         $sellingPrice = (float) ($this->selling_price ?? 0);
+        $hasSellingPrice = $sellingPrice > 0;
         $margin = round($sellingPrice - $totalHpp, 2);
-        $marginPercent = $sellingPrice > 0 ? round(($margin / $sellingPrice) * 100, 1) : 0.0;
+        $marginPercent = $hasSellingPrice ? round(($margin / $sellingPrice) * 100, 1) : null;
 
         return [
             'hpp' => $totalHpp,
             'margin' => $margin,
             'margin_percent' => $marginPercent,
+            'has_selling_price' => $hasSellingPrice,
             'missing_price_count' => $missingPriceCount,
             'item_costs' => $itemCosts,
         ];

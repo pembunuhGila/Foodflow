@@ -55,9 +55,12 @@
                 </div>
                 <div class="mt-3"><x-progress-bar :value="min(100, $overallEfficiencyRate)" :max="100" /></div>
                 <div class="mt-1.5 flex items-center justify-between text-small text-muted">
-                    <span>Efisiensi Realisasi:</span>
+                    <span>Efisiensi Jadwal:</span>
                     <span class="font-medium text-primary">{{ $overallEfficiencyRate }}%</span>
                 </div>
+                @if (($earlyRealizedPortions ?? 0) > 0)
+                    <p class="mt-1 text-[11px] text-muted">Termasuk {{ number_format($earlyRealizedPortions) }} porsi realisasi awal dari jadwal lain.</p>
+                @endif
             </x-card>
 
             <x-card class="!p-5">

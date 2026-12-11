@@ -110,7 +110,7 @@ class ProductController extends Controller
      */
     public function show(Product $product): View
     {
-        $product->load('recipeItems.ingredient.purchaseOrderDetails');
+        $product->load('recipeItems.ingredient');
 
         return view('products.show', [
             'product' => $product,

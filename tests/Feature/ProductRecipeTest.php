@@ -2,9 +2,14 @@
 
 namespace Tests\Feature;
 
+use App\Enums\PurchaseOrderStatus;
 use App\Enums\UserRole;
 use App\Models\Ingredient;
+use App\Models\MaterialReceipt;
 use App\Models\Product;
+use App\Models\PurchaseOrder;
+use App\Models\PurchaseOrderDetail;
+use App\Models\Supplier;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
@@ -259,6 +264,7 @@ class ProductRecipeTest extends TestCase
         $show = $this->actingAs($this->admin)->get(route('products.show', $this->product));
         $show->assertOk()
             ->assertSee('Estimasi HPP')
+            ->assertSee('Estimasi Margin Kotor Bahan')
             ->assertSee('Rp 4.000')
             ->assertSee('Rp 24.000')
             ->assertSee('1 bahan belum ada harga')
@@ -266,12 +272,131 @@ class ProductRecipeTest extends TestCase
 
         $recipe = $this->actingAs($this->produksi)->get(route('products.recipe.edit', $this->product));
         $recipe->assertOk()
-            ->assertSee('Estimasi HPP')
+            ->assertSee('Estimasi HPP Bahan')
             ->assertSee('\u0022unit_cost\u0022:20000', false)
             ->assertViewHas('availableIngredients', function ($ingredients): bool {
                 $first = $ingredients->firstWhere('id', $this->ingredient1->id);
 
                 return $first !== null && (float) ($first['unit_cost'] ?? 0) === 20000.0;
             });
+    }
+
+    public function test_hpp_only_uses_latest_received_po_with_compatible_unit_and_guards_zero_selling_price(): void
+    {
+        $supplier = Supplier::factory()->create();
+        $ingredient = Ingredient::factory()->create([
+            'name' => 'Gula Pasir HPP',
+            'unit' => 'kg',
+            'standard_price' => 0,
+            'is_active' => true,
+        ]);
+
+        // 1. PO diterima lama (10 Des): Rp 12.000 / kg
+        $oldReceivedPo = PurchaseOrder::create([
+            'vendor_id' => $supplier->id,
+            'created_by' => $this->admin->id,
+            'order_number' => 'PO-HPP-0001',
+            'order_date' => '2026-12-08',
+            'status' => PurchaseOrderStatus::Received,
+        ]);
+        PurchaseOrderDetail::create([
+            'purchase_order_id' => $oldReceivedPo->id,
+            'ingredient_id' => $ingredient->id,
+            'quantity' => 5,
+            'unit' => 'kg',
+            'price' => 12000,
+            'subtotal' => 60000,
+        ]);
+        MaterialReceipt::create([
+            'purchase_order_id' => $oldReceivedPo->id,
+            'received_by' => $this->admin->id,
+            'receipt_number' => 'RC-HPP-0001',
+            'receipt_date' => '2026-12-10',
+        ]);
+
+        // 2. PO diterima terbaru (11 Des) dengan satuan gram (Rp 15 / gram = Rp 15.000 / kg)
+        $latestReceivedPo = PurchaseOrder::create([
+            'vendor_id' => $supplier->id,
+            'created_by' => $this->admin->id,
+            'order_number' => 'PO-HPP-0002',
+            'order_date' => '2026-12-09',
+            'status' => PurchaseOrderStatus::Received,
+        ]);
+        PurchaseOrderDetail::create([
+            'purchase_order_id' => $latestReceivedPo->id,
+            'ingredient_id' => $ingredient->id,
+            'quantity' => 1000,
+            'unit' => 'gram',
+            'price' => 15,
+            'subtotal' => 15000,
+        ]);
+        MaterialReceipt::create([
+            'purchase_order_id' => $latestReceivedPo->id,
+            'received_by' => $this->admin->id,
+            'receipt_number' => 'RC-HPP-0002',
+            'receipt_date' => '2026-12-11',
+        ]);
+
+        // 3. PO diterima lebih baru (12 Des) tapi satuan TIDAK kompatibel (pcs vs kg) -> wajib diabaikan
+        $incompatiblePo = PurchaseOrder::create([
+            'vendor_id' => $supplier->id,
+            'created_by' => $this->admin->id,
+            'order_number' => 'PO-HPP-0003',
+            'order_date' => '2026-12-12',
+            'status' => PurchaseOrderStatus::Received,
+        ]);
+        PurchaseOrderDetail::create([
+            'purchase_order_id' => $incompatiblePo->id,
+            'ingredient_id' => $ingredient->id,
+            'quantity' => 10,
+            'unit' => 'pcs',
+            'price' => 99999,
+            'subtotal' => 999990,
+        ]);
+        MaterialReceipt::create([
+            'purchase_order_id' => $incompatiblePo->id,
+            'received_by' => $this->admin->id,
+            'receipt_number' => 'RC-HPP-0003',
+            'receipt_date' => '2026-12-12',
+        ]);
+
+        // 4. PO draft lebih baru dengan harga Rp 88.888 -> wajib diabaikan
+        $draftPo = PurchaseOrder::create([
+            'vendor_id' => $supplier->id,
+            'created_by' => $this->admin->id,
+            'order_number' => 'PO-HPP-0004',
+            'order_date' => '2026-12-12',
+            'status' => PurchaseOrderStatus::Draft,
+        ]);
+        PurchaseOrderDetail::create([
+            'purchase_order_id' => $draftPo->id,
+            'ingredient_id' => $ingredient->id,
+            'quantity' => 5,
+            'unit' => 'kg',
+            'price' => 88888,
+            'subtotal' => 444440,
+        ]);
+
+        $zeroPriceProduct = Product::factory()->create([
+            'name' => 'Menu Harga Nol',
+            'selling_price' => 0,
+            'is_active' => true,
+        ]);
+        $zeroPriceProduct->ingredients()->attach($ingredient->id, [
+            'quantity_per_unit' => 0.2,
+            'unit' => 'kg',
+        ]);
+
+        $breakdown = $zeroPriceProduct->calculateHppBreakdown();
+        // 0.2 kg x Rp 15.000/kg = Rp 3.000
+        $this->assertSame(3000.0, $breakdown['hpp']);
+        $this->assertFalse($breakdown['has_selling_price']);
+        $this->assertNull($breakdown['margin_percent']);
+
+        $show = $this->actingAs($this->admin)->get(route('products.show', $zeroPriceProduct));
+        $show->assertOk()
+            ->assertSee('Rp 3.000')
+            ->assertSee('Estimasi Margin Kotor Bahan')
+            ->assertSee('Harga jual belum diatur');
     }
 }

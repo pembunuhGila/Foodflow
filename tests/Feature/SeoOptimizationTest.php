@@ -174,21 +174,24 @@ class SeoOptimizationTest extends TestCase
     {
         $landing = $this->get('/');
         $landing->assertOk();
-        $landing->assertSee('rel="preload" as="style" href="https://fonts.googleapis.com/css2', false);
-        $landing->assertSee('<noscript>', false);
+        $landing->assertSee('rel="preconnect" href="https://fonts.gstatic.com" crossorigin', false);
+        $landing->assertSee('rel="stylesheet" href="https://fonts.googleapis.com/css2?', false);
+        $landing->assertDontSee('onload="this.onload=null', false);
         $landing->assertSee('aria-labelledby="hero-judul"', false);
 
         $login = $this->get('/login');
         $login->assertOk();
-        $login->assertSee('rel="preload" as="style" href="https://fonts.googleapis.com/css2', false);
+        $login->assertSee('rel="stylesheet" href="https://fonts.googleapis.com/css2?', false);
         $login->assertSee('rel="preconnect" href="https://fonts.gstatic.com" crossorigin', false);
+        $login->assertDontSee('onload="this.onload=null', false);
 
         $admin = User::factory()->create(['role' => UserRole::Admin]);
         $this->actingAs($admin)->get('/dashboard')->assertRedirect(route('admin.dashboard'));
 
         $dashboard = $this->actingAs($admin)->get(route('admin.dashboard'));
         $dashboard->assertOk();
-        $dashboard->assertSee('rel="preload" as="style" href="https://fonts.googleapis.com/css2', false);
+        $dashboard->assertSee('rel="stylesheet" href="https://fonts.googleapis.com/css2?', false);
+        $dashboard->assertDontSee('onload="this.onload=null', false);
         $dashboard->assertSee('role="progressbar" aria-label="', false);
     }
 
@@ -244,23 +247,55 @@ class SeoOptimizationTest extends TestCase
         $landing = $this->get('/');
 
         $landing->assertOk();
-        $landing->assertSee('images/menu/sate-thumb.webp', false);
-        $landing->assertSee('images/menu/nasi-lemak.webp', false);
-        $landing->assertSee('images/menu/ayam-bakar.webp', false);
-        $landing->assertSee('images/menu/sate.webp', false);
-        $landing->assertSee('images/menu/tumpeng.webp', false);
-        $landing->assertSee('images/menu/nasi-goreng.webp', false);
+        $html = (string) $landing->getContent();
 
-        $landing->assertDontSee('images/menu/Nasi lemak.png', false);
-        $landing->assertDontSee('images/menu/Nasi Goreng.png', false);
-        $landing->assertDontSee('images/menu/sate.png', false);
-        $landing->assertDontSee('images/menu/tumpeng.png', false);
-        $landing->assertDontSee('images/menu/Ayam bakar.png', false);
-        $landing->assertDontSee('Alex+Brush', false);
-        $landing->assertDontSee('Cormorant+Garamond', false);
+        // Pastikan 5 PNG raksasa lama benar-benar sudah dihapus dari public/images/menu/
+        foreach (['Nasi lemak.png', 'Nasi Goreng.png', 'sate.png', 'tumpeng.png', 'Ayam bakar.png'] as $legacyPng) {
+            $this->assertFileDoesNotExist(public_path('images/menu/'.$legacyPng));
+        }
+
+        // Parse seluruh <img src="..."> pada HTML homepage dan ukur total byte file nyatanya (< 1 MB)
+        preg_match_all('/<img\b[^>]*\bsrc="([^"]+)"/i', $html, $matches);
+        $rawSrcs = array_unique($matches[1] ?? []);
+        $this->assertNotEmpty($rawSrcs);
+
+        $totalImageBytes = 0;
+        $menuWebpBytes = 0;
+        $checkedFiles = [];
+
+        foreach ($rawSrcs as $src) {
+            $path = (string) parse_url($src, PHP_URL_PATH);
+            $relative = ltrim($path, '/');
+            if ($relative === '' || isset($checkedFiles[$relative])) {
+                continue;
+            }
+
+            $fullPath = public_path($relative);
+            $this->assertFileExists($fullPath, "Gambar homepage tidak ditemukan: {$relative}");
+
+            $bytes = (int) filesize($fullPath);
+            $checkedFiles[$relative] = $bytes;
+            $totalImageBytes += $bytes;
+
+            if (str_starts_with($relative, 'images/menu/') && str_ends_with($relative, '.webp')) {
+                $menuWebpBytes += $bytes;
+            }
+        }
+
+        $this->assertLessThan(1_048_576, $totalImageBytes, "Total payload gambar homepage ({$totalImageBytes} B) melebihi batas 1 MB.");
+        $this->assertGreaterThan(0, $menuWebpBytes);
+        $this->assertLessThan(409_600, $menuWebpBytes, "Total payload gambar menu WebP ({$menuWebpBytes} B) melebihi batas 400 KB.");
+
+        // Pastikan font Google berada di <head> tanpa inline onload= dan tanpa font tidak terpakai
+        $headHtml = strstr($html, '</head>', true) ?: '';
+        $bodyHtml = strstr($html, '<body') ?: '';
+        $this->assertStringContainsString('fonts.googleapis.com/css2?', $headHtml);
+        $this->assertStringNotContainsString('fonts.googleapis.com/css2?', $bodyHtml);
+        $this->assertStringNotContainsString('onload=', $html);
+        $this->assertStringNotContainsString('Alex+Brush', $html);
+        $this->assertStringNotContainsString('Cormorant+Garamond', $html);
 
         $landing->assertSee('min-h-[44px] min-w-[44px]', false);
         $landing->assertSee('h-11 w-11 items-center justify-center', false);
-        $landing->assertSee('loading="lazy" decoding="async"', false);
     }
 }

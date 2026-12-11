@@ -259,43 +259,70 @@ class OwnerProductionMonitoringTest extends TestCase
 
     public function test_owner_dashboard_and_monitoring_today_include_plans_realized_today_for_future_schedule(): void
     {
-        $today = Carbon::today();
+        $timezone = (string) config('app.timezone', 'Asia/Jakarta');
+        $today = Carbon::today($timezone);
         $futureDate = $today->copy()->addDays(3);
 
         $product = Product::factory()->create(['name' => 'Paket Kotak Realisasi Hari Ini']);
 
-        $plan = ProductionPlan::create([
+        // Rencana A: dijadwalkan hari ini (target 20, realisasi 10 hari ini => efisiensi jadwal hari ini 50%)
+        $todayPlan = ProductionPlan::create([
+            'plan_number' => 'PLN-'.$today->format('Ymd').'-0400',
+            'plan_date' => $today,
+            'production_date' => $today,
+            'status' => ProductionPlanStatus::InProgress,
+            'created_by' => $this->produksi->id,
+        ]);
+        $todayDetail = ProductionPlanDetail::create([
+            'production_plan_id' => $todayPlan->id,
+            'product_id' => $product->id,
+            'planned_quantity' => 20,
+        ]);
+        Production::create([
+            'production_number' => 'PRD-'.$today->format('Ymd').'-0400',
+            'production_plan_detail_id' => $todayDetail->id,
+            'created_by' => $this->produksi->id,
+            'production_date' => $today,
+            'actual_quantity' => 10,
+            'status' => 'in_progress',
+        ]);
+
+        // Rencana B: dijadwalkan +3 hari (target 50), dimasak lebih awal hari ini sebanyak 15 porsi
+        $futurePlan = ProductionPlan::create([
             'plan_number' => 'PLN-'.$today->format('Ymd').'-0401',
             'plan_date' => $today,
             'production_date' => $futureDate,
             'status' => ProductionPlanStatus::Completed,
             'created_by' => $this->produksi->id,
         ]);
-
-        $detail = ProductionPlanDetail::create([
-            'production_plan_id' => $plan->id,
+        $futureDetail = ProductionPlanDetail::create([
+            'production_plan_id' => $futurePlan->id,
             'product_id' => $product->id,
-            'planned_quantity' => 10,
+            'planned_quantity' => 50,
         ]);
-
         Production::create([
             'production_number' => 'PRD-'.$today->format('Ymd').'-0401',
-            'production_plan_detail_id' => $detail->id,
+            'production_plan_detail_id' => $futureDetail->id,
             'created_by' => $this->produksi->id,
             'production_date' => $today,
-            'actual_quantity' => 10,
+            'actual_quantity' => 15,
             'status' => 'completed',
         ]);
 
+        // Target hari ini tetap 20 (bukan 70), realisasi masak hari ini = 25 (10 + 15), efisiensi jadwal = 50%
         $dashboard = $this->actingAs($this->owner)->get(route('owner.dashboard', ['periode' => 'today']));
         $dashboard->assertOk()
-            ->assertSee('Pencapaian 100% dari target 10 porsi');
+            ->assertSee('Pencapaian 50% dari target 20 porsi (termasuk 15 porsi realisasi awal)');
 
         $monitoring = $this->actingAs($this->owner)->get(route('owner.production-monitoring.index', ['period' => 'today']));
         $monitoring->assertOk()
-            ->assertSeeText($plan->plan_number)
-            ->assertViewHas('totalPlannedPortions', 10)
-            ->assertViewHas('totalActualPortions', 10)
+            ->assertSeeText($todayPlan->plan_number)
+            ->assertSeeText($futurePlan->plan_number)
+            ->assertViewHas('totalPlannedPortions', 20)
+            ->assertViewHas('totalActualPortions', 25)
+            ->assertViewHas('earlyRealizedPortions', 15)
+            ->assertViewHas('overallEfficiencyRate', 50.0)
+            ->assertViewHas('activeBatchCount', 1)
             ->assertViewHas('completedBatchCount', 1);
     }
 }

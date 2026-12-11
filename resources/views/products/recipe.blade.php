@@ -73,9 +73,10 @@
                     <dd class="mt-1.5 text-body font-medium text-ink">{{ $product->formattedPrice() }} / {{ $unitLabel }}</dd>
                 </div>
                 <div class="rounded-input border border-line bg-primary/5 p-4">
-                    <dt class="text-label uppercase text-muted">Estimasi HPP / {{ $unitLabel }}</dt>
+                    <dt class="text-label uppercase text-muted">Estimasi HPP Bahan / {{ $unitLabel }}</dt>
                     <dd class="mt-1.5 text-body font-semibold text-primary" x-text="formatRupiah(totalHpp())">Rp 0</dd>
-                    <dd class="mt-0.5 text-small" :class="marginAmount() >= 0 ? 'text-success-text' : 'text-danger-text'" x-text="`Margin: ${formatRupiah(marginAmount())} (${marginPercent()}%)`"></dd>
+                    <dd class="mt-0.5 text-small" :class="sellingPrice <= 0 ? 'text-muted' : (marginAmount() >= 0 ? 'text-success-text' : 'text-danger-text')" x-text="sellingPrice <= 0 ? 'Estimasi Margin Kotor Bahan: Harga jual belum diatur' : `Estimasi Margin Kotor Bahan: ${formatRupiah(marginAmount())} (${marginPercent()}%)`"></dd>
+                    <p class="mt-0.5 text-[11px] text-muted">HPP bahan baku saja — belum termasuk tenaga kerja &amp; overhead.</p>
                 </div>
             </dl>
         </x-card>
