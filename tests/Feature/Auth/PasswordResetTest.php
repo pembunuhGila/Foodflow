@@ -37,16 +37,49 @@ class PasswordResetTest extends TestCase
         ]);
     }
 
-    public function test_user_cannot_submit_reset_request_with_unregistered_email(): void
+    public function test_unregistered_email_returns_uniform_response_without_creating_reset_request(): void
     {
-        $response = $this->post('/forgot-password', [
+        $user = User::factory()->create(['email' => 'terdaftar@foodflow.test']);
+
+        $registeredResponse = $this->post('/forgot-password', [
+            'email' => $user->email,
+        ]);
+
+        $unregisteredResponse = $this->post('/forgot-password', [
             'email' => 'tidakada@foodflow.test',
         ]);
 
-        $response->assertSessionHasErrors('email');
+        $unregisteredResponse->assertSessionDoesntHaveErrors('email');
+        $unregisteredResponse->assertSessionHas('status', $registeredResponse->getSession()->get('status'));
         $this->assertDatabaseMissing('password_reset_requests', [
             'email' => 'tidakada@foodflow.test',
         ]);
+    }
+
+    public function test_forgot_password_is_rate_limited_regardless_of_email_case(): void
+    {
+        $variants = [
+            'enum.t1@example.com',
+            'ENUM.T1@EXAMPLE.COM',
+            'Enum.T1@example.com',
+            'eNuM.t1@Example.com',
+            'enum.t1@EXAMPLE.com',
+        ];
+
+        foreach ($variants as $index => $variant) {
+            $response = $this->post('/forgot-password', [
+                'email' => $variant,
+            ]);
+
+            $response->assertStatus(302);
+            $this->assertSame((string) (4 - $index), $response->headers->get('X-RateLimit-Remaining'));
+        }
+
+        $blockedResponse = $this->post('/forgot-password', [
+            'email' => 'ENUM.t1@example.com',
+        ]);
+
+        $blockedResponse->assertStatus(429);
     }
 
     public function test_admin_can_view_password_reset_requests_list(): void

@@ -162,4 +162,36 @@ class AuthenticationTest extends TestCase
             'email' => 'Format alamat email tidak valid. Contoh: nama@foodflow.test.',
         ]);
     }
+
+    public function test_login_throttle_cannot_be_bypassed_with_email_case_variations(): void
+    {
+        User::factory()->create([
+            'email' => 'blk.t1@example.com',
+        ]);
+
+        $variants = [
+            'blk.t1@example.com',
+            'BLK.T1@EXAMPLE.COM',
+            'Blk.T1@example.com',
+            'bLk.t1@Example.com',
+            'blk.t1@EXAMPLE.com',
+        ];
+
+        foreach ($variants as $index => $variant) {
+            $response = $this->post('/login', [
+                'email' => $variant,
+                'password' => 'wrong-password',
+            ]);
+
+            $response->assertStatus(302);
+            $this->assertSame((string) (4 - $index), $response->headers->get('X-RateLimit-Remaining'));
+        }
+
+        $blockedResponse = $this->post('/login', [
+            'email' => 'BLK.t1@example.com',
+            'password' => 'wrong-password',
+        ]);
+
+        $blockedResponse->assertStatus(429);
+    }
 }

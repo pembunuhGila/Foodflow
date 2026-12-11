@@ -8,6 +8,7 @@ use App\Models\PasswordResetRequest;
 use App\Models\User;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 use Illuminate\View\View;
 
@@ -23,8 +24,8 @@ class PasswordResetLinkController extends Controller
     }
 
     /**
-     * Tangani pengajuan pemulihan password oleh pengguna.
-     * Sesuai UC-02: Lupa Password Langkah 3, 4, 5 & Alur Alternatif 4a.
+     * Tangani pengajuan pemulihan password oleh pengguna dengan respons seragam
+     * untuk mencegah enumerasi akun terdaftar.
      *
      * @throws ValidationException
      */
@@ -37,28 +38,24 @@ class PasswordResetLinkController extends Controller
             'email.email' => 'Format alamat email tidak valid.',
         ]);
 
-        $user = User::where('email', $request->email)->first();
+        $normalizedEmail = Str::lower(trim((string) $request->input('email')));
+        $user = User::whereRaw('LOWER(email) = ?', [$normalizedEmail])->first();
 
-        // Alur Alternatif 4a: Email tidak terdaftar
-        if (! $user) {
-            throw ValidationException::withMessages([
-                'email' => 'Alamat email tidak ditemukan dalam sistem.',
-            ]);
+        if ($user) {
+            // Catat permohonan pemulihan password untuk diperiksa oleh Admin
+            PasswordResetRequest::updateOrCreate(
+                [
+                    'user_id' => $user->id,
+                    'status' => PasswordResetStatus::Diajukan,
+                ],
+                [
+                    'email' => $user->email,
+                    'created_at' => now(),
+                    'updated_at' => now(),
+                ]
+            );
         }
 
-        // Catat permohonan pemulihan password untuk diperiksa oleh Admin
-        PasswordResetRequest::updateOrCreate(
-            [
-                'user_id' => $user->id,
-                'status' => PasswordResetStatus::Diajukan,
-            ],
-            [
-                'email' => $user->email,
-                'created_at' => now(),
-                'updated_at' => now(),
-            ]
-        );
-
-        return back()->with('status', 'Permintaan pemulihan kata sandi telah dikirimkan kepada Admin. Admin akan memeriksa dan menyiapkan kata sandi baru untuk akun Anda.');
+        return back()->with('status', 'Jika alamat email tersebut terdaftar di sistem, permintaan pemulihan kata sandi telah diteruskan kepada Admin.');
     }
 }
