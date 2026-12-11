@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Services\UnitConverter;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
@@ -83,6 +84,79 @@ class Product extends Model
     public function totalMacroNutrients(): float
     {
         return (float) $this->protein + (float) $this->fat + (float) $this->carbohydrates;
+    }
+
+    /**
+     * Hitung estimasi HPP (Harga Pokok Produksi) per 1 satuan menu berdasarkan resep dan harga bahan aktual.
+     *
+     * @return array{
+     *     hpp: float,
+     *     margin: float,
+     *     margin_percent: float,
+     *     missing_price_count: int,
+     *     item_costs: array<int, array{unit_cost: float, converted_quantity: float, line_cost: float, has_price: bool}>
+     * }
+     */
+    public function calculateHppBreakdown(?UnitConverter $converter = null): array
+    {
+        $converter ??= app(UnitConverter::class);
+
+        if (! $this->relationLoaded('recipeItems')) {
+            $this->load('recipeItems.ingredient.purchaseOrderDetails');
+        }
+
+        $totalHpp = 0.0;
+        $missingPriceCount = 0;
+        $itemCosts = [];
+
+        foreach ($this->recipeItems as $item) {
+            $ingredient = $item->ingredient;
+            $unitCost = $ingredient ? $ingredient->effective_unit_cost : 0.0;
+            $hasPrice = $unitCost > 0;
+
+            if (! $hasPrice) {
+                $missingPriceCount++;
+            }
+
+            $convertedQty = (float) $item->quantity_per_unit;
+            if ($ingredient && $item->unit && $ingredient->unit) {
+                $converted = $converter->convert($item->quantity_per_unit, $item->unit, $ingredient->unit);
+                if ($converted !== null) {
+                    $convertedQty = $converted;
+                }
+            }
+
+            $lineCost = $hasPrice ? round($convertedQty * $unitCost, 2) : 0.0;
+            $totalHpp += $lineCost;
+
+            $itemCosts[$item->id] = [
+                'unit_cost' => round($unitCost, 2),
+                'converted_quantity' => round($convertedQty, 4),
+                'line_cost' => $lineCost,
+                'has_price' => $hasPrice,
+            ];
+        }
+
+        $totalHpp = round($totalHpp, 2);
+        $sellingPrice = (float) ($this->selling_price ?? 0);
+        $margin = round($sellingPrice - $totalHpp, 2);
+        $marginPercent = $sellingPrice > 0 ? round(($margin / $sellingPrice) * 100, 1) : 0.0;
+
+        return [
+            'hpp' => $totalHpp,
+            'margin' => $margin,
+            'margin_percent' => $marginPercent,
+            'missing_price_count' => $missingPriceCount,
+            'item_costs' => $itemCosts,
+        ];
+    }
+
+    /**
+     * Hitung estimasi HPP per 1 satuan menu.
+     */
+    public function calculateHpp(?UnitConverter $converter = null): float
+    {
+        return $this->calculateHppBreakdown($converter)['hpp'];
     }
 
     /**

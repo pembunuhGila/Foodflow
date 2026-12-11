@@ -24,6 +24,7 @@ class ProductionMaterialUsage extends Model
         'actual_quantity',
         'difference_quantity',
         'unit',
+        'unit_cost',
         'notes',
         'recorded_by',
     ];
@@ -34,6 +35,7 @@ class ProductionMaterialUsage extends Model
             'planned_quantity' => 'decimal:3',
             'actual_quantity' => 'decimal:3',
             'difference_quantity' => 'decimal:3',
+            'unit_cost' => 'decimal:2',
         ];
     }
 

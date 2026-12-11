@@ -75,6 +75,34 @@
                         <dd class="mt-1.5 text-body font-medium capitalize text-ink">{{ $unitLabel }}</dd>
                     </div>
 
+                    <div class="rounded-input border border-line bg-primary/5 p-4">
+                        <dt class="text-label uppercase text-muted">Estimasi HPP / {{ $unitLabel }}</dt>
+                        <dd class="mt-1.5 flex flex-wrap items-center gap-2 text-body font-semibold text-ink">
+                            @if ($product->recipeItems->isEmpty())
+                                <span class="text-muted">Belum ada resep</span>
+                            @else
+                                <span>Rp {{ number_format($hppBreakdown['hpp'], 0, ',', '.') }}</span>
+                                @if ($hppBreakdown['missing_price_count'] > 0)
+                                    <span class="rounded-full bg-warning-bg px-2 py-0.5 text-[11px] font-medium text-warning-text">
+                                        {{ $hppBreakdown['missing_price_count'] }} bahan belum ada harga
+                                    </span>
+                                @endif
+                            @endif
+                        </dd>
+                    </div>
+
+                    <div class="rounded-input border border-line bg-primary/5 p-4">
+                        <dt class="text-label uppercase text-muted">Estimasi Margin Kotor</dt>
+                        <dd class="mt-1.5 text-body font-semibold {{ $hppBreakdown['margin'] >= 0 ? 'text-success-text' : 'text-danger-text' }}">
+                            @if ($product->recipeItems->isEmpty())
+                                <span class="font-medium text-muted">-</span>
+                            @else
+                                Rp {{ number_format($hppBreakdown['margin'], 0, ',', '.') }}
+                                <span class="text-small font-medium">({{ number_format($hppBreakdown['margin_percent'], 1, ',', '.') }}%)</span>
+                            @endif
+                        </dd>
+                    </div>
+
                     <div class="rounded-input border border-line bg-primary/5 p-4 md:col-span-2">
                         <dt class="text-label uppercase text-muted">Deskripsi Menu &amp; Saran Penyajian</dt>
                         <dd class="mt-1.5 text-body font-medium text-ink">
@@ -147,10 +175,15 @@
                             <th scope="col" class="px-6 py-3.5 text-left text-label uppercase text-muted">Takaran / 1 {{ $unitLabel }}</th>
                             <th scope="col" class="px-6 py-3.5 text-left text-label uppercase text-muted">Satuan Resep</th>
                             <th scope="col" class="px-6 py-3.5 text-left text-label uppercase text-muted">Satuan Baku Gudang</th>
+                            <th scope="col" class="px-6 py-3.5 text-right text-label uppercase text-muted">Harga Satuan</th>
+                            <th scope="col" class="px-6 py-3.5 text-right text-label uppercase text-muted">Biaya / 1 {{ $unitLabel }}</th>
                         </tr>
                     </thead>
                     <tbody class="divide-y divide-line bg-white">
                         @foreach ($product->recipeItems as $index => $item)
+                        @php
+                            $costInfo = $hppBreakdown['item_costs'][$item->id] ?? ['unit_cost' => 0, 'line_cost' => 0, 'has_price' => false];
+                        @endphp
                         <tr class="transition hover:bg-primary/5">
                             <td class="px-6 py-4 text-center text-small text-muted">{{ $index + 1 }}</td>
                             <td class="whitespace-nowrap px-6 py-4">
@@ -166,6 +199,20 @@
                             </td>
                             <td class="whitespace-nowrap px-6 py-4 text-ink">{{ $item->unit }}</td>
                             <td class="whitespace-nowrap px-6 py-4 text-muted">{{ $item->ingredient->unit }}</td>
+                            <td class="whitespace-nowrap px-6 py-4 text-right text-muted">
+                                @if ($costInfo['has_price'])
+                                    Rp {{ number_format($costInfo['unit_cost'], 0, ',', '.') }} / {{ $item->ingredient->unit }}
+                                @else
+                                    <span class="italic text-warning-text">Harga belum diatur</span>
+                                @endif
+                            </td>
+                            <td class="whitespace-nowrap px-6 py-4 text-right font-medium text-ink">
+                                @if ($costInfo['has_price'])
+                                    Rp {{ number_format($costInfo['line_cost'], 0, ',', '.') }}
+                                @else
+                                    <span class="text-muted">-</span>
+                                @endif
+                            </td>
                         </tr>
                         @endforeach
                     </tbody>
@@ -174,7 +221,10 @@
 
             <div class="flex flex-col gap-2 border-t border-line bg-primary/5 px-6 py-4 text-small text-muted sm:flex-row sm:items-center sm:justify-between">
                 <span>Total: <span class="font-medium text-ink">{{ $product->recipeItems->count() }}</span> jenis bahan baku mentah terdaftar.</span>
-                <span>Resep ini siap digunakan oleh kalkulator bahan produksi.</span>
+                <span class="font-medium text-ink">
+                    Estimasi Total HPP / {{ $unitLabel }}:
+                    <span class="font-semibold text-primary">Rp {{ number_format($hppBreakdown['hpp'], 0, ',', '.') }}</span>
+                </span>
             </div>
             @else
             <div class="px-6 py-12 text-center">

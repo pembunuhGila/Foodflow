@@ -238,4 +238,40 @@ class ProductRecipeTest extends TestCase
         $response->assertDontSee('0.1000000');
         $response->assertSee('0.1');
     }
+
+    public function test_product_detail_and_recipe_builder_display_accurate_hpp_and_gross_margin(): void
+    {
+        $this->ingredient1->update(['unit' => 'kg', 'standard_price' => 20000]);
+        $this->ingredient2->update(['unit' => 'kg', 'standard_price' => 0]);
+
+        $this->product->ingredients()->attach([
+            $this->ingredient1->id => [
+                'quantity_per_unit' => 200,
+                'unit' => 'gram',
+            ],
+            $this->ingredient2->id => [
+                'quantity_per_unit' => 0.1,
+                'unit' => 'kg',
+            ],
+        ]);
+
+        // 200 gram (= 0.2 kg) x Rp 20.000 = Rp 4.000 HPP; Harga jual Rp 28.000 => Margin Rp 24.000
+        $show = $this->actingAs($this->admin)->get(route('products.show', $this->product));
+        $show->assertOk()
+            ->assertSee('Estimasi HPP')
+            ->assertSee('Rp 4.000')
+            ->assertSee('Rp 24.000')
+            ->assertSee('1 bahan belum ada harga')
+            ->assertSee('Harga belum diatur');
+
+        $recipe = $this->actingAs($this->produksi)->get(route('products.recipe.edit', $this->product));
+        $recipe->assertOk()
+            ->assertSee('Estimasi HPP')
+            ->assertSee('\u0022unit_cost\u0022:20000', false)
+            ->assertViewHas('availableIngredients', function ($ingredients): bool {
+                $first = $ingredients->firstWhere('id', $this->ingredient1->id);
+
+                return $first !== null && (float) ($first['unit_cost'] ?? 0) === 20000.0;
+            });
+    }
 }

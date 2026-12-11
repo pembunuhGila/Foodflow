@@ -238,4 +238,29 @@ class SeoOptimizationTest extends TestCase
 
         $this->get('/pesan')->assertRedirect('/#kontak');
     }
+
+    public function test_homepage_uses_lightweight_webp_images_nonblocking_fonts_and_accessible_targets(): void
+    {
+        $landing = $this->get('/');
+
+        $landing->assertOk();
+        $landing->assertSee('images/menu/sate-thumb.webp', false);
+        $landing->assertSee('images/menu/nasi-lemak.webp', false);
+        $landing->assertSee('images/menu/ayam-bakar.webp', false);
+        $landing->assertSee('images/menu/sate.webp', false);
+        $landing->assertSee('images/menu/tumpeng.webp', false);
+        $landing->assertSee('images/menu/nasi-goreng.webp', false);
+
+        $landing->assertDontSee('images/menu/Nasi lemak.png', false);
+        $landing->assertDontSee('images/menu/Nasi Goreng.png', false);
+        $landing->assertDontSee('images/menu/sate.png', false);
+        $landing->assertDontSee('images/menu/tumpeng.png', false);
+        $landing->assertDontSee('images/menu/Ayam bakar.png', false);
+        $landing->assertDontSee('Alex+Brush', false);
+        $landing->assertDontSee('Cormorant+Garamond', false);
+
+        $landing->assertSee('min-h-[44px] min-w-[44px]', false);
+        $landing->assertSee('h-11 w-11 items-center justify-center', false);
+        $landing->assertSee('loading="lazy" decoding="async"', false);
+    }
 }

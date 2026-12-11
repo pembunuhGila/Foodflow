@@ -34,7 +34,9 @@ class ProductionMaterialUsageController extends Controller
         $totalActualCost = 0.0;
 
         foreach ($productionPlan->materialUsages as $usage) {
-            $unitCost = $usage->ingredient?->estimated_cost_per_unit ?? 15000.0;
+            $unitCost = $usage->unit_cost !== null
+                ? (float) $usage->unit_cost
+                : ($usage->ingredient?->estimated_cost_per_unit ?? 0.0);
             $plannedCost = (float) $usage->planned_quantity * $unitCost;
             $actualCost = (float) $usage->actual_quantity * $unitCost;
             $costDiff = $actualCost - $plannedCost;
@@ -113,21 +115,39 @@ class ProductionMaterialUsageController extends Controller
         ]);
 
         DB::transaction(function () use ($validated, $productionPlan, $request) {
+            $ingredientIds = collect($validated['items'])->pluck('ingredient_id')->unique()->all();
+            $ingredients = Ingredient::with('purchaseOrderDetails')->whereIn('id', $ingredientIds)->get()->keyBy('id');
+            $existingUsages = ProductionMaterialUsage::query()
+                ->where('production_plan_id', $productionPlan->id)
+                ->whereIn('ingredient_id', $ingredientIds)
+                ->get()
+                ->keyBy('ingredient_id');
+
             foreach ($validated['items'] as $item) {
+                $ingredientId = (int) $item['ingredient_id'];
                 $planned = (float) $item['planned_quantity'];
                 $actual = (float) $item['actual_quantity'];
                 $difference = round($actual - $planned, 3);
+                $existing = $existingUsages->get($ingredientId);
+                $ingredient = $ingredients->get($ingredientId);
+
+                $snapshotCost = ($existing && $existing->unit_cost !== null)
+                    ? (float) $existing->unit_cost
+                    : (($ingredient?->effective_unit_cost ?? 0.0) > 0
+                        ? (float) $ingredient->effective_unit_cost
+                        : ($ingredient?->estimated_cost_per_unit ?? 0.0));
 
                 ProductionMaterialUsage::updateOrCreate(
                     [
                         'production_plan_id' => $productionPlan->id,
-                        'ingredient_id' => (int) $item['ingredient_id'],
+                        'ingredient_id' => $ingredientId,
                     ],
                     [
                         'planned_quantity' => $planned,
                         'actual_quantity' => $actual,
                         'difference_quantity' => $difference,
                         'unit' => $item['unit'],
+                        'unit_cost' => round($snapshotCost, 2),
                         'notes' => $item['notes'] ?? null,
                         'recorded_by' => $request->user()->id,
                     ]

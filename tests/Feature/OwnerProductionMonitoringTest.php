@@ -256,4 +256,46 @@ class OwnerProductionMonitoringTest extends TestCase
         $responseAll->assertOk();
         $responseAll->assertViewHas('activeBatchCount', 1);
     }
+
+    public function test_owner_dashboard_and_monitoring_today_include_plans_realized_today_for_future_schedule(): void
+    {
+        $today = Carbon::today();
+        $futureDate = $today->copy()->addDays(3);
+
+        $product = Product::factory()->create(['name' => 'Paket Kotak Realisasi Hari Ini']);
+
+        $plan = ProductionPlan::create([
+            'plan_number' => 'PLN-'.$today->format('Ymd').'-0401',
+            'plan_date' => $today,
+            'production_date' => $futureDate,
+            'status' => ProductionPlanStatus::Completed,
+            'created_by' => $this->produksi->id,
+        ]);
+
+        $detail = ProductionPlanDetail::create([
+            'production_plan_id' => $plan->id,
+            'product_id' => $product->id,
+            'planned_quantity' => 10,
+        ]);
+
+        Production::create([
+            'production_number' => 'PRD-'.$today->format('Ymd').'-0401',
+            'production_plan_detail_id' => $detail->id,
+            'created_by' => $this->produksi->id,
+            'production_date' => $today,
+            'actual_quantity' => 10,
+            'status' => 'completed',
+        ]);
+
+        $dashboard = $this->actingAs($this->owner)->get(route('owner.dashboard', ['periode' => 'today']));
+        $dashboard->assertOk()
+            ->assertSee('Pencapaian 100% dari target 10 porsi');
+
+        $monitoring = $this->actingAs($this->owner)->get(route('owner.production-monitoring.index', ['period' => 'today']));
+        $monitoring->assertOk()
+            ->assertSeeText($plan->plan_number)
+            ->assertViewHas('totalPlannedPortions', 10)
+            ->assertViewHas('totalActualPortions', 10)
+            ->assertViewHas('completedBatchCount', 1);
+    }
 }

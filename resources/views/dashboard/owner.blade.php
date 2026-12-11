@@ -33,9 +33,16 @@
 
     // ---------- Produksi ----------
     $validStatuses = ['scheduled', 'in_progress', 'completed'];
-    $plans = \App\Models\ProductionPlan::with('details.product')
-    ->whereDate('production_date', '>=', $fromStr)
-    ->whereDate('production_date', '<=', $toStr)
+    $plans = \App\Models\ProductionPlan::with(['details.product', 'details.production'])
+        ->where(function ($q) use ($fromStr, $toStr) {
+            $q->where(function ($sq) use ($fromStr, $toStr) {
+                $sq->whereDate('production_date', '>=', $fromStr)
+                    ->whereDate('production_date', '<=', $toStr);
+            })->orWhereHas('details.production', function ($pq) use ($fromStr, $toStr) {
+                $pq->whereDate('production_date', '>=', $fromStr)
+                    ->whereDate('production_date', '<=', $toStr);
+            });
+        })
         ->get();
         $validPlans = $plans->filter(fn ($p) => in_array($val($p->status), $validStatuses, true));
         $target = (int) $validPlans->sum(fn ($p) => $p->totalPlannedQuantity());
@@ -55,21 +62,42 @@
 
         // Tren harian (7 hari, atau awal bulan sampai hari ini)
         $chartStart = $periode === 'month' ? $today->copy()->startOfMonth() : $today->copy()->subDays(6)->startOfDay();
-        $chartPlans = \App\Models\ProductionPlan::with('details')
-        ->whereDate('production_date', '>=', $chartStart->toDateString())
-        ->whereDate('production_date', '<=', $toStr)
+        $chartStartStr = $chartStart->toDateString();
+        $chartValidPlans = \App\Models\ProductionPlan::with('details.production')
+            ->where(function ($q) use ($chartStartStr, $toStr) {
+                $q->where(function ($sq) use ($chartStartStr, $toStr) {
+                    $sq->whereDate('production_date', '>=', $chartStartStr)
+                        ->whereDate('production_date', '<=', $toStr);
+                })->orWhereHas('details.production', function ($pq) use ($chartStartStr, $toStr) {
+                    $pq->whereDate('production_date', '>=', $chartStartStr)
+                        ->whereDate('production_date', '<=', $toStr);
+                });
+            })
             ->get()
-            ->filter(fn ($p) => in_array($val($p->status), $validStatuses, true))
-            ->groupBy(fn ($p) => $p->production_date?->toDateString());
-            $trend = [];
-            for ($d = $chartStart->copy(); $d->lte($today); $d->addDay()) {
-            $dayPlans = $chartPlans->get($d->toDateString(), collect());
+            ->filter(fn ($p) => in_array($val($p->status), $validStatuses, true));
+
+        $chartPlans = $chartValidPlans->groupBy(fn ($p) => $p->production_date?->toDateString());
+        $trend = [];
+        for ($d = $chartStart->copy(); $d->lte($today); $d->addDay()) {
+            $dayKey = $d->toDateString();
+            $dayPlans = $chartPlans->get($dayKey, collect());
+            $dayActual = (int) $chartValidPlans->sum(function ($plan) use ($dayKey) {
+                return $plan->details->sum(function ($detail) use ($plan, $dayKey) {
+                    $prod = $detail->production;
+                    if (! $prod) {
+                        return 0;
+                    }
+                    $recordedDate = ($prod->production_date ?? $plan->production_date)?->toDateString();
+
+                    return $recordedDate === $dayKey ? (int) $prod->actual_quantity : 0;
+                });
+            });
             $trend[] = [
-            'label' => $d->copy()->locale('id')->translatedFormat('d M'),
-            'target' => (int) $dayPlans->sum(fn ($p) => $p->totalPlannedQuantity()),
-            'actual' => (int) $dayPlans->sum(fn ($p) => $p->totalActualQuantity()),
+                'label' => $d->copy()->locale('id')->translatedFormat('d M'),
+                'target' => (int) $dayPlans->sum(fn ($p) => $p->totalPlannedQuantity()),
+                'actual' => $dayActual,
             ];
-            }
+        }
 
             // Menu terbanyak
             $menuTotals = $validPlans

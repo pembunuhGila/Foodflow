@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Enums\ProductionPlanStatus;
 use App\Http\Requests\StoreProductionRealizationRequest;
+use App\Models\Ingredient;
 use App\Models\Production;
 use App\Models\ProductionMaterialUsage;
 use App\Models\ProductionPlan;
@@ -221,25 +222,43 @@ class ProductionRealizationController extends Controller
 
             // Simpan pemakaian bahan aktual (opsional, untuk metrik Efisiensi Bahan & Varians Biaya)
             if (! empty($validated['material_usages']) && is_array($validated['material_usages'])) {
+                $usageIngredientIds = collect($validated['material_usages'])->pluck('ingredient_id')->filter()->unique()->all();
+                $usageIngredients = Ingredient::with('purchaseOrderDetails')->whereIn('id', $usageIngredientIds)->get()->keyBy('id');
+                $existingUsages = ProductionMaterialUsage::query()
+                    ->where('production_plan_id', $productionPlan->id)
+                    ->whereIn('ingredient_id', $usageIngredientIds)
+                    ->get()
+                    ->keyBy('ingredient_id');
+
                 foreach ($validated['material_usages'] as $usageItem) {
                     if (! isset($usageItem['actual_quantity']) || $usageItem['actual_quantity'] === '' || $usageItem['actual_quantity'] === null) {
                         continue;
                     }
 
+                    $ingredientId = (int) $usageItem['ingredient_id'];
                     $plannedQty = round((float) ($usageItem['planned_quantity'] ?? 0), 3);
                     $actualQty = round((float) $usageItem['actual_quantity'], 3);
                     $diffQty = round($actualQty - $plannedQty, 3);
+                    $existingUsage = $existingUsages->get($ingredientId);
+                    $ingredient = $usageIngredients->get($ingredientId);
+
+                    $snapshotCost = ($existingUsage && $existingUsage->unit_cost !== null)
+                        ? (float) $existingUsage->unit_cost
+                        : (($ingredient?->effective_unit_cost ?? 0.0) > 0
+                            ? (float) $ingredient->effective_unit_cost
+                            : ($ingredient?->estimated_cost_per_unit ?? 0.0));
 
                     ProductionMaterialUsage::updateOrCreate(
                         [
                             'production_plan_id' => $productionPlan->id,
-                            'ingredient_id' => (int) $usageItem['ingredient_id'],
+                            'ingredient_id' => $ingredientId,
                         ],
                         [
                             'planned_quantity' => $plannedQty,
                             'actual_quantity' => $actualQty,
                             'difference_quantity' => $diffQty,
                             'unit' => $usageItem['unit'] ?? 'kg',
+                            'unit_cost' => round($snapshotCost, 2),
                             'notes' => $usageItem['notes'] ?? null,
                             'recorded_by' => $userId,
                         ]
