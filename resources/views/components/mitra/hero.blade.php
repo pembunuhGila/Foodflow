@@ -50,7 +50,7 @@ $thumb = file_exists(public_path('images/menu/sate.png')) ? asset('images/menu/s
                 <span class="absolute right-[8%] top-[6%] z-10 hidden -rotate-6 rounded-full bg-primary px-5 py-2 font-display text-body font-extrabold uppercase text-white shadow-lg md:block">Ayo pesan!</span>
                 <h1 id="hero-judul">
                     <span class="kh-title block text-[clamp(3.75rem,13.5vw,15rem)] xl:text-[clamp(5.5rem,16vw,18rem)] leading-[.84] [text-shadow:0_4px_30px_rgba(0,0,0,.35)]">{{ $kata }}</span>
-                    <span class="sr-only">{{ $mitra['nama'] }}, katering {{ $mitra['kota'] }}</span>
+                    <span class="sr-only">FoodFlow ERP Katering — {{ $mitra['nama'] }}, katering {{ $mitra['kota'] }}</span>
                 </h1>
             </div>
 
