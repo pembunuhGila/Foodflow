@@ -26,8 +26,10 @@ class SeoOptimizationTest extends TestCase
         $response->assertSee('<meta property="og:locale" content="id_ID">', false);
         $response->assertSee('<meta property="og:image" content="'.asset('images/og-foodflow.png').'">', false);
         $response->assertSee('<meta name="twitter:card" content="summary_large_image">', false);
+        $response->assertSee('<link rel="icon" href="'.asset('favicon.ico').'" sizes="any">', false);
         $response->assertSee('<link rel="icon" type="image/png" href="'.asset('images/Logo.png').'">', false);
         $response->assertSee('<link rel="manifest" href="'.asset('site.webmanifest').'">', false);
+        $response->assertDontSee('6281234567890', false);
     }
 
     public function test_landing_page_outputs_valid_json_ld_structured_data(): void
@@ -75,13 +77,13 @@ class SeoOptimizationTest extends TestCase
         $this->assertLessThanOrEqual(160, mb_strlen($descMatch[1]));
     }
 
-    public function test_login_page_allows_search_engine_indexing_and_passes_accessibility_checks(): void
+    public function test_login_page_prevents_search_engine_indexing_and_passes_accessibility_checks(): void
     {
         $response = $this->get('/login');
         $html = (string) $response->getContent();
 
         $response->assertOk();
-        $response->assertSee('<meta name="robots" content="index, follow">', false);
+        $response->assertSee('<meta name="robots" content="noindex, nofollow">', false);
         $response->assertDontSee('<h2', false);
         $response->assertSee('flex h-11 w-11 -translate-y-1/2', false);
         $response->assertSee(route('account-request.create'), false);
@@ -111,15 +113,19 @@ class SeoOptimizationTest extends TestCase
         $robotsPath = public_path('robots.txt');
         $manifestPath = public_path('site.webmanifest');
         $ogImagePath = public_path('images/og-foodflow.png');
+        $faviconPath = public_path('favicon.ico');
 
         $this->assertFileExists($robotsPath);
         $this->assertFileExists($manifestPath);
         $this->assertFileExists($ogImagePath);
+        $this->assertFileExists($faviconPath);
         $this->assertGreaterThan(0, filesize($ogImagePath));
+        $this->assertGreaterThan(0, filesize($faviconPath));
+        $this->assertSame("\x00\x00\x01\x00", substr((string) file_get_contents($faviconPath), 0, 4));
 
         $robots = file_get_contents($robotsPath);
         $this->assertStringContainsString('Allow: /', (string) $robots);
-        $this->assertStringNotContainsString('Disallow: /login', (string) $robots);
+        $this->assertStringContainsString('Disallow: /login', (string) $robots);
         $this->assertStringContainsString('Disallow: /admin/', (string) $robots);
         $this->assertStringContainsString('Disallow: /dashboard', (string) $robots);
         $this->assertStringContainsString('Sitemap: https://foodflow-app.duckdns.org/sitemap.xml', (string) $robots);
@@ -228,6 +234,8 @@ class SeoOptimizationTest extends TestCase
         $sitemap->assertOk();
         $sitemap->assertSee(route('pages.about-foodflow'), false);
         $sitemap->assertSee(route('pages.features-foodflow'), false);
-        $sitemap->assertSee(route('login'), false);
+        $sitemap->assertDontSee(route('login'), false);
+
+        $this->get('/pesan')->assertRedirect('/#kontak');
     }
 }

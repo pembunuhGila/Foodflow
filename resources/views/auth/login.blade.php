@@ -1,4 +1,4 @@
-<x-guest-layout robots="index, follow">
+<x-guest-layout>
     <x-slot name="back">
         <a href="{{ route('welcome') }}" class="inline-flex items-center gap-1.5 py-1 text-xs font-semibold text-slate-600 transition-colors hover:text-primary">
             <x-icon name="arrow-left" class="h-3.5 w-3.5" />

@@ -38,12 +38,6 @@ class SitemapController extends Controller
                 'changefreq' => 'monthly',
                 'priority' => '0.9',
             ],
-            [
-                'loc' => route('login'),
-                'lastmod' => $lastModFor('views/auth/login.blade.php'),
-                'changefreq' => 'monthly',
-                'priority' => '0.6',
-            ],
         ];
 
         $xmlLines = [

@@ -1,27 +1,28 @@
 @php
-// ============ DATA MITRA: edit bagian ini saja ============
+// ============ DATA MITRA: terpusat dari config/mitra.php ============
+$mitraConfig = config('mitra');
 $mitra = [
-'nama' => 'Dapur Tiara',
-'kota' => 'Kota Kediri',
-'logo' => 'images/Mitra.png',
-'wa' => 'https://wa.me/6281234567890',
-'telp' => '(0341) 491-234',
-'telp_href' => '+62341491234',
-'email' => 'kontak@foodflow-catering.id',
-'alamat' => 'Jl. Perintis Kemerdekaan No. 85, Kota Kediri 64127',
-'jam' => 'Setiap Hari, 04.00 – 16.00 WIB',
-'hero_kata' => 'Katering', // kata raksasa di hero
-'tagline'=> 'Katering nasi kotak, prasmanan, dan acara instansi dari dapur di Kediri.',
+    'nama' => $mitraConfig['name'],
+    'kota' => $mitraConfig['city'],
+    'logo' => $mitraConfig['logo'],
+    'wa' => $mitraConfig['whatsapp_url'],
+    'telp' => $mitraConfig['phone_display'],
+    'telp_href' => $mitraConfig['phone_href'],
+    'email' => $mitraConfig['email'],
+    'alamat' => $mitraConfig['address'],
+    'jam' => $mitraConfig['hours_label'],
+    'hero_kata' => 'Katering', // kata raksasa di hero
+    'tagline' => 'Katering nasi kotak, prasmanan, dan acara instansi dari dapur di Kediri.',
 ];
 
-$nav = [['#beranda', 'Beranda'], ['#menu', 'Menu & Paket'], ['#alur', 'Cara Kerja'], ['#kontak', 'Kontak']];
+$nav = [['#beranda', 'Beranda'], ['#menu-pilihan', 'Menu & Paket'], ['#alur', 'Cara Kerja'], ['#kontak', 'Kontak']];
 
 // Sesuaikan angka dengan data riil mitra sebelum dipublikasikan
 $stats = [
-['package', '1.500+', 'Porsi / Hari', 'Rata-rata produksi harian'],
-['users', '14+', 'Instansi & Mitra', 'Sekolah, korporat & event'],
-['check', '99.2%', 'Ketepatan Waktu', 'Pengiriman sebelum acara'],
-['clock', '04.00–16.00', 'Jam Operasional', 'Setiap hari'],
+    ['package', '1.500+', 'Porsi / Hari', 'Rata-rata produksi harian'],
+    ['users', '14+', 'Instansi & Mitra', 'Sekolah, korporat & event'],
+    ['check', '99.2%', 'Ketepatan Waktu', 'Pengiriman sebelum acara'],
+    ['clock', $mitraConfig['hours_opens'].'–'.$mitraConfig['hours_closes'], 'Jam Operasional', 'Setiap hari'],
 ];
 $profile = [
 ['Nama Unit Usaha', 'Dapur Sentral '.$mitra['nama']],
@@ -64,7 +65,7 @@ $seoSchema = [
 'image' => asset('images/og-foodflow.png'), 'servesCuisine' => 'Indonesian Catering',
 'priceRange' => 'Rp'.number_format(min(array_column($packages, 2)), 0, ',', '.').' - Rp'.number_format(max(array_column($packages, 2)), 0, ',', '.'),
 'address' => ['@type' => 'PostalAddress', 'streetAddress' => $mitra['alamat'], 'addressLocality' => $mitra['kota'], 'addressCountry' => 'ID'],
-'openingHoursSpecification' => [['@type' => 'OpeningHoursSpecification', 'dayOfWeek' => ['Monday','Tuesday','Wednesday','Thursday','Friday','Saturday','Sunday'], 'opens' => '04:00', 'closes' => '16:00']],
+'openingHoursSpecification' => [['@type' => 'OpeningHoursSpecification', 'dayOfWeek' => $mitraConfig['hours_days'], 'opens' => $mitraConfig['hours_opens'], 'closes' => $mitraConfig['hours_closes']]],
 'hasOfferCatalog' => ['@type' => 'OfferCatalog', 'name' => 'Paket Katering '.$mitra['nama'], 'itemListElement' => array_map(fn ($p) => ['@type' => 'Offer', 'itemOffered' => ['@type' => 'Service', 'name' => $p[0].' — '.$p[1]], 'price' => (string) $p[2], 'priceCurrency' => 'IDR'], $packages)],
 ],
 ],
@@ -294,6 +295,7 @@ $seoSchema = [
                     <h3 class="mb-4 text-body font-semibold text-white">Kontak Dapur Sentral</h3>
                     <ul class="space-y-1 text-small leading-relaxed">
                         <li class="max-w-[16rem] py-1.5">{{ $mitra['alamat'] }}</li>
+                        <li class="py-1 text-white/75">{{ $mitra['jam'] }}</li>
                         <li><a href="tel:{{ $mitra['telp_href'] }}" class="inline-flex min-h-[44px] items-center transition hover:text-white">{{ $mitra['telp'] }}</a></li>
                         <li><a href="mailto:{{ $mitra['email'] }}" class="inline-flex min-h-[44px] items-center transition hover:text-white">{{ $mitra['email'] }}</a></li>
                     </ul>

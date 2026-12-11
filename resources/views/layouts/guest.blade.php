@@ -8,6 +8,7 @@
     <meta name="description" content="Portal autentikasi staf operasional FoodFlow — Sistem ERP Manajemen Katering, Stok Bahan Baku, dan Produksi Dapur.">
     <meta name="robots" content="{{ $robots }}">
     <meta name="theme-color" content="#1D4ED8">
+    <link rel="icon" href="{{ asset('favicon.ico') }}" sizes="any">
     <link rel="icon" type="image/png" href="{{ asset('images/Logo.png') }}">
     <link rel="apple-touch-icon" href="{{ asset('images/Logo.png') }}">
 
