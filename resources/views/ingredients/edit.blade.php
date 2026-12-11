@@ -184,7 +184,7 @@
                     <x-text-input type="number" step="0.01" min="0" name="current_stock" id="current_stock" :value="old('current_stock', $ingredient->current_stock)" class="mt-1.5 block w-full" />
                     <p class="mt-1 text-small text-muted">
                         Perubahan saldo di sini otomatis dicatat sebagai mutasi <strong>Penyesuaian (Adjustment)</strong> di Kartu Stok. Untuk audit opname lengkap dengan alasan, gunakan
-                        <a href="{{ route('stock-cards.adjustment.create', ['ingredient_id' => $ingredient->id]) }}" class="font-medium text-primary hover:underline">Penyesuaian Stok / Opname</a>.
+                        <a href="{{ route('stock-adjustments.create', ['ingredient_id' => $ingredient->id]) }}" class="font-medium text-primary hover:underline">Penyesuaian Stok / Opname</a>.
                     </p>
                     <x-input-error :messages="$errors->get('current_stock')" class="mt-1" />
                 </div>

@@ -50,16 +50,26 @@
                     <span class="flex h-10 w-10 shrink-0 items-center justify-center rounded-input bg-info-bg text-primary"><x-icon name="clipboard" /></span>
                 </div>
                 <div class="mt-2 flex flex-wrap items-baseline gap-x-2">
-                    <span class="font-display text-h1 text-ink">{{ number_format($totalActualPortions) }}</span>
-                    <span class="text-small text-muted">/ {{ number_format($totalPlannedPortions) }} Porsi Target</span>
+                    @if ($totalPlannedPortions > 0)
+                        <span class="font-display text-h1 text-ink">{{ number_format($scheduledActualPortions ?? $totalActualPortions) }}</span>
+                        <span class="text-small text-muted">/ {{ number_format($totalPlannedPortions) }} Porsi Target</span>
+                    @elseif (($earlyRealizedPortions ?? 0) > 0)
+                        <span class="font-display text-h1 text-ink">{{ number_format($totalActualPortions) }}</span>
+                        <span class="text-small text-muted">Porsi Dimasak (Realisasi Awal)</span>
+                    @else
+                        <span class="font-display text-h1 text-ink">0</span>
+                        <span class="text-small text-muted">/ 0 Porsi Target</span>
+                    @endif
                 </div>
                 <div class="mt-3"><x-progress-bar :value="min(100, $overallEfficiencyRate)" :max="100" /></div>
                 <div class="mt-1.5 flex items-center justify-between text-small text-muted">
                     <span>Efisiensi Jadwal:</span>
                     <span class="font-medium text-primary">{{ $overallEfficiencyRate }}%</span>
                 </div>
-                @if (($earlyRealizedPortions ?? 0) > 0)
-                    <p class="mt-1 text-[11px] text-muted">Termasuk {{ number_format($earlyRealizedPortions) }} porsi realisasi awal dari jadwal lain.</p>
+                @if (($earlyRealizedPortions ?? 0) > 0 && $totalPlannedPortions > 0)
+                    <p class="mt-1 text-[11px] text-muted">Total dimasak periode ini: {{ number_format($totalActualPortions) }} porsi (+{{ number_format($earlyRealizedPortions) }} realisasi awal jadwal lain).</p>
+                @elseif (($earlyRealizedPortions ?? 0) > 0)
+                    <p class="mt-1 text-[11px] text-muted">Target jadwal periode 0 porsi; {{ number_format($earlyRealizedPortions) }} porsi berasal dari jadwal tanggal lain.</p>
                 @endif
             </x-card>
 
