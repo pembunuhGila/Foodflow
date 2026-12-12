@@ -16,7 +16,7 @@ use Illuminate\Notifications\Notifiable;
 use Laravel\Sanctum\HasApiTokens;
 
 #[Fillable(['name', 'email', 'google_id', 'avatar', 'password', 'role', 'status'])]
-#[Hidden(['password', 'remember_token'])]
+#[Hidden(['password', 'remember_token', 'two_factor_secret', 'two_factor_recovery_codes'])]
 class User extends Authenticatable
 {
     /** @use HasFactory<UserFactory> */
@@ -36,6 +36,9 @@ class User extends Authenticatable
             'password' => 'hashed',
             'role' => UserRole::class,
             'status' => UserStatus::class,
+            'two_factor_secret' => 'encrypted',
+            'two_factor_recovery_codes' => 'encrypted:array',
+            'two_factor_confirmed_at' => 'datetime',
         ];
     }
 
@@ -62,6 +65,34 @@ class User extends Authenticatable
     public function isActive(): bool
     {
         return $this->status === UserStatus::Aktif;
+    }
+
+    /**
+     * Hanya Admin dan Owner yang berhak mengaktifkan autentikasi dua faktor (2FA).
+     */
+    public function canUseTwoFactor(): bool
+    {
+        return $this->isAdmin() || $this->isOwner();
+    }
+
+    /**
+     * Apakah 2FA telah diaktifkan dan dikonfirmasi untuk akun ini.
+     */
+    public function hasTwoFactorEnabled(): bool
+    {
+        return $this->canUseTwoFactor()
+            && ! empty($this->two_factor_secret)
+            && $this->two_factor_confirmed_at !== null;
+    }
+
+    /**
+     * Apakah 2FA sedang menunggu konfirmasi kode pertama dari aplikasi Authenticator.
+     */
+    public function hasPendingTwoFactorSetup(): bool
+    {
+        return $this->canUseTwoFactor()
+            && ! empty($this->two_factor_secret)
+            && $this->two_factor_confirmed_at === null;
     }
 
     /**

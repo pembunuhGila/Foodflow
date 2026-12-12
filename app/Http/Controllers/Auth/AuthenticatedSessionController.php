@@ -46,10 +46,23 @@ class AuthenticatedSessionController extends Controller
     {
         $request->authenticate();
 
-        $request->session()->regenerate();
-
         /** @var User $user */
         $user = $request->user();
+
+        if ($user->hasTwoFactorEnabled()) {
+            $intended = (string) $request->session()->pull('url.intended', '');
+            Auth::guard('web')->logout();
+            $request->session()->regenerate();
+            $request->session()->put([
+                'two_factor.login.id' => $user->id,
+                'two_factor.login.expires_at' => now()->addMinutes(5)->timestamp,
+                'two_factor.login.intended' => $intended,
+            ]);
+
+            return redirect()->route('two-factor.challenge');
+        }
+
+        $request->session()->regenerate();
 
         return redirect()->intended(route($user->getDashboardRoute(), absolute: false));
     }

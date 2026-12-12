@@ -57,6 +57,16 @@ class AppServiceProvider extends ServiceProvider
             return Limit::perMinute(10)->by($request->ip());
         });
 
+        // Rate Limiter verifikasi tantangan 2FA (5 per menit per akun + IP, dan 15 per menit per IP)
+        RateLimiter::for('two-factor', function (Request $request) {
+            $pendingUserId = (string) $request->session()->get('two_factor.login.id', 'guest');
+
+            return [
+                Limit::perMinute(5)->by($pendingUserId.'|'.$request->ip()),
+                Limit::perMinute(15)->by($request->ip()),
+            ];
+        });
+
         // Rate Limiter untuk REST API (60 request per menit per user / IP)
         RateLimiter::for('api', function (Request $request) {
             return Limit::perMinute(60)->by($request->user()?->id ?: $request->ip());
