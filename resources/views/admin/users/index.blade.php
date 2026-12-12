@@ -215,28 +215,29 @@
 
                 <div x-show="resetModalOpen" x-transition
                     class="relative w-full max-w-md rounded-2xl bg-white p-6 shadow-xl">
-                    <h3 class="text-lg font-semibold text-ink" id="modal-title">Reset Kata Sandi Pengguna</h3>
+                    <h3 class="text-lg font-semibold text-ink" id="modal-title">Atur Ulang Kata Sandi Pengguna</h3>
                     <p class="mb-4 mt-1 text-small text-muted">
                         Masukkan kata sandi baru untuk <span class="font-medium text-ink" x-text="selectedUser"></span>.
                     </p>
 
-                    <form :action="resetAction" method="POST" class="space-y-4">
+                    <form :action="resetAction" method="POST" novalidate class="space-y-4">
                         @csrf
                         @method('PUT')
 
                         <div>
                             <label for="modal_password" class="mb-1.5 block text-label uppercase text-muted">Kata Sandi Baru</label>
-                            <input type="password" name="password" id="modal_password" required minlength="8" class="{{ $inputClass }}">
+                            <input type="password" name="password" id="modal_password" required minlength="10" placeholder="Min. 10 karakter (huruf besar, kecil & angka)" class="{{ $inputClass }}">
+                            <p class="mt-1 text-xs text-muted">Minimal 10 karakter, mengandung huruf besar, huruf kecil, dan angka, serta tidak memuat alamat email.</p>
                         </div>
 
                         <div>
                             <label for="modal_password_confirmation" class="mb-1.5 block text-label uppercase text-muted">Konfirmasi Kata Sandi Baru</label>
-                            <input type="password" name="password_confirmation" id="modal_password_confirmation" required minlength="8" class="{{ $inputClass }}">
+                            <input type="password" name="password_confirmation" id="modal_password_confirmation" required minlength="10" placeholder="Ulangi kata sandi baru" class="{{ $inputClass }}">
                         </div>
 
                         <div class="flex items-center justify-end gap-3 border-t border-line pt-4">
                             <x-button type="button" variant="outline" @click="resetModalOpen = false">Batal</x-button>
-                            <x-button type="submit">Simpan Password Baru</x-button>
+                            <x-button type="submit">Simpan Kata Sandi Baru</x-button>
                         </div>
                     </form>
                 </div>

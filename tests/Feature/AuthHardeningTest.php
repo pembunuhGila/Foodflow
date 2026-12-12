@@ -237,4 +237,42 @@ class AuthHardeningTest extends TestCase
             'Pesan error login gagal hanya boleh tampil sekali (banner atas), tidak dobel di bawah field email.'
         );
     }
+
+    public function test_auth_and_profile_views_have_consistent_indonesian_copy_and_password_policy_hints(): void
+    {
+        $admin = $this->createAdmin();
+
+        // /login punya catatan tombol Google khusus akun terdaftar
+        $this->get(route('login'))
+            ->assertOk()
+            ->assertSee('Khusus akun Google staf yang sudah didaftarkan oleh Admin FoodFlow.');
+
+        // /account-request tidak punya tautan footer dobel dan menjelaskan kebijakan Manajemen/Admin
+        $this->get(route('account-request.create'))
+            ->assertOk()
+            ->assertDontSee('Membutuhkan akun staf operasional?')
+            ->assertSee('Pemilik / Manajemen');
+
+        // /profile menampilkan panduan aturan kata sandi 10 karakter
+        $this->actingAs($admin)->get(route('profile.edit'))
+            ->assertOk()
+            ->assertSee('Minimal 10 karakter, mengandung huruf besar, huruf kecil, dan angka');
+
+        // Error current_password kosong berbahasa Indonesia (bukan "current password wajib diisi")
+        $this->actingAs($admin)->put(route('password.update'), [
+            'current_password' => '',
+            'password' => 'KateringAman2026',
+            'password_confirmation' => 'KateringAman2026',
+        ])->assertSessionHasErrors([
+            'current_password' => 'kata sandi saat ini wajib diisi.',
+        ], null, 'updatePassword');
+
+        // Form buat akun Admin punya novalidate dan panduan 10 karakter (bukan 8 karakter)
+        $this->actingAs($admin)->get(route('admin.users.create'))
+            ->assertOk()
+            ->assertSee('novalidate', false)
+            ->assertSee('Minimal 10 karakter')
+            ->assertDontSee('Minimal 8 karakter')
+            ->assertDontSee('Staff Gudang / Inventory');
+    }
 }

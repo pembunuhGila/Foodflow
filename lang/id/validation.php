@@ -29,9 +29,13 @@ return [
     'unique' => ':attribute sudah digunakan.',
 
     'attributes' => [
+        'current_password' => 'kata sandi saat ini',
         'email' => 'alamat email',
         'name' => 'nama lengkap',
         'password' => 'kata sandi',
+        'password_confirmation' => 'konfirmasi kata sandi',
         'phone' => 'nomor telepon',
+        'requested_role' => 'departemen / peran',
+        'role' => 'peran',
     ],
 ];

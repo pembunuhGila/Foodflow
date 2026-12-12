@@ -201,7 +201,7 @@
                     </div>
 
                     <div x-show="approveAuthMode === 'google_only'" x-cloak class="rounded-input border border-blue-200 bg-blue-50 p-3 text-small text-blue-900">
-                        Password manual tidak diperlukan. Setelah disetujui, staf cukup mengklik <strong>Masuk dengan Google</strong> memakai email <strong x-text="selectedEmail"></strong>.
+                        Kata sandi manual tidak diperlukan. Setelah disetujui, staf cukup mengklik <strong>Masuk dengan Google</strong> memakai email <strong x-text="selectedEmail"></strong>.
                     </div>
 
                     <div x-show="approveAuthMode === 'hybrid'">
@@ -209,7 +209,8 @@
                         <x-text-input type="password" name="password" id="approve_password"
                             x-bind:required="approveAuthMode === 'hybrid'"
                             x-bind:disabled="approveAuthMode === 'google_only'"
-                            minlength="8" placeholder="Minimal 8 karakter (huruf & angka)" class="mt-1.5 block" />
+                            minlength="10" placeholder="Min. 10 karakter (huruf besar, kecil & angka)" class="mt-1.5 block" />
+                        <p class="mt-1 text-xs text-muted">Minimal 10 karakter, terdiri dari huruf besar, huruf kecil, dan angka, serta tidak mengandung alamat email.</p>
                     </div>
 
                     <div x-show="approveAuthMode === 'hybrid'">
@@ -217,7 +218,7 @@
                         <x-text-input type="password" name="password_confirmation" id="approve_password_confirmation"
                             x-bind:required="approveAuthMode === 'hybrid'"
                             x-bind:disabled="approveAuthMode === 'google_only'"
-                            minlength="8" placeholder="Ulangi kata sandi" class="mt-1.5 block" />
+                            minlength="10" placeholder="Ulangi kata sandi" class="mt-1.5 block" />
                     </div>
 
                     <div>

@@ -39,7 +39,7 @@
         </div>
         @endif
 
-        <form method="POST" action="{{ route('admin.users.store') }}"
+        <form method="POST" action="{{ route('admin.users.store') }}" novalidate
             x-data="{ authMode: @js(old('auth_mode', 'hybrid')) }"
             class="space-y-6">
             @csrf
@@ -54,8 +54,8 @@
                         :class="authMode === 'hybrid' ? 'border-primary ring-1 ring-primary' : 'border-line hover:border-primary/40'">
                         <input type="radio" name="auth_mode" value="hybrid" x-model="authMode" class="mt-1 text-primary focus:ring-primary">
                         <span>
-                            <span class="block font-semibold text-ink">Email &amp; Password + Google SSO (Hybrid)</span>
-                            <span class="mt-0.5 block text-small text-muted">Admin menetapkan kata sandi awal. Jika email adalah akun Google, staf juga bisa login lewat Google.</span>
+                            <span class="block font-semibold text-ink">Email &amp; Kata Sandi + Google SSO (Hybrid)</span>
+                            <span class="mt-0.5 block text-small text-muted">Admin menetapkan kata sandi awal. Jika email adalah akun Google, staf juga bisa masuk lewat Google.</span>
                         </span>
                     </label>
 
@@ -63,8 +63,8 @@
                         :class="authMode === 'google_only' ? 'border-primary ring-1 ring-primary' : 'border-line hover:border-primary/40'">
                         <input type="radio" name="auth_mode" value="google_only" x-model="authMode" class="mt-1 text-primary focus:ring-primary">
                         <span>
-                            <span class="block font-semibold text-ink">Khusus Google SSO (Tanpa Password Manual)</span>
-                            <span class="mt-0.5 block text-small text-muted">Cukup daftarkan alamat email Google staf. Tautan Google otomatis terkunci saat login pertama.</span>
+                            <span class="block font-semibold text-ink">Khusus Google SSO (Tanpa Kata Sandi Manual)</span>
+                            <span class="mt-0.5 block text-small text-muted">Cukup daftarkan alamat email Google staf. Tautan Google otomatis terkunci saat masuk pertama kali.</span>
                         </span>
                     </label>
                 </div>
@@ -121,7 +121,8 @@
                     <x-text-input id="password" class="mt-1.5 block w-full" type="password" name="password"
                         x-bind:required="authMode === 'hybrid'"
                         x-bind:disabled="authMode === 'google_only'"
-                        autocomplete="new-password" placeholder="Minimal 8 karakter" />
+                        autocomplete="new-password" placeholder="Min. 10 karakter (huruf besar, kecil & angka)" />
+                    <p class="mt-1 text-small text-muted">Minimal 10 karakter, terdiri dari huruf besar, huruf kecil, dan angka, serta tidak mengandung alamat email.</p>
                     <x-input-error :messages="$errors->get('password')" class="mt-1" />
                 </div>
 
@@ -138,7 +139,7 @@
                 <!-- Info Khusus Google SSO -->
                 <div x-show="authMode === 'google_only'" x-cloak class="md:col-span-2 rounded-input border border-blue-200 bg-blue-50 p-4 text-small text-blue-900">
                     <p class="font-semibold">Mode Khusus Google SSO Aktif</p>
-                    <p class="mt-1 text-blue-800">Anda tidak perlu membuat kata sandi manual. Sistem akan mengisi kata sandi acak internal, dan staf cukup mengklik <strong>Masuk dengan Google</strong> menggunakan email di atas. Jika suatu saat layanan Google terkendala, Admin tetap dapat menyetel kata sandi darurat melalui menu <strong>Reset Password</strong>.</p>
+                    <p class="mt-1 text-blue-800">Anda tidak perlu membuat kata sandi manual. Sistem akan mengisi kata sandi acak internal, dan staf cukup mengklik <strong>Masuk dengan Google</strong> menggunakan email di atas. Jika suatu saat layanan Google terkendala, Admin tetap dapat menyetel kata sandi darurat melalui menu <strong>Atur Ulang Kata Sandi</strong>.</p>
                 </div>
             </div>
 
