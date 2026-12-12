@@ -192,12 +192,54 @@ class UserController extends Controller
      */
     public function resetPassword(ResetUserPasswordRequest $request, User $user): RedirectResponse
     {
+        $isAuto = $request->input('mode') === 'auto';
+        $plainPassword = $isAuto ? $this->generateTemporaryPassword() : (string) $request->validated('password');
+
         $user->update([
-            'password' => Hash::make($request->validated('password')),
+            'password' => Hash::make($plainPassword),
         ]);
 
-        return redirect()
+        $redirect = redirect()
             ->route('admin.users.index')
             ->with('status', "Kata sandi untuk pengguna {$user->name} berhasil direset.");
+
+        if ($isAuto) {
+            $redirect
+                ->with('generated_password', $plainPassword)
+                ->with('generated_password_user', "{$user->name} ({$user->email})");
+        }
+
+        return $redirect;
+    }
+
+    /**
+     * Hasilkan kata sandi sementara 12 karakter acak yang kuat (huruf besar, kecil, dan angka).
+     */
+    private function generateTemporaryPassword(): string
+    {
+        $upper = 'ABCDEFGHJKLMNPQRSTUVWXYZ';
+        $lower = 'abcdefghijkmnopqrstuvwxyz';
+        $digits = '23456789';
+        $all = $upper.$lower.$digits;
+
+        $chars = [
+            $upper[random_int(0, strlen($upper) - 1)],
+            $upper[random_int(0, strlen($upper) - 1)],
+            $lower[random_int(0, strlen($lower) - 1)],
+            $lower[random_int(0, strlen($lower) - 1)],
+            $digits[random_int(0, strlen($digits) - 1)],
+            $digits[random_int(0, strlen($digits) - 1)],
+        ];
+
+        for ($i = 0; $i < 6; $i++) {
+            $chars[] = $all[random_int(0, strlen($all) - 1)];
+        }
+
+        for ($i = count($chars) - 1; $i > 0; $i--) {
+            $j = random_int(0, $i);
+            [$chars[$i], $chars[$j]] = [$chars[$j], $chars[$i]];
+        }
+
+        return implode('', $chars);
     }
 }
