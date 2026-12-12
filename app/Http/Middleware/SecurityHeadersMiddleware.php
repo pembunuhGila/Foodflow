@@ -22,6 +22,13 @@ class SecurityHeadersMiddleware
         $response->headers->set('Permissions-Policy', 'camera=(), microphone=(), geolocation=()');
         $response->headers->set('X-XSS-Protection', '1; mode=block');
 
+        // Mencegah browser menyimpan halaman sensitif terautentikasi di cache / bfcache (tombol Back setelah logout)
+        if ($request->user() !== null || $request->routeIs('two-factor.*')) {
+            $response->headers->set('Cache-Control', 'no-store, no-cache, must-revalidate, private, max-age=0');
+            $response->headers->set('Pragma', 'no-cache');
+            $response->headers->set('Expires', 'Sat, 01 Jan 2000 00:00:00 GMT');
+        }
+
         // Paksa HTTPS di production
         if (app()->environment('production')) {
             $response->headers->set(

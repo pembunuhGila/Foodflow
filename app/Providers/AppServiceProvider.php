@@ -5,6 +5,7 @@ namespace App\Providers;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\RateLimiter;
+use Illuminate\Support\Facades\Route;
 use Illuminate\Support\Facades\URL;
 use Illuminate\Support\ServiceProvider;
 use Illuminate\Support\Str;
@@ -31,6 +32,23 @@ class AppServiceProvider extends ServiceProvider
                 ->mixedCase()
                 ->numbers();
         });
+
+        // Batasi seluruh parameter ID model pada rute hanya boleh berupa angka agar ID non-numerik mengembalikan 404 (bukan 500)
+        Route::patterns([
+            'id' => '[0-9]+',
+            'user' => '[0-9]+',
+            'passwordReset' => '[0-9]+',
+            'accountRequest' => '[0-9]+',
+            'ingredient' => '[0-9]+',
+            'supplier' => '[0-9]+',
+            'customer' => '[0-9]+',
+            'product' => '[0-9]+',
+            'productionPlan' => '[0-9]+',
+            'cateringOrder' => '[0-9]+',
+            'purchaseOrder' => '[0-9]+',
+            'materialReceipt' => '[0-9]+',
+            'materialRequest' => '[0-9]+',
+        ]);
 
         // Rate Limiter khusus alur autentikasi login (5 percobaan per menit per email ternormalisasi + IP, dan batas per IP)
         RateLimiter::for('login', function (Request $request) {
