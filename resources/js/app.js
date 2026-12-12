@@ -70,7 +70,7 @@ document.querySelectorAll('link[data-async-font]').forEach((link) => {
             if (url.pathname === window.location.pathname && url.search === window.location.search) {
                 return;
             }
-            if (url.pathname.startsWith('/export/')) {
+            if (url.pathname.includes('/export')) {
                 return;
             }
         } catch {

@@ -31,7 +31,7 @@ $isActive = function (?string $name) {
 @endphp
 
 <aside
-    class="fixed inset-y-0 left-0 z-40 flex h-dvh w-64 -translate-x-full flex-col overflow-hidden border-r border-slate-800 bg-[#0F172A] text-slate-200 shadow-2xl transition-transform duration-200 lg:sticky lg:top-0 lg:bottom-auto lg:h-dvh lg:shrink-0 lg:self-start lg:translate-x-0"
+    class="fixed inset-y-0 left-0 z-40 flex h-dvh max-h-dvh w-64 -translate-x-full flex-col overflow-hidden border-r border-slate-800 bg-[#0F172A] text-slate-200 shadow-2xl transition-transform duration-200 lg:sticky lg:top-0 lg:bottom-auto lg:h-dvh lg:max-h-dvh lg:shrink-0 lg:self-start lg:translate-x-0"
     :class="{ '!translate-x-0': sidebarOpen }"
     aria-label="Navigasi utama">
 
@@ -54,7 +54,7 @@ $isActive = function (?string $name) {
     </div>
 
     {{-- 2. Menu Navigasi (area yang scroll) --}}
-    <nav class="min-h-0 flex-1 space-y-1 overflow-y-auto overflow-x-hidden overscroll-contain px-3 py-3 pb-6 [scrollbar-width:thin] [scrollbar-color:#334155_transparent]">
+    <nav class="min-h-0 flex-1 space-y-1 overflow-y-auto overflow-x-hidden overscroll-contain px-3 py-3 pb-10 [scrollbar-width:thin] [scrollbar-color:#334155_transparent]">
         @foreach ($groups as $group)
         @php
         $items = collect($group['items'])->map(function ($item) use ($resolve, $isActive) {
