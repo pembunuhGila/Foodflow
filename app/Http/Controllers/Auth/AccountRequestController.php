@@ -27,7 +27,6 @@ class AccountRequestController extends Controller
             'roles' => [
                 UserRole::Gudang,
                 UserRole::Produksi,
-                UserRole::Admin,
             ],
         ]);
     }

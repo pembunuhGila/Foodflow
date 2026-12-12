@@ -18,6 +18,8 @@
     @php
         $googleAlert = $googleAlert ?? session('google_unauthorized');
         $googleError = $googleError ?? null;
+        $bannerErrorMessage = ! empty($googleError) ? $googleError : ($errors->any() ? $errors->first() : null);
+        $showEmailFieldError = $errors->has('email') && $errors->first('email') !== $bannerErrorMessage;
     @endphp
 
     @if (! empty($googleAlert))
@@ -131,7 +133,7 @@
                   if (!email) {
                       this.emailError = 'Alamat email wajib diisi.';
                   } else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
-                      this.emailError = 'Format alamat email tidak valid. Contoh: nama@foodflow.test.';
+                      this.emailError = 'Format alamat email tidak valid. Contoh: nama@email.com.';
                   }
                   if (!pass) {
                       this.passwordError = 'Kata sandi wajib diisi.';
@@ -153,12 +155,14 @@
             <div class="relative">
                 <x-icon name="mail" class="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-muted" />
                 <input id="email" type="email" name="email" x-model="emailVal" x-ref="emailInput" @input="emailError = ''"
-                       required autofocus autocomplete="username" placeholder="nama@foodflow.test"
-                       :class="(emailError || {{ $errors->has('email') ? 'true' : 'false' }}) ? 'border-danger-text focus:border-danger-text focus:ring-danger-text/20' : ''"
+                       required autofocus autocomplete="email" placeholder="nama@email.com"
+                       :class="(emailError || {{ $showEmailFieldError ? 'true' : 'false' }}) ? 'border-danger-text focus:border-danger-text focus:ring-danger-text/20' : ''"
                        class="h-11 w-full pl-10 pr-4 text-body">
             </div>
             <p x-show="emailError" x-cloak x-text="emailError" class="mt-1.5 text-xs font-medium text-danger-text" role="alert"></p>
-            <x-input-error :messages="$errors->get('email')" class="mt-1.5" />
+            @if ($showEmailFieldError)
+                <x-input-error :messages="$errors->get('email')" class="mt-1.5" />
+            @endif
         </div>
 
         {{-- Password --}}
@@ -184,7 +188,7 @@
         @if (Route::has('password.request'))
             <div class="flex items-center justify-end">
                 <a href="{{ route('password.request') }}" class="inline-flex min-h-[44px] items-center px-1 text-xs font-semibold text-blue-700 hover:text-primary-dark">
-                    Lupa Password?
+                    Lupa Kata Sandi?
                 </a>
             </div>
         @endif

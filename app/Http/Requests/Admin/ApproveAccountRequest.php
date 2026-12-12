@@ -3,6 +3,7 @@
 namespace App\Http\Requests\Admin;
 
 use App\Enums\UserRole;
+use App\Rules\PasswordNotContainingEmail;
 use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rules\Enum;
@@ -35,7 +36,14 @@ class ApproveAccountRequest extends FormRequest
         return [
             'auth_mode' => ['required', 'in:hybrid,google_only'],
             'role' => ['required', new Enum(UserRole::class)],
-            'password' => ['exclude_if:auth_mode,google_only', 'required', 'string', 'confirmed', Password::defaults()],
+            'password' => [
+                'exclude_if:auth_mode,google_only',
+                'required',
+                'string',
+                'confirmed',
+                Password::defaults(),
+                new PasswordNotContainingEmail($this->route('accountRequest')?->email),
+            ],
             'notes' => ['nullable', 'string', 'max:500'],
         ];
     }

@@ -2,6 +2,7 @@
 
 namespace App\Http\Requests\Admin;
 
+use App\Rules\PasswordNotContainingEmail;
 use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rules\Password;
@@ -24,7 +25,13 @@ class ProcessPasswordResetRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'password' => ['required', 'string', 'confirmed', Password::defaults()],
+            'password' => [
+                'required',
+                'string',
+                'confirmed',
+                Password::defaults(),
+                new PasswordNotContainingEmail($this->route('passwordResetRequest')?->email),
+            ],
             'notes' => ['nullable', 'string', 'max:500'],
         ];
     }

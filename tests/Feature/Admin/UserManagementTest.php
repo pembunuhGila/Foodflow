@@ -76,8 +76,8 @@ class UserManagementTest extends TestCase
         $response = $this->actingAs($admin)->post(route('admin.users.store'), [
             'name' => 'Ahmad Kasir',
             'email' => 'ahmad@foodflow.test',
-            'password' => 'password123',
-            'password_confirmation' => 'password123',
+            'password' => 'KateringAman123',
+            'password_confirmation' => 'KateringAman123',
             'role' => UserRole::Produksi->value,
             'status' => UserStatus::Aktif->value,
         ]);
@@ -174,14 +174,14 @@ class UserManagementTest extends TestCase
         $targetUser = User::factory()->create(['password' => Hash::make('old-password')]);
 
         $response = $this->actingAs($admin)->put(route('admin.users.reset-password', $targetUser), [
-            'password' => 'new-secure-password123',
-            'password_confirmation' => 'new-secure-password123',
+            'password' => 'NewSecurePass123',
+            'password_confirmation' => 'NewSecurePass123',
         ]);
 
         $response->assertRedirect(route('admin.users.index'));
         $targetUser->refresh();
 
-        $this->assertTrue(Hash::check('new-secure-password123', $targetUser->password));
+        $this->assertTrue(Hash::check('NewSecurePass123', $targetUser->password));
     }
 
     public function test_admin_can_register_google_only_user_without_manual_password(): void

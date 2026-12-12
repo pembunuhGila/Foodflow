@@ -2,9 +2,7 @@
 
 namespace App\Http\Controllers\Auth;
 
-use App\Enums\AccountRequestStatus;
 use App\Http\Controllers\Controller;
-use App\Models\AccountRequest;
 use App\Models\User;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -80,39 +78,40 @@ class SocialiteController extends Controller
         RateLimiter::hit($throttleKey, 60);
 
         try {
-            // Ambil data user dari Google: coba stateful terlebih dahulu, fallback ke stateless jika session state hilang di server deploy (proxy/SameSite)
+            // Verifikasi OAuth Google secara stateful (proteksi CSRF state wajib aktif, tanpa fallback stateless)
             try {
                 /** @var \Laravel\Socialite\Two\User $googleUser */
                 $googleUser = Socialite::driver('google')->user();
             } catch (InvalidStateException $e) {
-                Log::warning('Socialite state mismatch, mencoba verifikasi stateless: '.$e->getMessage());
-                /** @var \Laravel\Socialite\Two\User $googleUser */
-                $googleUser = Socialite::driver('google')->stateless()->user();
+                Log::warning('Socialite state mismatch ditolak: '.$e->getMessage());
+
+                return $this->redirectToLoginWithError('Sesi autentikasi Google telah kedaluwarsa atau tidak valid. Silakan coba masuk kembali.');
             }
+
+            $rawGoogleUser = is_array($googleUser->user ?? null) ? $googleUser->user : [];
+            if (array_key_exists('email_verified', $rawGoogleUser) && $rawGoogleUser['email_verified'] !== true) {
+                return $this->redirectToLoginWithError('Akun Google Anda belum terverifikasi emailnya. Silakan verifikasi akun Google terlebih dahulu.');
+            }
+
+            $normalizedEmail = Str::lower(trim((string) $googleUser->getEmail()));
 
             // 2. Cari user di sistem FoodFlow: berdasarkan google_id atau email
             $user = User::where('google_id', $googleUser->getId())
-                ->orWhere('email', Str::lower($googleUser->getEmail()))
+                ->orWhere('email', $normalizedEmail)
                 ->first();
 
-            // 3. Hanya akun yang sudah didaftarkan oleh Admin yang memiliki izin masuk.
+            // 3. Hanya akun yang sudah didaftarkan oleh Admin yang memiliki izin masuk (pesan seragam, tidak membocorkan status pending).
             if (! $user) {
                 $googleEmail = $googleUser->getEmail();
                 $googleName = trim((string) ($googleUser->getName() ?? ''));
-                $hasPendingRequest = AccountRequest::query()
-                    ->where('email', Str::lower((string) $googleEmail))
-                    ->where('status', AccountRequestStatus::Diajukan)
-                    ->exists();
 
-                $message = $hasPendingRequest
-                    ? "Akun Google ({$googleEmail}) belum aktif di sistem, namun permohonan pembuatan akun Anda sudah tercatat dan sedang menunggu konfirmasi Admin FoodFlow."
-                    : "Akun Google ({$googleEmail}) belum dibuat atau didaftarkan oleh Admin FoodFlow. Hanya akun staf yang telah dibuat atau disetujui oleh Admin yang dapat masuk.";
+                $message = "Akun Google ({$googleEmail}) belum terdaftar atau belum memiliki izin akses di sistem FoodFlow. Hanya akun staf yang telah dibuat atau disetujui oleh Admin yang dapat masuk.";
 
                 $payload = [
                     'type' => 'unregistered',
                     'name' => $googleName,
                     'email' => $googleEmail,
-                    'has_pending_request' => $hasPendingRequest,
+                    'has_pending_request' => false,
                     'message' => $message,
                 ];
 
@@ -121,18 +120,23 @@ class SocialiteController extends Controller
                 return redirect()->route('login', ['google_notice' => $noticeToken])
                     ->with('google_unauthorized', $payload)
                     ->withErrors([
-                        'email' => "Akun Google ({$googleEmail}) belum dibuat atau belum memiliki izin akses dari Admin FoodFlow.",
+                        'email' => 'Akun Google Anda belum terdaftar atau belum memiliki izin akses dari Admin FoodFlow.',
                     ]);
             }
 
-            // 4. Validasi status akun (harus aktif)
+            // 4. Cegah penimpaan google_id yang sudah terikat pada identitas Google berbeda
+            if (! empty($user->google_id) && $user->google_id !== $googleUser->getId()) {
+                return $this->redirectToLoginWithError('Akun ini sudah terhubung dengan identitas Google lain. Silakan hubungi Administrator FoodFlow.');
+            }
+
+            // 5. Validasi status akun (harus aktif)
             if (! $user->isActive()) {
                 return $this->redirectToLoginWithError('Akun Anda berstatus tidak aktif. Silakan hubungi Administrator FoodFlow.');
             }
 
-            // 5. Update tautan google_id dan avatar jika belum terhubung
+            // 6. Tautkan google_id (hanya jika belum terisi) dan perbarui avatar
             $user->update([
-                'google_id' => $googleUser->getId(),
+                'google_id' => $user->google_id ?: $googleUser->getId(),
                 'avatar' => $googleUser->getAvatar() ?? $user->avatar,
             ]);
 
