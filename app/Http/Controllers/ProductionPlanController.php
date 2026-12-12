@@ -40,21 +40,19 @@ class ProductionPlanController extends Controller
         $productionDate = $request->input('production_date');
         $statusInput = $request->input('status');
 
-        $query = ProductionPlan::query()
-            ->with(['creator', 'cateringOrder:id,order_number', 'details.product'])
-            ->withCount('details')
-            ->withSum('details as total_portions', 'planned_quantity');
+        $baseQuery = ProductionPlan::query();
 
         if ($request->filled('search')) {
             $search = trim((string) $request->input('search'));
-            $query->where('plan_number', 'LIKE', "%{$search}%");
+            $like = DB::getDriverName() === 'pgsql' ? 'ilike' : 'like';
+            $baseQuery->where('plan_number', $like, "%{$search}%");
         }
 
         if ($request->filled('production_date')) {
             try {
                 $parsedDate = Carbon::createFromFormat('Y-m-d', (string) $productionDate);
                 if ($parsedDate && $parsedDate->format('Y-m-d') === $productionDate) {
-                    $query->productionDate($productionDate);
+                    $baseQuery->productionDate($productionDate);
                 } else {
                     $filterWarning = 'Format tanggal produksi tidak valid. Gunakan format YYYY-MM-DD.';
                 }
@@ -62,6 +60,23 @@ class ProductionPlanController extends Controller
                 $filterWarning = 'Format tanggal produksi tidak valid. Gunakan format YYYY-MM-DD.';
             }
         }
+
+        $rawStatusCounts = (clone $baseQuery)
+            ->selectRaw('status, COUNT(*) as total')
+            ->groupBy('status')
+            ->pluck('total', 'status');
+
+        $statusCounts = [
+            'all' => (int) $rawStatusCounts->sum(),
+            'scheduled' => (int) ($rawStatusCounts[ProductionPlanStatus::Scheduled->value] ?? 0),
+            'in_progress' => (int) ($rawStatusCounts[ProductionPlanStatus::InProgress->value] ?? 0),
+            'completed' => (int) ($rawStatusCounts[ProductionPlanStatus::Completed->value] ?? 0),
+        ];
+
+        $query = (clone $baseQuery)
+            ->with(['creator', 'cateringOrder:id,order_number', 'details.product'])
+            ->withCount('details')
+            ->withSum('details as total_portions', 'planned_quantity');
 
         $activeStatus = null;
         if ($request->filled('status')) {
@@ -75,18 +90,6 @@ class ProductionPlanController extends Controller
                     : 'Status rencana produksi yang dipilih tidak valid.';
             }
         }
-
-        $rawStatusCounts = ProductionPlan::query()
-            ->selectRaw('status, COUNT(*) as total')
-            ->groupBy('status')
-            ->pluck('total', 'status');
-
-        $statusCounts = [
-            'all' => (int) $rawStatusCounts->sum(),
-            'scheduled' => (int) ($rawStatusCounts[ProductionPlanStatus::Scheduled->value] ?? 0),
-            'in_progress' => (int) ($rawStatusCounts[ProductionPlanStatus::InProgress->value] ?? 0),
-            'completed' => (int) ($rawStatusCounts[ProductionPlanStatus::Completed->value] ?? 0),
-        ];
 
         $plans = $query->orderByDesc('production_date')
             ->orderByDesc('id')

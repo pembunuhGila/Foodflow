@@ -8,6 +8,7 @@ use App\Http\Requests\Admin\ProcessPasswordResetRequest;
 use App\Models\PasswordResetRequest;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\View\View;
 
@@ -27,10 +28,11 @@ class PasswordResetRequestController extends Controller
 
         if ($request->filled('search')) {
             $search = $request->string('search')->trim();
-            $query->where(function ($q) use ($search) {
-                $q->where('email', 'like', "%{$search}%")
-                    ->orWhereHas('user', function ($uq) use ($search) {
-                        $uq->where('name', 'like', "%{$search}%");
+            $like = DB::getDriverName() === 'pgsql' ? 'ilike' : 'like';
+            $query->where(function ($q) use ($search, $like) {
+                $q->where('email', $like, "%{$search}%")
+                    ->orWhereHas('user', function ($uq) use ($search, $like) {
+                        $uq->where('name', $like, "%{$search}%");
                     });
             });
         }
