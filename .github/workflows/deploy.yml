@@ -31,3 +31,7 @@ jobs:
             php artisan view:clear
             php artisan optimize
             sudo systemctl reload php8.4-fpm
+            if [ ! -f /etc/nginx/conf.d/hide-version.conf ]; then
+              echo "server_tokens off;" | sudo -n tee /etc/nginx/conf.d/hide-version.conf >/dev/null || true
+              sudo -n nginx -t && sudo -n systemctl reload nginx || true
+            fi
