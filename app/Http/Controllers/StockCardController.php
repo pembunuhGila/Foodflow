@@ -62,12 +62,17 @@ class StockCardController extends Controller
     /**
      * Menampilkan formulir penyesuaian stok fisik / stock adjustment (FR-26).
      */
-    public function createAdjustment(): View
+    public function createAdjustment(Request $request): View
     {
         $ingredients = Ingredient::active()->orderBy('name')->get(['id', 'name', 'unit', 'current_stock']);
+        $requestedId = $request->integer('ingredient_id');
+        $selectedIngredientId = ($requestedId > 0 && $ingredients->contains('id', $requestedId))
+            ? $requestedId
+            : $ingredients->first()?->id;
 
         return view('stock-cards.adjustment', [
             'ingredients' => $ingredients,
+            'selectedIngredientId' => $selectedIngredientId,
             'today' => Carbon::today()->format('Y-m-d'),
         ]);
     }

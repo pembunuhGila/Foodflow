@@ -276,11 +276,122 @@ class Retest12DecFixesTest extends TestCase
         $this->actingAs($admin)
             ->get(route('stock-adjustments.create'))
             ->assertOk()
-            ->assertSee("Intl.NumberFormat('id-ID'", false);
+            ->assertSee("Intl.NumberFormat('id-ID'", false)
+            ->assertSee('minimumFractionDigits: 2', false);
 
         $this->actingAs($admin)
             ->get(route('products.create'))
             ->assertOk()
             ->assertSee('lg:grid-cols-3', false);
+    }
+
+    public function test_material_request_search_handles_mr_code_format_and_searches_all_statuses_without_500(): void
+    {
+        $gudang = User::factory()->create(['role' => UserRole::Gudang]);
+        $produksi = User::factory()->create(['role' => UserRole::Produksi]);
+
+        $plan = ProductionPlan::create([
+            'plan_number' => 'PLN-20261212-0914',
+            'plan_date' => '2026-12-12',
+            'production_date' => '2026-12-12',
+            'status' => ProductionPlanStatus::Completed,
+            'created_by' => $produksi->id,
+        ]);
+
+        $mr = MaterialRequest::create([
+            'production_plan_id' => $plan->id,
+            'requested_by' => $produksi->id,
+            'approved_by' => $gudang->id,
+            'request_date' => '2026-12-12',
+            'status' => 'approved',
+        ]);
+
+        $formattedCode = 'MR-'.str_pad((string) $mr->id, 4, '0', STR_PAD_LEFT);
+
+        $this->actingAs($gudang)
+            ->get(route('material-requests.index', ['search' => $formattedCode]))
+            ->assertOk()
+            ->assertSee('#'.$formattedCode)
+            ->assertSee('PLN-20261212-0914');
+
+        $this->actingAs($gudang)
+            ->get(route('material-requests.index', ['search' => '#'.$formattedCode]))
+            ->assertOk()
+            ->assertSee('#'.$formattedCode);
+    }
+
+    public function test_production_realization_search_finds_completed_plans_without_switching_tab(): void
+    {
+        $produksi = User::factory()->create(['role' => UserRole::Produksi]);
+
+        ProductionPlan::create([
+            'plan_number' => 'PLN-20261212-DONE',
+            'plan_date' => '2026-12-12',
+            'production_date' => '2026-12-12',
+            'status' => ProductionPlanStatus::Completed,
+            'created_by' => $produksi->id,
+        ]);
+
+        $this->actingAs($produksi)
+            ->get(route('productions.index', ['search' => 'PLN-20261212-DONE']))
+            ->assertOk()
+            ->assertSee('PLN-20261212-DONE');
+    }
+
+    public function test_legacy_products_export_url_redirects_and_opname_preselects_requested_ingredient(): void
+    {
+        $admin = User::factory()->create(['role' => UserRole::Admin]);
+
+        $this->actingAs($admin)
+            ->get('/products/export?format=excel&search=Ayam')
+            ->assertRedirect(route('export.data', [
+                'module' => 'products',
+                'format' => 'excel',
+                'search' => 'Ayam',
+            ]));
+
+        $firstIng = Ingredient::factory()->create(['name' => 'A Bawang Merah', 'category' => 'Bumbu', 'is_active' => true]);
+        $targetIng = Ingredient::factory()->create(['name' => 'Z Beras Uji', 'category' => null, 'is_active' => true]);
+
+        $this->actingAs($admin)
+            ->get(route('stock-adjustments.create', ['ingredient_id' => $targetIng->id]))
+            ->assertOk()
+            ->assertViewHas('selectedIngredientId', $targetIng->id)
+            ->assertSee("selectedId: '{$targetIng->id}'", false);
+
+        // Dropdown filter bahan memuat 'Umum' dan menyaring bahan dengan category null/kosong
+        $this->actingAs($admin)
+            ->get(route('ingredients.index', ['category' => 'Umum']))
+            ->assertOk()
+            ->assertSee('Z Beras Uji')
+            ->assertDontSee($firstIng->name)
+            ->assertViewHas('categories', fn ($cats) => $cats->contains('Umum'));
+    }
+
+    public function test_sitemap_urls_all_return_200_and_team_images_use_webp_with_spaced_footer_build(): void
+    {
+        $sitemap = $this->get('/sitemap.xml');
+        $sitemap->assertOk();
+        $sitemap->assertDontSee('/menu-unggulan', false);
+
+        preg_match_all('/<loc>([^<]+)<\/loc>/', (string) $sitemap->getContent(), $matches);
+        $this->assertNotEmpty($matches[1] ?? []);
+
+        foreach ($matches[1] as $loc) {
+            $path = (string) parse_url($loc, PHP_URL_PATH);
+            $this->get($path === '' ? '/' : $path)->assertOk();
+        }
+
+        foreach (['chef', 'gudang', 'kasir', 'owner', 'tim'] as $slug) {
+            $this->assertFileExists(public_path("images/tim/{$slug}.webp"));
+            $this->assertFileDoesNotExist(public_path("images/tim/{$slug}.jpg"));
+        }
+
+        config(['app.release_commit' => '0e9423a']);
+        $admin = User::factory()->create(['role' => UserRole::Admin]);
+        $this->actingAs($admin)
+            ->get(route('admin.dashboard'))
+            ->assertOk()
+            ->assertSee('build&nbsp;<span class="font-mono">0e9423a</span>', false);
     }
 }

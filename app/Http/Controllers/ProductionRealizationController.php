@@ -27,15 +27,19 @@ class ProductionRealizationController extends Controller
      */
     public function index(Request $request): View
     {
-        $statusFilter = $request->input('status', 'in_progress');
+        $hasSearch = $request->filled('search');
+        $statusFilter = $request->has('status')
+            ? (string) $request->input('status', 'in_progress')
+            : ($hasSearch ? 'all' : 'in_progress');
 
         $query = ProductionPlan::query()
             ->with(['creator', 'details.product', 'details.production'])
             ->withCount(['details', 'materialUsages']);
 
-        if ($request->filled('search')) {
-            $search = trim($request->input('search'));
-            $query->where('plan_number', 'LIKE', "%{$search}%");
+        if ($hasSearch) {
+            $search = trim((string) $request->input('search'));
+            $like = DB::getDriverName() === 'pgsql' ? 'ilike' : 'like';
+            $query->where('plan_number', $like, "%{$search}%");
         }
 
         if ($request->filled('production_date')) {

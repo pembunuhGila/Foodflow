@@ -56,7 +56,7 @@
         <x-card class="w-full sm:p-8"
                 x-data="{
                     ingredients: {{ Js::from($ingredientsMap) }},
-                    selectedId: '{{ old('ingredient_id', $ingredients->first()?->id ?? '') }}',
+                    selectedId: '{{ old('ingredient_id', $selectedIngredientId ?? $ingredients->first()?->id ?? '') }}',
                     physicalCount: '{{ old('physical_count', '') }}',
 
                     get currentIngredient() {
@@ -73,16 +73,16 @@
                     get formattedDifference() {
                         const val = this.difference;
                         const formatted = new Intl.NumberFormat('id-ID', {
-                            minimumFractionDigits: 0,
-                            maximumFractionDigits: 3,
+                            minimumFractionDigits: 2,
+                            maximumFractionDigits: 2,
                         }).format(val);
                         return val > 0 ? `+${formatted}` : formatted;
                     },
 
                     get formattedCurrentStock() {
                         return new Intl.NumberFormat('id-ID', {
-                            minimumFractionDigits: 0,
-                            maximumFractionDigits: 3,
+                            minimumFractionDigits: 2,
+                            maximumFractionDigits: 2,
                         }).format(Number(this.currentIngredient.current_stock || 0));
                     }
                 }">
@@ -99,8 +99,8 @@
                     <label for="ingredient_id" class="{{ $labelClass }}">Pilih Bahan Baku <span class="text-danger-text">*</span></label>
                     <select name="ingredient_id" id="ingredient_id" x-model="selectedId" required class="{{ $inputClass }}">
                         @foreach ($ingredients as $ing)
-                        <option value="{{ $ing->id }}">
-                            {{ $ing->name }} (Saldo Sistem: {{ (float) ($ing->current_stock ?? 0) }} {{ $ing->unit }})
+                        <option value="{{ $ing->id }}" @selected((string) $ing->id === (string) old('ingredient_id', $selectedIngredientId ?? ''))>
+                            {{ $ing->name }} (Saldo Sistem: {{ number_format((float) ($ing->current_stock ?? 0), 2, ',', '.') }} {{ $ing->unit }})
                         </option>
                         @endforeach
                     </select>
