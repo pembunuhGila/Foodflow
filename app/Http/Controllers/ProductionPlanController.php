@@ -76,11 +76,16 @@ class ProductionPlanController extends Controller
             }
         }
 
+        $rawStatusCounts = ProductionPlan::query()
+            ->selectRaw('status, COUNT(*) as total')
+            ->groupBy('status')
+            ->pluck('total', 'status');
+
         $statusCounts = [
-            'all' => ProductionPlan::count(),
-            'scheduled' => ProductionPlan::where('status', ProductionPlanStatus::Scheduled->value)->count(),
-            'in_progress' => ProductionPlan::where('status', ProductionPlanStatus::InProgress->value)->count(),
-            'completed' => ProductionPlan::where('status', ProductionPlanStatus::Completed->value)->count(),
+            'all' => (int) $rawStatusCounts->sum(),
+            'scheduled' => (int) ($rawStatusCounts[ProductionPlanStatus::Scheduled->value] ?? 0),
+            'in_progress' => (int) ($rawStatusCounts[ProductionPlanStatus::InProgress->value] ?? 0),
+            'completed' => (int) ($rawStatusCounts[ProductionPlanStatus::Completed->value] ?? 0),
         ];
 
         $plans = $query->orderByDesc('production_date')

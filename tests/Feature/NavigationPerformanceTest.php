@@ -94,4 +94,34 @@ class NavigationPerformanceTest extends TestCase
         $response->assertSessionHas('status');
         $this->assertSame(0, PasswordResetRequest::count());
     }
+
+    public function test_catering_orders_and_production_plans_index_use_consolidated_group_by_status_counts(): void
+    {
+        $admin = $this->createUser(UserRole::Admin);
+
+        foreach (['catering-orders.index', 'production-plans.index'] as $routeName) {
+            DB::flushQueryLog();
+            DB::enableQueryLog();
+
+            $this->actingAs($admin)->get(route($routeName))->assertOk();
+
+            $queries = DB::getQueryLog();
+            DB::disableQueryLog();
+
+            $hasGroupByStatus = collect($queries)->contains(
+                fn (array $q) => str_contains(strtolower((string) ($q['query'] ?? '')), 'group by')
+            );
+            $this->assertTrue($hasGroupByStatus, "Route {$routeName} harus menggunakan GROUP BY status untuk ringkasan jumlah.");
+        }
+    }
+
+    public function test_guest_and_public_pages_use_nonblocking_fonts_without_inline_onload(): void
+    {
+        foreach (['/login', '/tentang-foodflow', '/fitur-foodflow'] as $path) {
+            $this->get($path)
+                ->assertOk()
+                ->assertSee('data-async-font', false)
+                ->assertDontSee('onload=', false);
+        }
+    }
 }
