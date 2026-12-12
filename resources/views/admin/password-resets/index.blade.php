@@ -126,7 +126,7 @@
                                 <div class="flex flex-wrap items-center justify-end gap-x-3 gap-y-1">
                                     @if (empty($item->user?->google_id))
                                     <button type="button"
-                                        @click="processModalOpen = true; selectedRequest = @js(($item->user?->name ?? '-') . ' (' . $item->email . ')'); processAction = @js(route('admin.password-resets.approve', $item))"
+                                        @click="processModalOpen = true; selectedRequest = @js(($item->user?->name ?? '-') . ' (' . $item->email . ')'); processAction = @js(route('admin.password-resets.approve', $item)); $nextTick(() => $dispatch('auto-generate-reset-pass'))"
                                         class="text-primary transition hover:text-primary-dark">Proses</button>
                                     @else
                                     <span class="cursor-not-allowed text-muted" title="Akun Google SSO tidak memerlukan reset kata sandi manual">Masuk via Google</span>
@@ -174,6 +174,7 @@
                 </p>
 
                 <form :action="processAction" method="POST" novalidate class="space-y-4"
+                    @auto-generate-reset-pass.window="generateRandomPassword()"
                     x-data="{
                         generatedPass: '',
                         copied: false,
@@ -199,12 +200,13 @@
 
                     <div class="rounded-input border border-blue-200 bg-blue-50/70 p-3 space-y-2">
                         <div class="flex flex-wrap items-center justify-between gap-2">
-                            <span class="text-xs font-semibold text-blue-900">Generator Kata Sandi Acak</span>
+                            <span class="text-xs font-semibold text-blue-900">Kata Sandi Acak Otomatis</span>
                             <button type="button" @click="generateRandomPassword()"
                                 class="rounded-lg bg-primary px-2.5 py-1 text-xs font-semibold text-white transition hover:bg-primary-dark">
                                 Buat Kata Sandi Acak
                             </button>
                         </div>
+                        <p class="text-[11px] text-blue-800/80">Kata sandi kuat dibuat otomatis saat modal dibuka. Salin lalu serahkan ke staf terkait.</p>
                         <template x-if="generatedPass">
                             <div class="flex items-center justify-between gap-2 rounded bg-white px-2.5 py-1.5 border border-blue-200">
                                 <code class="font-mono text-xs font-bold text-ink select-all" x-text="generatedPass"></code>

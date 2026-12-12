@@ -6,8 +6,10 @@ use App\Http\Requests\StoreIngredientRequest;
 use App\Http\Requests\UpdateIngredientRequest;
 use App\Jobs\ProcessIngredientImport;
 use App\Models\Ingredient;
+use App\Models\IngredientStockTransaction;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\View\View;
 use Symfony\Component\HttpFoundation\StreamedResponse;
@@ -156,7 +158,25 @@ class IngredientController extends Controller
         $data['standard_price'] = $data['standard_price'] ?? 0;
         $data['is_active'] = $request->boolean('is_active', true);
 
-        $ingredient = Ingredient::create($data);
+        $ingredient = DB::transaction(function () use ($data, $request): Ingredient {
+            $ingredient = Ingredient::create($data);
+            $initialStock = (float) ($ingredient->current_stock ?? 0);
+
+            if ($initialStock > 0) {
+                IngredientStockTransaction::create([
+                    'ingredient_id' => $ingredient->id,
+                    'transaction_type' => 'in',
+                    'quantity' => $initialStock,
+                    'transaction_date' => now()->toDateString(),
+                    'reference_type' => 'initial_stock',
+                    'reference_id' => $ingredient->id,
+                    'notes' => 'Saldo Awal pendaftaran master bahan baku.',
+                    'created_by' => $request->user()?->id,
+                ]);
+            }
+
+            return $ingredient;
+        });
 
         return redirect()
             ->route('ingredients.index')
