@@ -26,9 +26,11 @@
     @endphp
 
     <x-page-header eyebrow="Laporan" :title="__('Pusat Cetak Laporan Resmi Eksekutif (Owner)')">
+        @if (auth()->user()?->isOwner())
         <x-slot name="actions">
             <x-button variant="outline" :href="route('owner.nutrition.index')">&larr; Evaluasi Gizi Menu</x-button>
         </x-slot>
+        @endif
     </x-page-header>
 
     <div class="grid grid-cols-1 gap-6 md:grid-cols-2 xl:grid-cols-3">

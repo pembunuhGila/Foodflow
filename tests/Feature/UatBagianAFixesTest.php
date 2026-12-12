@@ -164,4 +164,38 @@ class UatBagianAFixesTest extends TestCase
         $response->assertSee('Permintaan reset kata sandi tidak dapat diproses:');
         $response->assertSee('Buat Kata Sandi Acak');
     }
+
+    public function test_a22_admin_does_not_see_owner_only_nutrition_links_and_sitemap_redirects_work(): void
+    {
+        $admin = $this->createAdmin();
+        $owner = User::factory()->create([
+            'role' => UserRole::Owner,
+            'status' => UserStatus::Aktif,
+        ]);
+
+        // Admin tidak melihat tautan Evaluasi Gizi di Monitoring & Laporan
+        $this->actingAs($admin)->get(route('owner.production-monitoring.index'))
+            ->assertOk()
+            ->assertDontSee(route('owner.nutrition.index'));
+
+        $this->actingAs($admin)->get(route('owner.reports.index'))
+            ->assertOk()
+            ->assertDontSee(route('owner.nutrition.index'));
+
+        // Owner tetap melihat tautan Evaluasi Gizi
+        $this->actingAs($owner)->get(route('owner.reports.index'))
+            ->assertOk()
+            ->assertSee(route('owner.nutrition.index'));
+
+        // Sitemap & redirect /tentang -> /tentang-foodflow, /fitur -> /fitur-foodflow
+        $this->get('/sitemap.xml')
+            ->assertOk()
+            ->assertSee('/tentang-foodflow')
+            ->assertSee('/fitur-foodflow')
+            ->assertDontSee('/tentang</loc>', false)
+            ->assertDontSee('/fitur</loc>', false);
+
+        $this->get('/tentang')->assertRedirect('/tentang-foodflow');
+        $this->get('/fitur')->assertRedirect('/fitur-foodflow');
+    }
 }

@@ -29,6 +29,8 @@ use Illuminate\Support\Facades\Route;
 Route::view('/', 'welcome')->name('welcome');
 Route::view('/tentang-foodflow', 'pages.about-foodflow')->name('pages.about-foodflow');
 Route::view('/fitur-foodflow', 'pages.features-foodflow')->name('pages.features-foodflow');
+Route::redirect('/tentang', '/tentang-foodflow', 301);
+Route::redirect('/fitur', '/fitur-foodflow', 301);
 Route::redirect('/pesan', '/#kontak', 302)->name('pesan');
 
 Route::get('/sitemap.xml', SitemapController::class)->name('sitemap');
