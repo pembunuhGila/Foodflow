@@ -138,9 +138,9 @@
                 </div>
                 @endif
 
-                <div class="mt-6 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-5">
+                <div class="mt-6 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
                     @foreach ($nutrients as $n)
-                    <div class="rounded-input border border-line bg-primary/5 p-4">
+                    <div class="min-w-0 rounded-input border border-line bg-primary/5 p-4">
                         <label for="{{ $n['name'] }}" class="block text-label uppercase text-muted">
                             {{ $n['label'] }} @if ($isProduksi && $n['required'])<span class="text-danger-text">*</span>@endif
                         </label>
@@ -151,7 +151,7 @@
                                 @focus="handleNumberFocus('{{ $n['model'] }}')"
                                 @input="handleNumberInput('{{ $n['model'] }}')"
                                 @blur="handleNumberBlur('{{ $n['model'] }}')"
-                                class="{{ $inputClass }} text-center font-medium"
+                                class="{{ $inputClass }} min-w-0 text-right font-medium tabular-nums"
                                 @if ($isProduksi && $n['required']) required @endif>
                             <span class="shrink-0 text-small font-medium text-muted">{{ $n['unit'] }}</span>
                         </div>

@@ -37,7 +37,40 @@
         </div>
     @endif
 
-    <form method="POST" action="{{ route('account-request.store') }}" class="space-y-4">
+    <form method="POST" action="{{ route('account-request.store') }}" novalidate class="space-y-4"
+          x-data="{
+              name: @js(old('name', $prefilledName ?? '')),
+              email: @js(old('email', $prefilledEmail ?? '')),
+              requestedRole: @js(old('requested_role', '')),
+              errors: { name: '', email: '', requested_role: '' },
+              loading: false,
+              validateAndSubmit(e) {
+                  this.errors = { name: '', email: '', requested_role: '' };
+                  let valid = true;
+                  if (!this.name.trim()) {
+                      this.errors.name = 'Nama lengkap wajib diisi.';
+                      valid = false;
+                  }
+                  const em = this.email.trim();
+                  if (!em) {
+                      this.errors.email = 'Alamat email wajib diisi.';
+                      valid = false;
+                  } else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(em)) {
+                      this.errors.email = 'Format alamat email tidak valid.';
+                      valid = false;
+                  }
+                  if (!this.requestedRole) {
+                      this.errors.requested_role = 'Pilih departemen kerja terlebih dahulu.';
+                      valid = false;
+                  }
+                  if (!valid) {
+                      e.preventDefault();
+                      return;
+                  }
+                  this.loading = true;
+              }
+          }"
+          @submit="validateAndSubmit($event)">
         @csrf
 
         {{-- Nama Lengkap --}}
@@ -45,11 +78,12 @@
             <label for="name" class="mb-1.5 block text-xs font-bold uppercase tracking-wider text-slate-600">Nama Lengkap</label>
             <div class="relative">
                 <x-icon name="user" class="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
-                <input id="name" type="text" name="name" value="{{ old('name', $prefilledName ?? '') }}"
+                <input id="name" type="text" name="name" x-model="name" @input="errors.name = ''"
                        required autofocus autocomplete="name" placeholder="Contoh: Rina Wijaya"
                        class="h-11 w-full rounded-lg border bg-white pl-10 pr-4 text-sm text-ink placeholder:text-muted/60 focus:ring-2
                               {{ $errors->has('name') ? 'border-danger-text focus:border-danger-text focus:ring-danger-text/20' : 'border-line focus:border-primary focus:ring-primary/20' }}">
             </div>
+            <p x-show="errors.name" x-cloak class="mt-1 text-xs text-danger-text" role="alert" x-text="errors.name"></p>
         </div>
 
         {{-- Alamat Email --}}
@@ -57,11 +91,12 @@
             <label for="email" class="mb-1.5 block text-xs font-bold uppercase tracking-wider text-slate-600">Alamat Email</label>
             <div class="relative">
                 <x-icon name="mail" class="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
-                <input id="email" type="email" name="email" value="{{ old('email', $prefilledEmail) }}"
+                <input id="email" type="email" name="email" x-model="email" @input="errors.email = ''"
                        required autocomplete="email" placeholder="nama@foodflow.test"
                        class="h-11 w-full rounded-lg border bg-white pl-10 pr-4 text-sm text-ink placeholder:text-muted/60 focus:ring-2
                               {{ $errors->has('email') ? 'border-danger-text focus:border-danger-text focus:ring-danger-text/20' : 'border-line focus:border-primary focus:ring-primary/20' }}">
             </div>
+            <p x-show="errors.email" x-cloak class="mt-1 text-xs text-danger-text" role="alert" x-text="errors.email"></p>
             <p class="mt-1.5 flex items-start gap-1.5 text-xs text-muted">
                 <x-icon name="info" class="mt-0.5 h-3.5 w-3.5 shrink-0" />
                 <span>Gunakan email Google Anda jika ingin masuk menggunakan tombol Masuk dengan Google setelah disetujui.</span>
@@ -72,18 +107,19 @@
         <div>
             <label for="requested_role" class="mb-1.5 block text-xs font-bold uppercase tracking-wider text-slate-600">Departemen / Peran</label>
             <div class="relative">
-                <select id="requested_role" name="requested_role" required
+                <select id="requested_role" name="requested_role" x-model="requestedRole" @change="errors.requested_role = ''" required
                         class="h-11 w-full rounded-lg border bg-white px-3.5 text-sm text-ink focus:ring-2
                                {{ $errors->has('requested_role') ? 'border-danger-text focus:border-danger-text focus:ring-danger-text/20' : 'border-line focus:border-primary focus:ring-primary/20' }}">
-                    <option value="" disabled @selected(old('requested_role') === null)>Pilih departemen kerja...</option>
+                    <option value="" disabled>Pilih departemen kerja...</option>
                     @foreach ($roles as $role)
-                        <option value="{{ $role->value }}" @selected(old('requested_role') === $role->value)>
+                        <option value="{{ $role->value }}">
                             {{ $role->label() }}
                         </option>
                     @endforeach
                 </select>
                 <x-icon name="chevron" class="pointer-events-none absolute right-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
             </div>
+            <p x-show="errors.requested_role" x-cloak class="mt-1 text-xs text-danger-text" role="alert" x-text="errors.requested_role"></p>
         </div>
 
         {{-- Nomor Telepon / WhatsApp (Opsional) --}}
@@ -107,8 +143,6 @@
         </div>
 
         <button type="submit"
-                x-data="{ loading: false }"
-                @click="if ($el.form && $el.form.checkValidity()) { setTimeout(() => { loading = true }, 50) }"
                 :disabled="loading"
                 :class="{ 'opacity-75 cursor-wait pointer-events-none': loading }"
                 class="flex h-11 w-full items-center justify-center gap-2 rounded-lg bg-primary text-sm font-semibold text-white shadow-sm transition hover:bg-primary-dark active:scale-[0.99]">

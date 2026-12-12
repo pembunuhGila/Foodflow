@@ -19,61 +19,30 @@
     ->map(fn ($c) => $c instanceof \BackedEnum ? $c->value : $c->name)
     ->values()->all();
 
-    // ---------- Periode ----------
+    // ---------- Periode (satu sumber kebenaran via OwnerProductionMetricsService) ----------
     $periode = in_array(request('periode'), ['today', '7', 'month'], true) ? request('periode') : 'today';
-    $from = match ($periode) {
-    '7' => $today->copy()->subDays(6)->startOfDay(),
-    'month' => $today->copy()->startOfMonth(),
-    default => $today->copy()->startOfDay(),
-    };
-    $to = $today->copy()->endOfDay();
-    $periodeLabel = ['today' => 'Hari ini', '7' => '7 hari terakhir', 'month' => 'Bulan ini'][$periode];
-    $periodTabs = [['today', 'Hari Ini'], ['7', '7 Hari'], ['month', 'Bulan Ini']];
-    $fromStr = $from->toDateString();
-    $toStr = $to->toDateString();
+    $ownerMetricsService = app(\App\Services\OwnerProductionMetricsService::class);
+    $periodBounds = $ownerMetricsService->resolvePeriodBounds($periode, $today);
+    $fromStr = $periodBounds[0];
+    $toStr = $periodBounds[1];
+    $from = \Illuminate\Support\Carbon::parse($fromStr, $timezone)->startOfDay();
+    $to = \Illuminate\Support\Carbon::parse($toStr, $timezone)->endOfDay();
+    $periodeLabel = ['today' => 'Hari ini', '7' => 'Minggu ini', 'month' => 'Bulan ini'][$periode];
+    $periodTabs = [['today', 'Hari Ini'], ['7', 'Minggu Ini'], ['month', 'Bulan Ini']];
 
     // ---------- Produksi ----------
     $validStatuses = ['scheduled', 'in_progress', 'completed'];
-    $plans = \App\Models\ProductionPlan::with(['details.product', 'details.production'])
-        ->where(function ($q) use ($fromStr, $toStr) {
-            $q->where(function ($sq) use ($fromStr, $toStr) {
-                $sq->whereDate('production_date', '>=', $fromStr)
-                    ->whereDate('production_date', '<=', $toStr);
-            })->orWhereHas('details.production', function ($pq) use ($fromStr, $toStr) {
-                $pq->whereDate('production_date', '>=', $fromStr)
-                    ->whereDate('production_date', '<=', $toStr);
-            });
-        })
-        ->get()
-        ->unique('id');
-        $validPlans = $plans->filter(fn ($p) => in_array($val($p->status), $validStatuses, true));
-        $scheduledValidPlans = $validPlans->filter(function ($p) use ($fromStr, $toStr) {
-            $planDate = $p->production_date?->toDateString();
-
-            return $planDate !== null && $planDate >= $fromStr && $planDate <= $toStr;
-        });
-
-        // Target murni mengikuti jadwal periode; realisasi murni mengikuti tanggal masak pada periode
-        $target = (int) $scheduledValidPlans->sum(fn ($p) => $p->totalPlannedQuantity());
-        $scheduledActual = (int) $scheduledValidPlans->sum(fn ($p) => $p->totalActualQuantity());
-
-        $periodProductions = \App\Models\Production::query()
-            ->whereDate('production_date', '>=', $fromStr)
-            ->whereDate('production_date', '<=', $toStr)
-            ->whereHas('planDetail.plan', fn ($q) => $q->whereIn('status', $validStatuses))
-            ->with('planDetail.plan:id,production_date')
-            ->get();
-
-        $actual = (int) $periodProductions->sum('actual_quantity');
-        $earlyActual = (int) $periodProductions
-            ->filter(function ($prod) use ($fromStr, $toStr) {
-                $planDate = $prod->planDetail?->plan?->production_date?->toDateString();
-
-                return $planDate !== null && ($planDate < $fromStr || $planDate > $toStr);
-            })
-            ->sum('actual_quantity');
-        $achievement = $pct($scheduledActual, $target);
-        $planDone = $validPlans->filter(fn ($p) => $val($p->status) === 'completed')->count();
+    $ownerMetrics = $ownerMetricsService->summarize($periode, $today);
+    $plansQuery = \App\Models\ProductionPlan::with(['details.product', 'details.production']);
+    $ownerMetricsService->applyPeriodFilter($plansQuery, $periodBounds);
+    $plans = $plansQuery->get()->unique('id');
+    $validPlans = $ownerMetrics['unique_plans'];
+    $target = $ownerMetrics['total_planned_portions'];
+    $scheduledActual = $ownerMetrics['scheduled_actual_portions'];
+    $actual = $ownerMetrics['total_actual_portions'];
+    $earlyActual = $ownerMetrics['early_realized_portions'];
+    $achievement = (int) min(100, round($ownerMetrics['overall_efficiency_rate']));
+    $planDone = $ownerMetrics['completed_batch_count'];
 
         $statusDefs = [
         'scheduled' => ['Dijadwalkan', 'bg-info-text'],
@@ -203,7 +172,7 @@
                                     [
                                     'title' => 'Produksi', 'link' => 'Lihat detail produksi', 'href' => $firstRoute(['owner.production-monitoring.index']),
                                     'tiles' => [
-                                    ['Porsi terealisasi', $fmt($actual), 'text-primary'],
+                                    ['Porsi terealisasi', $fmt($displayActual), 'text-primary'],
                                     ['Pencapaian target', $achievement . '%', 'text-ink'],
                                     ['Rencana selesai', $planDone . ' / ' . $validPlans->count(), 'text-ink'],
                                     ['Rencana dibatalkan', $fmt($statusCounts->get('cancelled', 0)), $statusCounts->get('cancelled', 0) > 0 ? 'text-danger-text' : 'text-ink'],

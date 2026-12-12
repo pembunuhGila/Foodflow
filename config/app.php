@@ -15,6 +15,8 @@ return [
 
     'name' => env('APP_NAME', 'FoodFlow'),
 
+    'release_commit' => env('APP_RELEASE_COMMIT', is_file(storage_path('app/release-commit.txt')) ? trim((string) @file_get_contents(storage_path('app/release-commit.txt'))) : null),
+
     /*
     |--------------------------------------------------------------------------
     | Application Environment

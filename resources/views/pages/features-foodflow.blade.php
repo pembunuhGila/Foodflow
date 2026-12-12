@@ -126,7 +126,7 @@
                 Fitur Lengkap FoodFlow ERP untuk Operasional Katering Modern
             </h1>
             <p class="mt-4 text-body leading-relaxed text-muted">
-                Setiap modul di <strong>FoodFlow</strong> saling terhubung secara kronologis sehingga pesanan pelanggan, kebutuhan bahan baku, transaksi gudang, hingga laporan keuangan dan gizi selalu konsisten tanpa input berulang.
+                Setiap modul di <strong>FoodFlow</strong> saling terhubung secara kronologis sehingga pesanan pelanggan, kebutuhan bahan baku, transaksi gudang, hingga laporan produksi, persediaan, supplier, dan gizi selalu konsisten tanpa input berulang.
             </p>
         </section>
 

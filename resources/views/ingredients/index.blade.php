@@ -174,7 +174,7 @@
                             <td class="px-6 py-4 font-medium text-ink">{{ $item->name }}</td>
 
                             <!-- Kategori -->
-                            <td class="whitespace-nowrap px-6 py-4 text-muted">{{ $item->category ?: 'Umum' }}</td>
+                            <td class="whitespace-nowrap px-6 py-4 text-muted">{{ $item->category_label }}</td>
 
                             <!-- Satuan -->
                             <td class="whitespace-nowrap px-6 py-4 text-ink">{{ $item->unit }}</td>

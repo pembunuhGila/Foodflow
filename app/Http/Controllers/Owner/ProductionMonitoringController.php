@@ -2,63 +2,19 @@
 
 namespace App\Http\Controllers\Owner;
 
-use App\Enums\ProductionPlanStatus;
 use App\Http\Controllers\Controller;
-use App\Models\Production;
 use App\Models\ProductionMaterialUsage;
 use App\Models\ProductionPlan;
-use Illuminate\Database\Eloquent\Builder;
+use App\Services\OwnerProductionMetricsService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
 use Illuminate\View\View;
 
 class ProductionMonitoringController extends Controller
 {
-    /**
-     * Hitung rentang tanggal periode [fromDate, toDate] pada timezone aplikasi, atau null untuk semua waktu.
-     *
-     * @return array{0: string, 1: string}|null
-     */
-    private function resolvePeriodBounds(string $period, Carbon $today): ?array
-    {
-        return match ($period) {
-            'today' => [$today->toDateString(), $today->toDateString()],
-            'this_week' => [
-                $today->copy()->startOfWeek()->toDateString(),
-                $today->copy()->endOfWeek()->toDateString(),
-            ],
-            'this_month' => [
-                $today->copy()->startOfMonth()->toDateString(),
-                $today->copy()->endOfMonth()->toDateString(),
-            ],
-            default => null,
-        };
-    }
-
-    /**
-     * Terapkan filter periode berdasarkan jadwal produksi ATAU tanggal realisasi masak tercatat (baris rencana tetap unik).
-     *
-     * @param  Builder<ProductionPlan>  $query
-     * @param  array{0: string, 1: string}|null  $bounds
-     */
-    private function applyPeriodFilter(Builder $query, ?array $bounds): void
-    {
-        if ($bounds === null) {
-            return;
-        }
-
-        [$fromDate, $toDate] = $bounds;
-
-        $query->where(function (Builder $q) use ($fromDate, $toDate): void {
-            $q->where(function (Builder $planQ) use ($fromDate, $toDate): void {
-                $planQ->whereDate('production_date', '>=', $fromDate)
-                    ->whereDate('production_date', '<=', $toDate);
-            })->orWhereHas('details.production', function (Builder $prodQ) use ($fromDate, $toDate): void {
-                $prodQ->whereDate('production_date', '>=', $fromDate)
-                    ->whereDate('production_date', '<=', $toDate);
-            });
-        });
-    }
+    public function __construct(
+        protected OwnerProductionMetricsService $metricsService
+    ) {}
 
     /**
      * Menampilkan dashboard monitoring live capaian produksi dapur untuk Owner dan Admin (FR-37, UC-10).
@@ -70,91 +26,25 @@ class ProductionMonitoringController extends Controller
             abort(403, 'Akses ditolak: Hanya Owner dan Admin yang memiliki otorisasi mengakses dashboard monitoring produksi.');
         }
 
-        $period = $request->input('period', 'today');
+        $period = (string) $request->input('period', 'today');
         $status = $request->input('status');
         $search = trim((string) $request->input('search'));
 
         $timezone = (string) config('app.timezone', 'Asia/Jakarta');
         $today = Carbon::today($timezone);
-        $bounds = $this->resolvePeriodBounds($period, $today);
 
-        $excludedStatuses = [
-            ProductionPlanStatus::Draft->value,
-            ProductionPlanStatus::Cancelled->value,
-        ];
+        $metrics = $this->metricsService->summarize($period, $today);
 
-        // 1. Target Jadwal Periode: murni dari rencana yang dijadwalkan pada periode terpilih (tidak tercampur jadwal lain)
-        $scheduledPlans = ProductionPlan::query()
-            ->whereNotIn('status', $excludedStatuses)
-            ->when($bounds !== null, function (Builder $q) use ($bounds): void {
-                $q->whereDate('production_date', '>=', $bounds[0])
-                    ->whereDate('production_date', '<=', $bounds[1]);
-            })
-            ->with(['details.production'])
-            ->get()
-            ->unique('id');
-
-        $totalPlannedPortions = (int) $scheduledPlans->sum(fn (ProductionPlan $plan): int => $plan->totalPlannedQuantity());
-        $scheduledActualPortions = (int) $scheduledPlans->sum(fn (ProductionPlan $plan): int => $plan->totalActualQuantity());
-
-        // 2. Realisasi Masak Periode: murni dari catatan masak (productions.production_date) di periode terpilih
-        if ($bounds !== null) {
-            $periodProductions = Production::query()
-                ->whereDate('production_date', '>=', $bounds[0])
-                ->whereDate('production_date', '<=', $bounds[1])
-                ->whereHas('planDetail.plan', function (Builder $q) use ($excludedStatuses): void {
-                    $q->whereNotIn('status', $excludedStatuses);
-                })
-                ->with(['planDetail.plan:id,production_date'])
-                ->get();
-
-            $totalActualPortions = (int) $periodProductions->sum('actual_quantity');
-            $earlyRealizedPortions = (int) $periodProductions
-                ->filter(function (Production $production) use ($bounds): bool {
-                    $planDate = $production->planDetail?->plan?->production_date?->toDateString();
-
-                    return $planDate !== null && ($planDate < $bounds[0] || $planDate > $bounds[1]);
-                })
-                ->sum('actual_quantity');
-        } else {
-            $totalActualPortions = $scheduledActualPortions;
-            $earlyRealizedPortions = 0;
-        }
-
-        // Efisiensi dihitung hanya terhadap target jadwal periode agar tidak bias oleh realisasi dari jadwal lain
-        $overallEfficiencyRate = $totalPlannedPortions > 0
-            ? round(($scheduledActualPortions / $totalPlannedPortions) * 100, 1)
-            : 0.0;
-
-        // 3. Hitungan Batch Unik (dijadwalkan di periode ATAU memiliki realisasi masak pada periode tersebut)
-        $summaryQuery = ProductionPlan::query()
-            ->whereNotIn('status', $excludedStatuses);
-        $this->applyPeriodFilter($summaryQuery, $bounds);
-
-        $activeBatchCount = (clone $summaryQuery)
-            ->whereIn('status', [
-                ProductionPlanStatus::Scheduled->value,
-                ProductionPlanStatus::InProgress->value,
-            ])
-            ->distinct('production_plans.id')
-            ->count('production_plans.id');
-
-        $completedBatchCount = (clone $summaryQuery)
-            ->where('status', ProductionPlanStatus::Completed->value)
-            ->distinct('production_plans.id')
-            ->count('production_plans.id');
-
-        // 4. Metrik Efisiensi Pemakaian Bahan Baku Riil Dapur (FR-35 & FR-37)
-        $summaryPlanIds = (clone $summaryQuery)->pluck('id')->unique()->values();
+        // Metrik Efisiensi Pemakaian Bahan Baku Riil Dapur (FR-35 & FR-37)
         $materialUsages = ProductionMaterialUsage::query()
-            ->whereIn('production_plan_id', $summaryPlanIds)
+            ->whereIn('production_plan_id', $metrics['summary_plan_ids'])
             ->get();
 
         $totalPlannedMaterial = (float) $materialUsages->sum('planned_quantity');
         $totalActualMaterial = (float) $materialUsages->sum('actual_quantity');
         $materialVariance = (float) $materialUsages->sum('difference_quantity');
 
-        // 5. Query Tabel Pemantauan Batch Produksi Realtime (rencana unik)
+        // Query Tabel Pemantauan Batch Produksi Realtime (rencana unik)
         $plansQuery = ProductionPlan::query()
             ->with([
                 'cateringOrder.customer',
@@ -166,7 +56,7 @@ class ProductionMonitoringController extends Controller
             ->orderByDesc('production_date')
             ->orderByDesc('id');
 
-        $this->applyPeriodFilter($plansQuery, $bounds);
+        $this->metricsService->applyPeriodFilter($plansQuery, $metrics['bounds']);
 
         if ($status && $status !== 'all') {
             $plansQuery->where('status', $status);
@@ -191,13 +81,15 @@ class ProductionMonitoringController extends Controller
             'period' => $period,
             'currentStatus' => $status,
             'currentSearch' => $search,
-            'totalPlannedPortions' => $totalPlannedPortions,
-            'totalActualPortions' => $totalActualPortions,
-            'scheduledActualPortions' => $scheduledActualPortions,
-            'earlyRealizedPortions' => $earlyRealizedPortions,
-            'overallEfficiencyRate' => $overallEfficiencyRate,
-            'activeBatchCount' => $activeBatchCount,
-            'completedBatchCount' => $completedBatchCount,
+            'totalPlannedPortions' => $metrics['total_planned_portions'],
+            'totalActualPortions' => $metrics['total_actual_portions'],
+            'scheduledActualPortions' => $metrics['scheduled_actual_portions'],
+            'earlyRealizedPortions' => $metrics['early_realized_portions'],
+            'overallEfficiencyRate' => $metrics['overall_efficiency_rate'],
+            'scheduledBatchCount' => $metrics['scheduled_batch_count'],
+            'inProgressBatchCount' => $metrics['in_progress_batch_count'],
+            'activeBatchCount' => $metrics['active_batch_count'],
+            'completedBatchCount' => $metrics['completed_batch_count'],
             'totalPlannedMaterial' => $totalPlannedMaterial,
             'totalActualMaterial' => $totalActualMaterial,
             'materialVariance' => $materialVariance,

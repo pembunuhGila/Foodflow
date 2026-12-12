@@ -22,15 +22,27 @@
         ];
         $pt = $statusTone[$planStatus] ?? ['gray', $planStatus];
 
-        $availMap = ['fulfilled' => ['primary', 'Terpenuhi'], 'shortage' => ['danger', 'Kurang']];
+        $availMap = ['fulfilled' => ['primary', 'Terpenuhi'], 'issued' => ['primary', 'Sudah Dikeluarkan'], 'shortage' => ['danger', 'Kurang']];
         $endMap = [
             'safe' => ['primary', 'Aman'],
             'below_minimum' => ['warn', 'Di Bawah Min'],
             'at_minimum' => ['warn', 'Tepat Min'],
             'deficit' => ['danger', 'Defisit'],
         ];
-        $readyMap = ['ready' => ['primary', 'Siap Produksi'], 'procurement_needed' => ['danger', 'Perlu Pengadaan']];
-        $invMap = ['safe' => ['primary', 'Aman'], 'restock_needed' => ['warn', 'Restock'], 'deficit' => ['danger', 'Defisit']];
+        $readyMap = [
+            'ready' => ['primary', 'Siap Produksi'],
+            'completed' => ['primary', 'Bahan Dikeluarkan'],
+            'missing_recipe' => ['warn', 'Resep Belum Lengkap'],
+            'procurement_needed' => ['danger', 'Perlu Pengadaan'],
+        ];
+        $invMap = [
+            'safe' => ['primary', 'Aman'],
+            'restock_needed' => ['warn', 'Restock'],
+            'deficit' => ['danger', 'Defisit'],
+            'unverified' => ['gray', 'Belum Dapat Dihitung'],
+        ];
+        $materialsAlreadyIssued = (bool) ($summary['materials_already_issued'] ?? false);
+        $hasMissingRecipes = $plan->details->contains(fn ($d) => $d->product && $d->product->recipeItems->isEmpty()) || empty($calculation['items']);
 
         $missingRecipes = $plan->details->filter(fn ($d) => $d->product && $d->product->recipeItems->isEmpty());
 
@@ -155,6 +167,14 @@
                     <a href="{{ route('material-requests.show', $planPendingMR) }}" class="text-primary transition hover:text-primary-dark">Pantau verifikasi gudang</a>
                     @elseif ($planApprovedMR)
                     <a href="{{ route('material-requests.show', $planApprovedMR) }}" class="text-primary transition hover:text-primary-dark">Lihat bukti serah terima</a>
+                    @elseif ($canManage && $hasMissingRecipes)
+                    <div class="flex flex-col items-start gap-1 sm:items-end">
+                        <button type="button" disabled
+                            class="inline-flex cursor-not-allowed items-center justify-center gap-2 rounded-lg bg-gray-200 px-4 py-2 text-sm font-medium text-gray-500">
+                            Ajukan ke Gudang
+                        </button>
+                        <span class="text-xs text-amber-800">Lengkapi resep seluruh menu terlebih dahulu.</span>
+                    </div>
                     @elseif ($canManage)
                     <form id="mr-store-form" method="POST" action="{{ route('production-plans.material-requests.store', $plan) }}">
                         @csrf
@@ -333,7 +353,11 @@
                 <div class="min-w-0">
                     <div class="flex flex-wrap items-center gap-2">
                         <h2 class="text-lg font-semibold text-ink">Kalkulasi Kebutuhan Bahan Baku &amp; Stok Gudang</h2>
-                        @if ($summary['shortage_count'] > 0)
+                        @if ($hasMissingRecipes)
+                        {!! $badge('warn', 'Belum siap: resep menu belum lengkap') !!}
+                        @elseif ($materialsAlreadyIssued)
+                        {!! $badge('primary', 'Bahan sudah dikeluarkan — saldo akhir aktual') !!}
+                        @elseif ($summary['shortage_count'] > 0)
                         {!! $badge('danger', 'Perlu pengadaan: ' . $summary['shortage_count'] . ' bahan kurang') !!}
                         @elseif ($summary['below_minimum_count'] > 0)
                         {!! $badge('warn', 'Restock: ' . $summary['below_minimum_count'] . ' bahan di bawah minimum') !!}
@@ -342,7 +366,11 @@
                         @endif
                     </div>
                     <p class="mt-1 max-w-3xl text-small text-muted">
-                        Dihitung otomatis dari target porsi dikali takaran resep, diagregasikan antar-menu, lalu dibandingkan dengan stok gudang.
+                        @if ($materialsAlreadyIssued)
+                            Bahan baku untuk rencana ini telah dikeluarkan oleh gudang; kolom proyeksi akhir menampilkan saldo stok aktual pasca-pengeluaran.
+                        @else
+                            Dihitung otomatis dari target porsi dikali takaran resep, diagregasikan antar-menu, lalu dibandingkan dengan stok gudang.
+                        @endif
                     </p>
                 </div>
 

@@ -21,7 +21,10 @@ class ExportController extends Controller
      */
     public function export(Request $request, string $module, string $format): StreamedResponse|View|RedirectResponse
     {
-        $search = $request->query('search');
+        $rawSearch = $request->query('search');
+        $search = is_string($rawSearch) && trim($rawSearch) !== '' ? trim($rawSearch) : null;
+        $rawStatus = $request->query('status');
+        $status = is_string($rawStatus) && in_array($rawStatus, ['active', 'inactive'], true) ? $rawStatus : null;
 
         // Validasi modul yang didukung
         if (! in_array($module, ['customers', 'ingredients', 'catering-orders', 'suppliers', 'products'], true)) {
@@ -64,7 +67,7 @@ class ExportController extends Controller
                 ),
                 'products' => $this->exportService->streamCsv(
                     'master-menu-makanan-'.now()->format('Ymd'),
-                    $this->exportService->productQuery($search),
+                    $this->exportService->productQuery($search, $status),
                     $this->exportService->productHeaders(),
                     fn ($p) => $this->exportService->mapProduct($p)
                 ),
@@ -96,7 +99,7 @@ class ExportController extends Controller
             'products' => [
                 'title' => 'Laporan Rekapitulasi Master Menu Makanan & Nilai Gizi',
                 'filename' => 'master-menu-makanan-'.now()->format('Ymd'),
-                'data' => $this->exportService->exportProducts($search),
+                'data' => $this->exportService->exportProducts($search, $status),
             ],
         };
 

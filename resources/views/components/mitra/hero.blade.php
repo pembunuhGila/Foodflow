@@ -1,8 +1,9 @@
 @props(['mitra'])
 @php
 // Foto latar: public/images/hero/katering.jpg (rasio 16:9, min. 2000px lebar). Tanpa foto, tampil gradien biru.
-$foto = $mitra['hero_foto'] ?? 'images/hero/katering.jpg';
+$foto = $mitra['hero_foto'] ?? (file_exists(public_path('images/hero/katering.webp')) ? 'images/hero/katering.webp' : 'images/hero/katering.jpg');
 $fotoUrl = file_exists(public_path($foto)) ? asset($foto) : null;
+$fotoMobileUrl = file_exists(public_path('images/hero/katering-mobile.webp')) ? asset('images/hero/katering-mobile.webp') : null;
 $kata = $mitra['hero_kata'] ?? 'Katering';
 $stat = $mitra['hero_stat'] ?? ['1.500+', 'porsi / hari'];   // sesuaikan dengan data riil
 $thumb = file_exists(public_path('images/menu/sate-thumb.webp'))
@@ -13,7 +14,10 @@ $thumb = file_exists(public_path('images/menu/sate-thumb.webp'))
 <section id="beranda" aria-labelledby="hero-judul"
     class="kh relative flex min-h-[100svh] overflow-hidden bg-gradient-to-br from-sidebar-start to-sidebar-end text-white">
     @if ($fotoUrl)
-    <img src="{{ $fotoUrl }}" alt="Hidangan katering {{ $mitra['nama'] }}" class="absolute inset-0 h-full w-full object-cover" fetchpriority="high" decoding="async">
+    <img src="{{ $fotoUrl }}"
+        @if ($fotoMobileUrl && str_ends_with($foto, '.webp')) srcset="{{ $fotoMobileUrl }} 768w, {{ $fotoUrl }} 1220w" sizes="100vw" @endif
+        alt="Hidangan katering {{ $mitra['nama'] }}" width="1220" height="650"
+        class="absolute inset-0 h-full w-full object-cover" fetchpriority="high" decoding="async">
     @endif
     {{-- Selimut biru di atas foto (tema biru) --}}
     <div class="absolute inset-0 bg-gradient-to-b from-sidebar-start/70 via-primary/10 to-sidebar-end/50" aria-hidden="true"></div>

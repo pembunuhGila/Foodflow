@@ -56,8 +56,7 @@
 
     // ---------- Pengguna ----------
     $userTotal = \App\Models\User::count();
-    $activeStatuses = $enumMatch(\App\Enums\UserStatus::class, '/active|aktif/i');
-    $userActive = $activeStatuses ? \App\Models\User::whereIn('status', $activeStatuses)->count() : $userTotal;
+    $userActive = \App\Models\User::where('status', \App\Enums\UserStatus::Aktif->value)->count();
 
     $resetTable = (new \App\Models\PasswordResetRequest)->getTable();
     $pendingResetStatuses = $enumMatch(\App\Enums\PasswordResetStatus::class, '/pending|menunggu|waiting/i');

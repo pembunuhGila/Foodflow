@@ -80,7 +80,7 @@
                 </div>
                 <div class="mt-2 flex flex-wrap items-baseline gap-x-2">
                     <span class="font-display text-h1 text-ink">{{ $activeBatchCount }}</span>
-                    <span class="text-small text-muted">Batch Sedang Berjalan</span>
+                    <span class="text-small text-muted">Batch Aktif ({{ $scheduledBatchCount ?? 0 }} Dijadwalkan · {{ $inProgressBatchCount ?? 0 }} Dimasak)</span>
                 </div>
                 <div class="mt-4 flex items-center justify-between text-small text-muted">
                     <span>Batch Selesai:</span>
