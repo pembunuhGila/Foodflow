@@ -198,4 +198,62 @@ class UatBagianAFixesTest extends TestCase
         $this->get('/tentang')->assertRedirect('/tentang-foodflow');
         $this->get('/fitur')->assertRedirect('/fitur-foodflow');
     }
+
+    public function test_stock_card_orders_newest_first_and_google_accounts_hide_manual_reset_button(): void
+    {
+        $admin = $this->createAdmin();
+        $ingredient = Ingredient::factory()->create([
+            'name' => 'Tepung Terigu',
+            'unit' => 'kg',
+            'current_stock' => 29,
+            'is_active' => true,
+        ]);
+
+        IngredientStockTransaction::create([
+            'ingredient_id' => $ingredient->id,
+            'transaction_type' => 'in',
+            'quantity' => 10,
+            'transaction_date' => now()->subDays(2)->toDateString(),
+            'notes' => 'Mutasi Lama',
+            'created_by' => $admin->id,
+        ]);
+        IngredientStockTransaction::create([
+            'ingredient_id' => $ingredient->id,
+            'transaction_type' => 'adjustment',
+            'quantity' => -1,
+            'transaction_date' => now()->toDateString(),
+            'notes' => 'Mutasi Terbaru',
+            'created_by' => $admin->id,
+        ]);
+
+        // Mutasi Terbaru harus tampil sebelum Mutasi Lama, dengan saldo berjalan tetap akurat (kolom Saldo Berjalan sebelum Catatan)
+        $this->actingAs($admin)->get(route('stock-cards.index', ['ingredient_id' => $ingredient->id]))
+            ->assertOk()
+            ->assertSeeInOrder(['29,00 kg', 'Mutasi Terbaru', '30,00 kg', 'Mutasi Lama']);
+
+        // User Google Terhubung tidak menampilkan tombol Reset Password di Kelola Staf & menampilkan metode login di antrean reset
+        $googleStaff = User::factory()->create([
+            'name' => 'Staf Google',
+            'email' => 'staf.google@gmail.com',
+            'google_id' => 'google-uid-999',
+            'role' => UserRole::Gudang,
+            'status' => UserStatus::Aktif,
+        ]);
+
+        $this->actingAs($admin)->get(route('admin.users.index', ['search' => 'staf.google@gmail.com']))
+            ->assertOk()
+            ->assertSee('Google SSO')
+            ->assertDontSee(route('admin.users.reset-password', $googleStaff));
+
+        PasswordResetRequest::create([
+            'user_id' => $googleStaff->id,
+            'email' => $googleStaff->email,
+            'status' => PasswordResetStatus::Diajukan,
+        ]);
+
+        $this->actingAs($admin)->get(route('admin.password-resets.index'))
+            ->assertOk()
+            ->assertSee('Google Terhubung')
+            ->assertSee('Masuk via Google');
+    }
 }

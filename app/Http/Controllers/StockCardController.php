@@ -21,8 +21,8 @@ class StockCardController extends Controller
 
         $query = IngredientStockTransaction::query()
             ->with(['ingredient', 'creator'])
-            ->orderBy('transaction_date')
-            ->orderBy('id');
+            ->orderByDesc('transaction_date')
+            ->orderByDesc('id');
 
         if ($request->filled('ingredient_id')) {
             $query->where('ingredient_id', $request->input('ingredient_id'));

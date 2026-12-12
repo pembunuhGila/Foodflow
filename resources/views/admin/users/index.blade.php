@@ -152,9 +152,13 @@
                                 <div class="flex items-center justify-end gap-2.5">
                                     <a href="{{ route('admin.users.edit', $userItem) }}" class="text-primary transition hover:text-primary-dark">Edit</a>
 
+                                    @if (empty($userItem->google_id))
                                     <button type="button"
                                         @click="resetModalOpen = true; selectedUser = @js($userItem->name); resetAction = @js(route('admin.users.reset-password', $userItem))"
-                                        class="text-primary transition hover:text-primary-dark">Reset Password</button>
+                                        class="text-primary transition hover:text-primary-dark">Atur Ulang Sandi</button>
+                                    @else
+                                    <span class="cursor-not-allowed text-muted" title="Akun ini terhubung dengan Google SSO; gunakan Masuk dengan Google atau putuskan tautan Google pada halaman Edit.">Google SSO</span>
+                                    @endif
 
                                     @if ($userItem->id !== Auth::id())
                                     @php

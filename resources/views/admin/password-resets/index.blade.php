@@ -80,7 +80,14 @@
                             <td class="px-4 py-4 xl:px-6">
                                 <div class="font-medium text-ink">{{ $item->user?->name ?? 'User Tidak Ditemukan' }}</div>
                                 <div class="break-all text-small text-muted">{{ $item->email }}</div>
-                                <div class="mt-0.5 text-small text-muted">Role: {{ $item->user?->role?->label() ?? '-' }}</div>
+                                <div class="mt-0.5 flex flex-wrap items-center gap-1.5 text-small text-muted">
+                                    <span>Role: {{ $item->user?->role?->label() ?? '-' }}</span>
+                                    @if (! empty($item->user?->google_id))
+                                        <span class="inline-flex items-center rounded-full bg-blue-50 px-2 py-0.5 text-[11px] font-semibold text-blue-700 border border-blue-200">Google Terhubung</span>
+                                    @else
+                                        <span class="inline-flex items-center rounded-full bg-slate-100 px-2 py-0.5 text-[11px] font-medium text-slate-600">Email &amp; Kata Sandi</span>
+                                    @endif
+                                </div>
                             </td>
 
                             <td class="whitespace-nowrap px-4 py-4 text-small text-ink xl:px-6">
@@ -117,9 +124,13 @@
                             <td class="whitespace-nowrap px-4 py-4 text-right text-small font-medium xl:px-6">
                                 @if ($item->isPending())
                                 <div class="flex flex-wrap items-center justify-end gap-x-3 gap-y-1">
+                                    @if (empty($item->user?->google_id))
                                     <button type="button"
                                         @click="processModalOpen = true; selectedRequest = @js(($item->user?->name ?? '-') . ' (' . $item->email . ')'); processAction = @js(route('admin.password-resets.approve', $item))"
                                         class="text-primary transition hover:text-primary-dark">Proses</button>
+                                    @else
+                                    <span class="cursor-not-allowed text-muted" title="Akun Google SSO tidak memerlukan reset kata sandi manual">Masuk via Google</span>
+                                    @endif
 
                                     <button type="button"
                                         @click="rejectModalOpen = true; selectedRequest = @js(($item->user?->name ?? '-') . ' (' . $item->email . ')'); rejectAction = @js(route('admin.password-resets.reject', $item))"
