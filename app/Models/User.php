@@ -121,6 +121,44 @@ class User extends Authenticatable
     }
 
     /**
+     * Pastikan URL intended pasca-login tidak mengarahkan user ke prefix dashboard role lain (mencegah 403).
+     */
+    public function canAccessIntendedPath(?string $intendedUrl): bool
+    {
+        if (empty($intendedUrl)) {
+            return false;
+        }
+
+        $path = '/'.ltrim((string) (parse_url($intendedUrl, PHP_URL_PATH) ?? ''), '/');
+
+        if ($path === '/' || str_starts_with($path, '/login') || str_starts_with($path, '/logout') || str_starts_with($path, '/auth/google') || str_starts_with($path, '/two-factor-challenge')) {
+            return false;
+        }
+
+        if (str_starts_with($path, '/admin')) {
+            return $this->isAdmin();
+        }
+
+        if (str_starts_with($path, '/gudang')) {
+            return $this->isGudang();
+        }
+
+        if (str_starts_with($path, '/produksi')) {
+            return $this->isProduksi();
+        }
+
+        if (str_starts_with($path, '/owner/production-monitoring') || str_starts_with($path, '/owner/reports')) {
+            return $this->isAdmin() || $this->isOwner();
+        }
+
+        if (str_starts_with($path, '/owner')) {
+            return $this->isOwner();
+        }
+
+        return true;
+    }
+
+    /**
      * Permintaan reset password yang diajukan oleh pengguna ini.
      *
      * @return HasMany<PasswordResetRequest, $this>
