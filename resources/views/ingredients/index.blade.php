@@ -287,22 +287,26 @@
         </x-card>
 
         @if ($canManage)
-        <x-modal name="import-ingredients-modal" maxWidth="lg">
-            <form method="POST" action="{{ route('ingredients.import') }}" enctype="multipart/form-data" class="p-6">
+        <x-modal name="import-ingredients-modal" :show="$errors->has('csv')" maxWidth="lg">
+            <form method="POST" action="{{ route('ingredients.import') }}" enctype="multipart/form-data" novalidate class="p-6">
                 @csrf
                 <h2 class="text-h3 font-semibold text-ink">
                     Import Master Bahan Baku (CSV)
                 </h2>
                 <p class="mt-1 text-small text-muted">
-                    Unggah berkas CSV untuk memperbarui atau menambahkan daftar bahan baku secara massal (Materi Pertemuan 9). Proses bersifat <em>idempotent</em> (aman diulang tanpa data ganda).
+                    Unggah berkas CSV untuk memperbarui atau menambahkan daftar bahan baku secara massal. Proses bersifat <em>idempotent</em> (aman diulang tanpa data ganda).
                 </p>
 
                 <div class="mt-4">
-                    <label class="block text-small font-medium text-ink">Berkas CSV</label>
-                    <input type="file" name="csv" accept=".csv,.txt" required
+                    <label for="ingredient_csv_file" class="block text-small font-medium text-ink">Berkas CSV</label>
+                    <input id="ingredient_csv_file" type="file" name="csv" accept=".csv,.txt,text/csv" required
                         class="mt-1.5 block w-full rounded-input border border-line bg-white p-2.5 text-small text-ink file:mr-3 file:rounded-full file:border-0 file:bg-primary file:px-4 file:py-1.5 file:text-small file:font-medium file:text-white hover:file:bg-primary-dark">
+                    <x-input-error :messages="$errors->get('csv')" class="mt-1.5" />
                     <p class="mt-2 text-xs text-muted">
-                        Format kolom yang didukung: <code class="rounded bg-primary/5 px-1 py-0.5 text-primary">name, category, unit, minimum_stock, current_stock, price_per_unit</code>
+                        Batas unggahan: format <strong>.csv / .txt</strong>, ukuran maksimal <strong>5 MB</strong>, maksimal <strong>1.000 baris</strong> data per unggahan.
+                    </p>
+                    <p class="mt-1 text-xs text-muted">
+                        Format kolom yang didukung: <code class="rounded bg-primary/5 px-1 py-0.5 text-primary">name, category, unit, minimum_stock, current_stock, price_per_unit</code> (wajib ada <code class="rounded bg-primary/5 px-1 py-0.5 text-primary">name</code> dan <code class="rounded bg-primary/5 px-1 py-0.5 text-primary">unit</code>).
                     </p>
                 </div>
 

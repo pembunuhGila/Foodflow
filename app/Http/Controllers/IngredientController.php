@@ -261,6 +261,8 @@ class IngredientController extends Controller
      */
     public function import(Request $request): RedirectResponse
     {
+        $maxRows = 1000;
+
         $request->validate([
             'csv' => ['required', 'file', 'mimes:csv,txt', 'max:5120'],
         ], [
@@ -268,13 +270,6 @@ class IngredientController extends Controller
             'csv.mimes' => 'Format berkas harus berupa CSV (.csv atau .txt).',
             'csv.max' => 'Ukuran berkas maksimal 5 MB.',
         ]);
-
-        if ($request->boolean('queue')) {
-            $path = $request->file('csv')->store('imports');
-            ProcessIngredientImport::dispatch($path, (int) auth()->id());
-
-            return back()->with('success', 'Berkas CSV berhasil diunggah dan sedang diproses di antrean latar belakang.');
-        }
 
         $lines = file($request->file('csv')->getRealPath(), FILE_IGNORE_NEW_LINES | FILE_SKIP_EMPTY_LINES);
         if (empty($lines)) {
@@ -284,6 +279,21 @@ class IngredientController extends Controller
         $rows = array_map('str_getcsv', $lines);
         $header = array_shift($rows);
         $header = array_map(fn ($h) => trim(str_replace("\xEF\xBB\xBF", '', (string) $h)), $header);
+
+        if (! in_array('name', $header, true) || ! in_array('unit', $header, true)) {
+            return back()->withErrors(['csv' => 'Header berkas CSV wajib memuat minimal kolom name dan unit.']);
+        }
+
+        if (count($rows) > $maxRows) {
+            return back()->withErrors(['csv' => "Jumlah baris data melebihi batas maksimal {$maxRows} baris per unggahan."]);
+        }
+
+        if ($request->boolean('queue')) {
+            $path = $request->file('csv')->store('imports');
+            ProcessIngredientImport::dispatch($path, (int) auth()->id());
+
+            return back()->with('success', 'Berkas CSV berhasil diunggah dan sedang diproses di antrean latar belakang.');
+        }
 
         $created = 0;
         $updated = 0;
