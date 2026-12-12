@@ -43,7 +43,7 @@
         {{-- Filter: pencarian + tab status --}}
         <x-filter-bar :action="route('material-requests.index')" :search="$currentSearch ?? ''"
                       placeholder="Cari ID, PLN-XXXX, atau pemohon..."
-                      :tabs="$tabs" :hidden="['status' => $currentStatus]">
+                      :tabs="$tabs" :hidden="request()->has('status') ? ['status' => $currentStatus] : []">
             @if ($currentSearch)
                 <a href="{{ route('material-requests.index', ['status' => $currentStatus]) }}" class="text-small font-medium text-primary hover:text-primary-dark">Reset filter</a>
             @endif

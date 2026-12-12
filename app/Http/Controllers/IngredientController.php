@@ -66,7 +66,16 @@ class IngredientController extends Controller
         }
 
         if ($request->filled('category')) {
-            $query->where('category', $request->string('category'));
+            $categoryFilter = $request->string('category')->trim()->toString();
+            if (strtolower($categoryFilter) === 'umum') {
+                $query->where(function ($q) {
+                    $q->whereNull('category')
+                        ->orWhere('category', '')
+                        ->orWhereRaw('LOWER(category) = ?', ['umum']);
+                });
+            } else {
+                $query->where('category', $categoryFilter);
+            }
         }
 
         if ($request->filled('status')) {
@@ -95,8 +104,22 @@ class IngredientController extends Controller
             ->whereNotNull('category')
             ->distinct()
             ->pluck('category')
+            ->map(fn ($c) => trim((string) $c))
             ->filter()
+            ->unique()
             ->values();
+
+        $hasUncategorized = Ingredient::query()
+            ->where(function ($q) {
+                $q->whereNull('category')->orWhere('category', '');
+            })
+            ->exists();
+
+        if ($hasUncategorized && ! $categories->contains(fn ($c) => strtolower($c) === 'umum')) {
+            $categories->push('Umum');
+        }
+
+        $categories = $categories->sort()->values();
 
         $criticalCount = Ingredient::active()->lowStock()->count();
 

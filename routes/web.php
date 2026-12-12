@@ -23,6 +23,7 @@ use App\Http\Controllers\PurchaseOrderController;
 use App\Http\Controllers\SitemapController;
 use App\Http\Controllers\StockCardController;
 use App\Http\Controllers\SupplierController;
+use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
 
 Route::view('/', 'welcome')->name('welcome');
@@ -198,29 +199,42 @@ Route::middleware(['auth'])->group(function () {
         ->middleware('role:admin,produksi,gudang,owner')
         ->name('products.index');
 
-    // 2. Form create & store (khusus Admin & Produksi) - sebelum wildcard {product}
+    // 2. Form create & store + redirect kompatibilitas export lama - sebelum wildcard {product}
     Route::get('/products/create', [ProductController::class, 'create'])
         ->middleware('role:admin,produksi')
         ->name('products.create');
     Route::post('/products', [ProductController::class, 'store'])
         ->middleware('role:admin,produksi')
         ->name('products.store');
+    Route::get('/products/export', function (Request $request) {
+        $format = in_array($request->query('format'), ['excel', 'pdf', 'csv', 'queue'], true)
+            ? (string) $request->query('format')
+            : 'excel';
+
+        return redirect()->route('export.data', array_filter([
+            'module' => 'products',
+            'format' => $format,
+            'search' => $request->query('search'),
+            'status' => $request->query('status'),
+        ]));
+    })->middleware('role:admin,produksi,gudang,owner')->name('products.export.legacy');
 
     // 3. Rute detail view (semua 4 role)
     Route::get('/products/{product}', [ProductController::class, 'show'])
+        ->whereNumber('product')
         ->middleware('role:admin,produksi,gudang,owner')
         ->name('products.show');
 
     // 4. Edit, update, toggle-status, destroy (khusus Admin & Produksi)
     Route::middleware('role:admin,produksi')->group(function () {
-        Route::get('/products/{product}/edit', [ProductController::class, 'edit'])->name('products.edit');
-        Route::put('/products/{product}', [ProductController::class, 'update'])->name('products.update');
-        Route::patch('/products/{product}/toggle-status', [ProductController::class, 'toggleStatus'])->name('products.toggle-status');
-        Route::delete('/products/{product}', [ProductController::class, 'destroy'])->name('products.destroy');
+        Route::get('/products/{product}/edit', [ProductController::class, 'edit'])->whereNumber('product')->name('products.edit');
+        Route::put('/products/{product}', [ProductController::class, 'update'])->whereNumber('product')->name('products.update');
+        Route::patch('/products/{product}/toggle-status', [ProductController::class, 'toggleStatus'])->whereNumber('product')->name('products.toggle-status');
+        Route::delete('/products/{product}', [ProductController::class, 'destroy'])->whereNumber('product')->name('products.destroy');
 
         // Komposisi Resep Bahan Baku (Recipe Builder - FR-08)
-        Route::get('/products/{product}/recipe', [ProductRecipeController::class, 'edit'])->name('products.recipe.edit');
-        Route::put('/products/{product}/recipe', [ProductRecipeController::class, 'update'])->name('products.recipe.update');
+        Route::get('/products/{product}/recipe', [ProductRecipeController::class, 'edit'])->whereNumber('product')->name('products.recipe.edit');
+        Route::put('/products/{product}/recipe', [ProductRecipeController::class, 'update'])->whereNumber('product')->name('products.recipe.update');
     });
 });
 

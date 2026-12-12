@@ -22,7 +22,10 @@ class MaterialRequestController extends Controller
      */
     public function index(Request $request): View
     {
-        $statusFilter = $request->input('status', 'pending');
+        $hasSearch = $request->filled('search');
+        $statusFilter = $request->has('status')
+            ? (string) $request->input('status', 'pending')
+            : ($hasSearch ? 'all' : 'pending');
 
         $query = MaterialRequest::query()
             ->with(['productionPlan', 'requestedBy', 'verifiedBy', 'details.ingredient'])
@@ -36,16 +39,34 @@ class MaterialRequestController extends Controller
             $query->where('status', $statusFilter);
         }
 
-        if ($request->filled('search')) {
-            $search = trim($request->input('search'));
-            $query->where(function ($q) use ($search) {
-                $q->where('id', $search)
-                    ->orWhereHas('productionPlan', function ($planQuery) use ($search) {
-                        $planQuery->where('plan_number', 'LIKE', "%{$search}%");
+        if ($hasSearch) {
+            $search = trim((string) $request->input('search'));
+            $like = DB::getDriverName() === 'pgsql' ? 'ilike' : 'like';
+            $parsedId = null;
+
+            if (ctype_digit($search)) {
+                $parsedId = (int) $search;
+            } elseif (preg_match('/^#?mr-0*(\d+)$/i', $search, $matches)) {
+                $parsedId = (int) $matches[1];
+            }
+
+            $query->where(function ($q) use ($search, $like, $parsedId) {
+                if ($parsedId !== null && $parsedId > 0) {
+                    $q->where('id', $parsedId)
+                        ->orWhereHas('productionPlan', function ($planQuery) use ($search, $like) {
+                            $planQuery->where('plan_number', $like, "%{$search}%");
+                        })
+                        ->orWhereHas('requestedBy', function ($userQuery) use ($search, $like) {
+                            $userQuery->where('name', $like, "%{$search}%");
+                        });
+                } else {
+                    $q->whereHas('productionPlan', function ($planQuery) use ($search, $like) {
+                        $planQuery->where('plan_number', $like, "%{$search}%");
                     })
-                    ->orWhereHas('requestedBy', function ($userQuery) use ($search) {
-                        $userQuery->where('name', 'LIKE', "%{$search}%");
-                    });
+                        ->orWhereHas('requestedBy', function ($userQuery) use ($search, $like) {
+                            $userQuery->where('name', $like, "%{$search}%");
+                        });
+                }
             });
         }
 

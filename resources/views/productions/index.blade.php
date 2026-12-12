@@ -46,7 +46,9 @@
         <x-card>
             <form method="GET" action="{{ route('productions.index') }}"
                 class="grid grid-cols-1 items-end gap-4 md:grid-cols-2 xl:grid-cols-[1fr_12rem_auto]">
+                @if (request()->has('status'))
                 <input type="hidden" name="status" value="{{ $currentStatus }}">
+                @endif
 
                 <div>
                     <label for="search" class="mb-1.5 block text-label uppercase text-muted">Cari No. Rencana</label>
