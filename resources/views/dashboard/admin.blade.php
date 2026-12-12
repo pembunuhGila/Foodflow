@@ -4,8 +4,6 @@
     $today = $today ?? now();
     $r = fn (string $name, $params = []) => \Illuminate\Support\Facades\Route::has($name) ? route($name, $params) : '#';
     $firstRoute = fn (array $names, $params = []) => collect($names)->first(fn ($n) => \Illuminate\Support\Facades\Route::has($n)) ? route(collect($names)->first(fn ($n) => \Illuminate\Support\Facades\Route::has($n)), $params) : '#';
-    $hasCol = fn (string $table, string $col) => \Illuminate\Support\Facades\Schema::hasColumn($table, $col);
-    $pickCol = fn (string $table, array $options) => collect($options)->first(fn ($c) => \Illuminate\Support\Facades\Schema::hasColumn($table, $c));
     $val = fn ($s) => $s instanceof \BackedEnum ? $s->value : (string) $s;
     $pct = fn ($a, $b) => $b > 0 ? (int) min(100, round(($a / $b) * 100)) : 0;
     $enumMatch = fn (string $enum, string $regex) => collect($enum::cases())
@@ -17,9 +15,7 @@
     $todayStr = $today->toDateString();
 
     // ---------- Pesanan katering ----------
-    $orderTable = (new \App\Models\CateringOrder)->getTable();
-    $orderDateCol = $pickCol($orderTable, ['delivery_date', 'event_date', 'order_date', 'created_at']) ?? 'created_at';
-    $ordersToday = \App\Models\CateringOrder::whereDate($orderDateCol, $todayStr)->count();
+    $ordersToday = \App\Models\CateringOrder::whereDate('delivery_date', $todayStr)->count();
     $customerCount = \App\Models\Customer::count();
 
     // ---------- Produksi ----------
@@ -31,42 +27,46 @@
     $todayActual = (int) $todayPlans->sum(fn ($p) => $p->totalActualQuantity());
     $plansToday = $todayPlans->count();
     $plansDoneToday = $todayPlans->filter(fn ($p) => $val($p->status) === 'completed')->count();
-    $activePlanCount = \App\Models\ProductionPlan::whereIn('status', ['scheduled', 'in_progress'])->count();
-    $draftPlanCount = \App\Models\ProductionPlan::where('status', 'draft')->count();
+
+    $planStats = \App\Models\ProductionPlan::query()
+        ->selectRaw("SUM(CASE WHEN status IN ('scheduled', 'in_progress') THEN 1 ELSE 0 END) as active_count")
+        ->selectRaw("SUM(CASE WHEN status = 'draft' THEN 1 ELSE 0 END) as draft_count")
+        ->first();
+    $activePlanCount = (int) ($planStats->active_count ?? 0);
+    $draftPlanCount = (int) ($planStats->draft_count ?? 0);
 
     // ---------- Gudang ----------
-    $ingredients = fn () => \App\Models\Ingredient::query()->where('is_active', true);
-    $ingredientTotal = $ingredients()->count();
-    $ingredientSafe = $ingredients()->whereColumn('current_stock', '>', 'minimum_stock')->count();
-    $attentionCount = $ingredients()->whereColumn('current_stock', '<=', 'minimum_stock')->count();
+    $ingredientStats = \App\Models\Ingredient::query()
+        ->where('is_active', true)
+        ->selectRaw('COUNT(*) as total_count')
+        ->selectRaw('SUM(CASE WHEN current_stock > minimum_stock THEN 1 ELSE 0 END) as safe_count')
+        ->selectRaw('SUM(CASE WHEN current_stock <= minimum_stock THEN 1 ELSE 0 END) as attention_count')
+        ->first();
+    $ingredientTotal = (int) ($ingredientStats->total_count ?? 0);
+    $ingredientSafe = (int) ($ingredientStats->safe_count ?? 0);
+    $attentionCount = (int) ($ingredientStats->attention_count ?? 0);
 
-    $reqTable = (new \App\Models\MaterialRequest)->getTable();
     $pendingReqStatuses = ['pending', 'submitted', 'requested', 'menunggu', 'diajukan', 'waiting'];
-    $pendingReq = fn () => \App\Models\MaterialRequest::query()->when(
-        $hasCol($reqTable, 'status'),
-        fn ($q) => $q->whereIn('status', $pendingReqStatuses)
-    );
-    $pendingRequestCount = $pendingReq()->count();
+    $pendingRequestCount = \App\Models\MaterialRequest::whereIn('status', $pendingReqStatuses)->count();
     $requestsToday = \App\Models\MaterialRequest::whereDate('created_at', $todayStr)->count();
-    $requestsTodayPending = $pendingReq()->whereDate('created_at', $todayStr)->count();
+    $requestsTodayPending = \App\Models\MaterialRequest::whereIn('status', $pendingReqStatuses)->whereDate('created_at', $todayStr)->count();
 
-    $rcTable = (new \App\Models\MaterialReceipt)->getTable();
-    $rcDateCol = $pickCol($rcTable, ['receipt_date', 'received_at', 'received_date', 'created_at']) ?? 'created_at';
-    $receiptsToday = \App\Models\MaterialReceipt::whereDate($rcDateCol, $todayStr)->count();
+    $receiptsToday = \App\Models\MaterialReceipt::whereDate('receipt_date', $todayStr)->count();
 
     // ---------- Pengguna ----------
-    $userTotal = \App\Models\User::count();
-    $userActive = \App\Models\User::where('status', \App\Enums\UserStatus::Aktif->value)->count();
+    $userStats = \App\Models\User::query()
+        ->selectRaw('COUNT(*) as total_count')
+        ->selectRaw('SUM(CASE WHEN status = ? THEN 1 ELSE 0 END) as active_count', [\App\Enums\UserStatus::Aktif->value])
+        ->first();
+    $userTotal = (int) ($userStats->total_count ?? 0);
+    $userActive = (int) ($userStats->active_count ?? 0);
 
-    $resetTable = (new \App\Models\PasswordResetRequest)->getTable();
     $pendingResetStatuses = $enumMatch(\App\Enums\PasswordResetStatus::class, '/pending|menunggu|waiting/i');
-    $pendingResetCount = $hasCol($resetTable, 'status') && $pendingResetStatuses
+    $pendingResetCount = $pendingResetStatuses
         ? \App\Models\PasswordResetRequest::whereIn('status', $pendingResetStatuses)->count()
         : 0;
 
-    $pendingAccountRequestCount = \Illuminate\Support\Facades\Schema::hasTable('account_requests')
-        ? \App\Models\AccountRequest::where('status', \App\Enums\AccountRequestStatus::Diajukan)->count()
-        : 0;
+    $pendingAccountRequestCount = \App\Models\AccountRequest::where('status', \App\Enums\AccountRequestStatus::Diajukan)->count();
 
     $actionTotal = $pendingRequestCount + $pendingResetCount + $pendingAccountRequestCount + $attentionCount + $draftPlanCount;
 

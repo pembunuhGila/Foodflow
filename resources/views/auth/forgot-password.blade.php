@@ -18,6 +18,10 @@
         {{ $hasError ? 'Pastikan format alamat email yang dimasukkan sudah benar.' : 'Masukkan email terdaftar. Permintaan akan diteruskan ke Admin.' }}
     </p>
 
+    <div class="mt-4 rounded-input border border-blue-200 bg-blue-50/70 p-3 text-xs text-blue-900">
+        Khusus akun <strong>Email &amp; Kata Sandi</strong>. Jika Anda biasa masuk melalui <strong>Akun Google</strong>, Anda tidak perlu mengajukan atur ulang kata sandi — silakan langsung masuk menggunakan tombol Google.
+    </div>
+
     @if (session('status'))
     <div class="mt-4 rounded-input border border-success-text/20 bg-success-bg p-3 text-small text-success-text" role="status">
         {{ session('status') }}

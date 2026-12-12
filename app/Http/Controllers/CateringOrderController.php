@@ -77,14 +77,19 @@ class CateringOrderController extends Controller
             $endDate = $request->input('delivery_date');
         }
 
-        // Ringkasan jumlah pesanan per status
+        // Ringkasan jumlah pesanan per status (1 query GROUP BY menggantikan 6 query count terpisah)
+        $rawStatusCounts = CateringOrder::query()
+            ->selectRaw('status, COUNT(*) as total')
+            ->groupBy('status')
+            ->pluck('total', 'status');
+
         $statusCounts = [
-            'all' => CateringOrder::count(),
-            'pending' => CateringOrder::where('status', 'pending')->count(),
-            'confirmed' => CateringOrder::where('status', 'confirmed')->count(),
-            'processing' => CateringOrder::where('status', 'processing')->count(),
-            'delivered' => CateringOrder::where('status', 'delivered')->count(),
-            'cancelled' => CateringOrder::where('status', 'cancelled')->count(),
+            'all' => (int) $rawStatusCounts->sum(),
+            'pending' => (int) ($rawStatusCounts['pending'] ?? 0),
+            'confirmed' => (int) ($rawStatusCounts['confirmed'] ?? 0),
+            'processing' => (int) ($rawStatusCounts['processing'] ?? 0),
+            'delivered' => (int) ($rawStatusCounts['delivered'] ?? 0),
+            'cancelled' => (int) ($rawStatusCounts['cancelled'] ?? 0),
         ];
 
         $orders = $query->orderByDesc('delivery_date')
