@@ -49,4 +49,18 @@ class ResetUserPasswordRequest extends FormRequest
             'password' => 'kata sandi baru',
         ];
     }
+
+    /**
+     * Pesan kesalahan validasi eksplisit dalam Bahasa Indonesia.
+     *
+     * @return array<string, string>
+     */
+    public function messages(): array
+    {
+        return [
+            'password.required' => 'Kata sandi baru wajib diisi.',
+            'password.confirmed' => 'Konfirmasi kata sandi baru tidak cocok.',
+            'password.min' => 'Kata sandi baru minimal harus terdiri dari :min karakter.',
+        ];
+    }
 }
