@@ -368,11 +368,17 @@ class ProductionPlanController extends Controller
             ->orderByDesc('id')
             ->get(['id', 'order_number', 'customer_id', 'delivery_date']);
 
+        $hasRealization = $productionPlan->details()->whereHas('production')->exists();
+        $allowedStatuses = collect(ProductionPlanStatus::cases())
+            ->filter(fn (ProductionPlanStatus $s) => $s !== ProductionPlanStatus::Completed || $hasRealization || $productionPlan->status === ProductionPlanStatus::Completed)
+            ->values()
+            ->all();
+
         return view('production-plans.edit', [
             'plan' => $productionPlan,
             'products' => $products,
             'availableOrders' => $availableOrders,
-            'statuses' => ProductionPlanStatus::cases(),
+            'statuses' => $allowedStatuses,
         ]);
     }
 
@@ -382,6 +388,16 @@ class ProductionPlanController extends Controller
     public function update(UpdateProductionPlanRequest $request, ProductionPlan $productionPlan): RedirectResponse
     {
         $validated = $request->validated();
+
+        if (
+            ($validated['status'] ?? null) === ProductionPlanStatus::Completed->value
+            && $productionPlan->status !== ProductionPlanStatus::Completed
+            && ! $productionPlan->details()->whereHas('production')->exists()
+        ) {
+            return back()
+                ->withErrors(['status' => 'Status tidak dapat diubah langsung ke Selesai sebelum realisasi masak dicatat di menu Realisasi Masak.'])
+                ->withInput();
+        }
 
         DB::transaction(function () use ($validated, $productionPlan) {
             $productionPlan->update([
