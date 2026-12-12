@@ -106,13 +106,15 @@
                     </div>
 
                     <div class="mt-6 text-center text-xs text-muted">
-                        <p class="flex flex-wrap items-center justify-center gap-x-1.5">
-                            <span>Membutuhkan akun staf operasional?</span>
-                            <a href="{{ route('account-request.create') }}"
-                               class="inline-flex min-h-[44px] items-center font-semibold text-blue-700 hover:text-primary-dark hover:underline">
-                                Ajukan Akun Staf
-                            </a>
-                        </p>
+                        @if (! request()->routeIs('account-request.*'))
+                            <p class="flex flex-wrap items-center justify-center gap-x-1.5">
+                                <span>Membutuhkan akun staf operasional?</span>
+                                <a href="{{ route('account-request.create') }}"
+                                   class="inline-flex min-h-[44px] items-center font-semibold text-blue-700 hover:text-primary-dark hover:underline">
+                                    Ajukan Akun Staf
+                                </a>
+                            </p>
+                        @endif
                         <p class="mt-0.5">&copy; {{ date('Y') }} FoodFlow Katering</p>
                     </div>
                 </div>

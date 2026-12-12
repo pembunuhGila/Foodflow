@@ -223,5 +223,6 @@
             </svg>
             <span>Masuk dengan Akun Google</span>
         </a>
+        <p class="text-center text-[11px] text-muted">Khusus akun Google staf yang sudah didaftarkan oleh Admin FoodFlow.</p>
     </form>
 </x-guest-layout>

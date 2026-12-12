@@ -12,10 +12,10 @@ enum UserRole: string
     public function label(): string
     {
         return match ($this) {
-            self::Admin => 'Admin / Staff Operasional',
-            self::Gudang => 'Staff Gudang / Inventory',
-            self::Produksi => 'Staff Produksi / Ahli Gizi',
-            self::Owner => 'Owner / Manager',
+            self::Admin => 'Admin Sistem',
+            self::Gudang => 'Staf Gudang / Inventaris',
+            self::Produksi => 'Staf Produksi / Ahli Gizi',
+            self::Owner => 'Pemilik / Manajemen',
         };
     }
 }

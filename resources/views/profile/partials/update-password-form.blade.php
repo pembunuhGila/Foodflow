@@ -9,7 +9,7 @@
         </p>
     </header>
 
-    <form method="post" action="{{ route('password.update') }}" class="mt-5 space-y-4">
+    <form method="post" action="{{ route('password.update') }}" novalidate class="mt-5 space-y-4">
         @csrf
         @method('put')
 
@@ -21,7 +21,8 @@
 
         <div>
             <label for="update_password_password" class="block text-xs font-bold uppercase tracking-wider text-slate-600 mb-1.5">Kata Sandi Baru</label>
-            <x-text-input id="update_password_password" name="password" type="password" class="mt-1 block w-full" autocomplete="new-password" />
+            <x-text-input id="update_password_password" name="password" type="password" class="mt-1 block w-full" autocomplete="new-password" placeholder="Min. 10 karakter (huruf besar, kecil & angka)" />
+            <p class="mt-1.5 text-xs text-muted">Minimal 10 karakter, mengandung huruf besar, huruf kecil, dan angka, serta tidak boleh memuat alamat email.</p>
             <x-input-error :messages="$errors->updatePassword->get('password')" class="mt-2" />
         </div>
 

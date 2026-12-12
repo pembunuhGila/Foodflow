@@ -142,17 +142,30 @@ class SocialiteController extends Controller
 
             RateLimiter::clear($throttleKey);
 
-            // 6. Login pengguna (sesi berakhir saat browser ditutup)
-            Auth::login($user, remember: false);
-            $request->session()->regenerate();
-            $request->session()->save();
-
-            // 7. Mencegah redirect loop: bersihkan url.intended jika mengarah ke halaman login atau auth Google
+            // 6. Mencegah redirect loop: bersihkan url.intended jika mengarah ke halaman login atau auth Google
             $intended = session()->get('url.intended');
             if ($intended && (str_contains($intended, '/login') || str_contains($intended, '/auth/google'))) {
                 session()->forget('url.intended');
                 $intended = null;
             }
+
+            // 7. Jika Admin/Owner mengaktifkan 2FA, tahan sesi login dan arahkan ke tantangan 2FA terlebih dahulu
+            if ($user->hasTwoFactorEnabled()) {
+                $request->session()->regenerate();
+                $request->session()->put([
+                    'two_factor.login.id' => $user->id,
+                    'two_factor.login.expires_at' => now()->addMinutes(5)->timestamp,
+                    'two_factor.login.intended' => (string) ($intended ?: ''),
+                ]);
+                $request->session()->save();
+
+                return redirect()->route('two-factor.challenge');
+            }
+
+            // 8. Login pengguna (sesi berakhir saat browser ditutup)
+            Auth::login($user, remember: false);
+            $request->session()->regenerate();
+            $request->session()->save();
 
             $targetRoute = $intended ?: route($user->getDashboardRoute());
 

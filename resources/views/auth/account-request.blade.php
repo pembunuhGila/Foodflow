@@ -137,6 +137,7 @@
                 <x-icon name="chevron" class="pointer-events-none absolute right-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
             </div>
             <p x-show="errors.requested_role" x-cloak class="mt-1 text-xs text-danger-text" role="alert" x-text="errors.requested_role"></p>
+            <p class="mt-1.5 text-xs text-muted">Akun Admin Sistem dan Pemilik / Manajemen didaftarkan langsung oleh Administrator internal.</p>
         </div>
 
         {{-- Nomor Telepon / WhatsApp (Opsional) --}}

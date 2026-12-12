@@ -9,7 +9,9 @@ use App\Http\Controllers\Auth\NewPasswordController;
 use App\Http\Controllers\Auth\PasswordController;
 use App\Http\Controllers\Auth\PasswordResetLinkController;
 use App\Http\Controllers\Auth\SocialiteController;
+use App\Http\Controllers\Auth\TwoFactorChallengeController;
 use App\Http\Controllers\Auth\VerifyEmailController;
+use App\Http\Controllers\TwoFactorSettingsController;
 use Illuminate\Support\Facades\Route;
 
 Route::middleware('guest')->group(function () {
@@ -52,6 +54,17 @@ Route::middleware('guest')->group(function () {
 
     Route::get('auth/google/callback', [SocialiteController::class, 'handleGoogleCallback'])
         ->name('auth.google.callback');
+
+    // Tantangan Verifikasi Dua Faktor (2FA TOTP untuk Admin & Owner)
+    Route::get('two-factor-challenge', [TwoFactorChallengeController::class, 'create'])
+        ->name('two-factor.challenge');
+
+    Route::post('two-factor-challenge', [TwoFactorChallengeController::class, 'store'])
+        ->middleware('throttle:two-factor')
+        ->name('two-factor.verify');
+
+    Route::post('two-factor-challenge/cancel', [TwoFactorChallengeController::class, 'cancel'])
+        ->name('two-factor.cancel');
 });
 
 Route::middleware('auth')->group(function () {
@@ -72,6 +85,16 @@ Route::middleware('auth')->group(function () {
     Route::post('confirm-password', [ConfirmablePasswordController::class, 'store']);
 
     Route::put('password', [PasswordController::class, 'update'])->name('password.update');
+
+    // Pengaturan Autentikasi Dua Faktor (khusus Admin & Owner)
+    Route::post('profile/two-factor/enable', [TwoFactorSettingsController::class, 'enable'])
+        ->name('profile.two-factor.enable');
+    Route::post('profile/two-factor/confirm', [TwoFactorSettingsController::class, 'confirm'])
+        ->name('profile.two-factor.confirm');
+    Route::post('profile/two-factor/recovery-codes', [TwoFactorSettingsController::class, 'regenerateRecoveryCodes'])
+        ->name('profile.two-factor.recovery-codes');
+    Route::delete('profile/two-factor', [TwoFactorSettingsController::class, 'destroy'])
+        ->name('profile.two-factor.destroy');
 
     Route::post('logout', [AuthenticatedSessionController::class, 'destroy'])
         ->name('logout');

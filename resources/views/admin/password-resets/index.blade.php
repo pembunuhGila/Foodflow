@@ -151,28 +151,29 @@
                     Masukkan kata sandi baru untuk <strong class="text-ink" x-text="selectedRequest"></strong> sesuai UC-02 Langkah 7.
                 </p>
 
-                <form :action="processAction" method="POST" class="space-y-4">
+                <form :action="processAction" method="POST" novalidate class="space-y-4">
                     @csrf
                     @method('PUT')
 
                     <div>
                         <x-input-label for="approve_password" value="Kata Sandi Baru" />
-                        <x-text-input type="password" name="password" id="approve_password" required minlength="8" placeholder="Minimal 8 karakter" class="mt-1.5 block" />
+                        <x-text-input type="password" name="password" id="approve_password" required minlength="10" placeholder="Min. 10 karakter (huruf besar, kecil & angka)" class="mt-1.5 block" />
+                        <p class="mt-1 text-xs text-muted">Minimal 10 karakter, terdiri dari huruf besar, huruf kecil, dan angka, serta tidak mengandung alamat email.</p>
                     </div>
 
                     <div>
                         <x-input-label for="approve_password_confirmation" value="Konfirmasi Kata Sandi Baru" />
-                        <x-text-input type="password" name="password_confirmation" id="approve_password_confirmation" required minlength="8" placeholder="Ulangi kata sandi" class="mt-1.5 block" />
+                        <x-text-input type="password" name="password_confirmation" id="approve_password_confirmation" required minlength="10" placeholder="Ulangi kata sandi" class="mt-1.5 block" />
                     </div>
 
                     <div>
                         <x-input-label for="approve_notes" value="Catatan Admin (Opsional)" />
-                        <x-textarea name="notes" id="approve_notes" rows="2" placeholder="Contoh: Password sementara telah dikirimkan via WA/Email" class="mt-1.5 block"></x-textarea>
+                        <x-textarea name="notes" id="approve_notes" rows="2" placeholder="Contoh: Kata sandi sementara telah dikirimkan via WA/Email" class="mt-1.5 block"></x-textarea>
                     </div>
 
                     <div class="flex items-center justify-end gap-3 border-t border-line pt-5">
                         <x-button type="button" variant="outline" @click="processModalOpen = false">Batal</x-button>
-                        <x-button type="submit">Konfirmasi & Aktifkan Password</x-button>
+                        <x-button type="submit">Konfirmasi &amp; Aktifkan Kata Sandi</x-button>
                     </div>
                 </form>
             </div>

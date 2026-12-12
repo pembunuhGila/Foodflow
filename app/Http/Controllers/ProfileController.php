@@ -3,6 +3,8 @@
 namespace App\Http\Controllers;
 
 use App\Http\Requests\ProfileUpdateRequest;
+use App\Models\User;
+use App\Services\TotpService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -11,13 +13,34 @@ use Illuminate\View\View;
 
 class ProfileController extends Controller
 {
+    public function __construct(public TotpService $totp) {}
+
     /**
      * Display the user's profile form.
      */
     public function edit(Request $request): View
     {
+        /** @var User $user */
+        $user = $request->user();
+
+        $formattedSecret = null;
+        $provisioningUri = null;
+
+        if ($user->hasPendingTwoFactorSetup()) {
+            $secret = (string) $user->two_factor_secret;
+            $formattedSecret = $this->totp->formatSecret($secret);
+            $provisioningUri = $this->totp->getProvisioningUri($user, $secret);
+        }
+
+        $remainingRecoveryCodes = is_array($user->two_factor_recovery_codes)
+            ? count($user->two_factor_recovery_codes)
+            : 0;
+
         return view('profile.edit', [
-            'user' => $request->user(),
+            'user' => $user,
+            'twoFactorFormattedSecret' => $formattedSecret,
+            'twoFactorProvisioningUri' => $provisioningUri,
+            'twoFactorRemainingRecoveryCodes' => $remainingRecoveryCodes,
         ]);
     }
 

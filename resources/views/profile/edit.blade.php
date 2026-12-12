@@ -31,6 +31,15 @@
             </div>
         </div>
 
+        {{-- Kartu Autentikasi Dua Faktor (Khusus Admin & Owner) --}}
+        @if ($user->canUseTwoFactor())
+        <div class="rounded-xl border border-line bg-white p-6 shadow-card">
+            <div class="max-w-2xl">
+                @include('profile.partials.two-factor-authentication-form')
+            </div>
+        </div>
+        @endif
+
         {{-- Proteksi Database: Hanya Admin yang dapat menghapus akun --}}
         @if ($roleVal === 'admin')
         <div class="rounded-xl border border-line bg-white p-6 shadow-card">
