@@ -163,6 +163,8 @@ class UatBagianAFixesTest extends TestCase
 
         $response->assertOk();
         $response->assertSee('Permintaan reset kata sandi tidak dapat diproses:');
+        $response->assertSee('Kata sandi baru minimal harus terdiri dari 10 karakter.');
+        $response->assertDontSee('The password field must be at least 10 characters.');
         $response->assertSee('Otomatis Sistem');
 
         // Mode otomatis di server: Admin tidak perlu mengetik kata sandi manual
