@@ -24,11 +24,12 @@ class CateringOrderController extends Controller
         // 1. Pencarian: No order atau nama pelanggan / nomor telepon
         if ($request->filled('search')) {
             $search = trim((string) $request->input('search'));
-            $baseQuery->where(function ($q) use ($search) {
-                $q->where('order_number', 'LIKE', "%{$search}%")
-                    ->orWhereHas('customer', function ($cq) use ($search) {
-                        $cq->where('name', 'LIKE', "%{$search}%")
-                            ->orWhere('phone', 'LIKE', "%{$search}%");
+            $like = DB::getDriverName() === 'pgsql' ? 'ilike' : 'like';
+            $baseQuery->where(function ($q) use ($search, $like) {
+                $q->where('order_number', $like, "%{$search}%")
+                    ->orWhereHas('customer', function ($cq) use ($search, $like) {
+                        $cq->where('name', $like, "%{$search}%")
+                            ->orWhere('phone', $like, "%{$search}%");
                     });
             });
         }

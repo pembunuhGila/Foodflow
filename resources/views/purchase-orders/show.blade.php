@@ -63,8 +63,11 @@
                     <span class="font-medium text-ink">{{ $order->created_at?->locale('id')->translatedFormat('d F Y, H:i') ?? '-' }}</span>
                 </p>
 
-                {{-- Ubah status (Admin & Gudang; Diterima wajib lewat Penerimaan Bahan; wajib konfirmasi) --}}
-                @if ($canManagePo)
+                {{-- Ubah status (Admin & Gudang; Diterima wajib lewat Penerimaan Bahan; terkunci jika sudah Diterima/Dibatalkan) --}}
+                @php
+                    $isPoLocked = in_array($order->status, [\App\Enums\PurchaseOrderStatus::Received, \App\Enums\PurchaseOrderStatus::Cancelled], true);
+                @endphp
+                @if ($canManagePo && ! $isPoLocked)
                 <form id="po-status-form" method="POST" action="{{ route('purchase-orders.update-status', $order) }}"
                     x-data="{
                         currentStatus: '{{ $order->status?->value ?? '' }}',
@@ -111,6 +114,10 @@
                         Simpan Status
                     </button>
                 </form>
+                @elseif ($canManagePo && $isPoLocked)
+                <span class="inline-flex items-center rounded-input bg-slate-100 px-3 py-1.5 text-small text-muted print:hidden">
+                    {{ $order->status === \App\Enums\PurchaseOrderStatus::Received ? 'PO sudah diterima (terkunci)' : 'PO telah dibatalkan (terkunci)' }}
+                </span>
                 @endif
             </div>
 
