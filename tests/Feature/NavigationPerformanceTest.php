@@ -2,6 +2,7 @@
 
 namespace Tests\Feature;
 
+use App\Enums\PasswordResetStatus;
 use App\Enums\UserRole;
 use App\Enums\UserStatus;
 use App\Models\PasswordResetRequest;
@@ -123,5 +124,29 @@ class NavigationPerformanceTest extends TestCase
                 ->assertSee('data-async-font', false)
                 ->assertDontSee('onload=', false);
         }
+    }
+
+    public function test_admin_dashboard_counts_diajukan_password_reset_requests_accurately_and_excludes_nested_export_prefetch(): void
+    {
+        $admin = $this->createUser(UserRole::Admin);
+        $staff1 = $this->createUser(UserRole::Gudang);
+        $staff2 = $this->createUser(UserRole::Produksi);
+
+        PasswordResetRequest::create([
+            'user_id' => $staff1->id,
+            'email' => $staff1->email,
+            'status' => PasswordResetStatus::Diajukan,
+        ]);
+        PasswordResetRequest::create([
+            'user_id' => $staff2->id,
+            'email' => $staff2->email,
+            'status' => PasswordResetStatus::Diajukan,
+        ]);
+
+        $response = $this->actingAs($admin)->get(route('admin.dashboard'));
+        $response->assertOk();
+        $response->assertSee('"/*/export/*"', false);
+        $response->assertSee('Permintaan reset password');
+        $response->assertSeeInOrder(['Reset password menunggu', '2']);
     }
 }

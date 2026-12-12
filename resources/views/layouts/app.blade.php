@@ -37,6 +37,8 @@
                             { "not": { "href_matches": "/logout" } },
                             { "not": { "href_matches": "/auth/*" } },
                             { "not": { "href_matches": "/export/*" } },
+                            { "not": { "href_matches": "/*/export" } },
+                            { "not": { "href_matches": "/*/export/*" } },
                             { "not": { "href_matches": "/owner/reports/*" } },
                             { "not": { "selector_matches": "[download], [target='_blank'], [data-no-prefetch]" } }
                         ]

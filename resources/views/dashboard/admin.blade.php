@@ -61,10 +61,7 @@
     $userTotal = (int) ($userStats->total_count ?? 0);
     $userActive = (int) ($userStats->active_count ?? 0);
 
-    $pendingResetStatuses = $enumMatch(\App\Enums\PasswordResetStatus::class, '/pending|menunggu|waiting/i');
-    $pendingResetCount = $pendingResetStatuses
-        ? \App\Models\PasswordResetRequest::whereIn('status', $pendingResetStatuses)->count()
-        : 0;
+    $pendingResetCount = \App\Models\PasswordResetRequest::where('status', \App\Enums\PasswordResetStatus::Diajukan->value)->count();
 
     $pendingAccountRequestCount = \App\Models\AccountRequest::where('status', \App\Enums\AccountRequestStatus::Diajukan)->count();
 
