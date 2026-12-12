@@ -121,8 +121,8 @@ class PasswordResetTest extends TestCase
         ]);
 
         $response = $this->actingAs($admin)->put(route('admin.password-resets.approve', $resetRequest), [
-            'password' => 'new-password-123',
-            'password_confirmation' => 'new-password-123',
+            'password' => 'NewPassword123',
+            'password_confirmation' => 'NewPassword123',
             'notes' => 'Password baru telah dikirimkan ke pemohon.',
         ]);
 
@@ -137,14 +137,14 @@ class PasswordResetTest extends TestCase
         $this->assertNotNull($resetRequest->processed_at);
 
         // Verifikasi bahwa user kini dapat login dengan password baru
-        $this->assertTrue(Hash::check('new-password-123', $user->password));
+        $this->assertTrue(Hash::check('NewPassword123', $user->password));
 
         // Logout admin agar session bersih sebelum uji coba login user
         $this->post('/logout');
 
         $loginResponse = $this->post('/login', [
             'email' => 'staff@foodflow.test',
-            'password' => 'new-password-123',
+            'password' => 'NewPassword123',
         ]);
 
         $loginResponse->assertRedirect(route($user->getDashboardRoute(), absolute: false));

@@ -4,6 +4,7 @@ namespace App\Http\Requests\Admin;
 
 use App\Enums\UserRole;
 use App\Enums\UserStatus;
+use App\Rules\PasswordNotContainingEmail;
 use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Support\Str;
@@ -39,7 +40,14 @@ class StoreUserRequest extends FormRequest
             'name' => ['required', 'string', 'max:255'],
             'email' => ['required', 'string', 'lowercase', 'email', 'max:255', 'unique:users,email'],
             'auth_mode' => ['required', 'in:hybrid,google_only'],
-            'password' => ['exclude_if:auth_mode,google_only', 'required', 'string', 'confirmed', Password::defaults()],
+            'password' => [
+                'exclude_if:auth_mode,google_only',
+                'required',
+                'string',
+                'confirmed',
+                Password::defaults(),
+                new PasswordNotContainingEmail((string) $this->input('email', '')),
+            ],
             'role' => ['required', new Enum(UserRole::class)],
             'status' => ['nullable', new Enum(UserStatus::class)],
         ];

@@ -159,7 +159,7 @@ class AuthenticationTest extends TestCase
         ]);
 
         $invalidEmailResponse->assertSessionHasErrors([
-            'email' => 'Format alamat email tidak valid. Contoh: nama@foodflow.test.',
+            'email' => 'Format alamat email tidak valid. Contoh: nama@email.com.',
         ]);
     }
 

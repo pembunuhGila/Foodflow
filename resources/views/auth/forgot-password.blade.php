@@ -2,7 +2,7 @@
     <x-slot name="back">
         <a href="{{ route('login') }}" class="inline-flex items-center gap-1.5 py-1 text-xs font-semibold text-slate-600 transition-colors hover:text-primary">
             <x-icon name="arrow-left" class="h-3.5 w-3.5" />
-            <span>Kembali ke Login</span>
+            <span>Kembali ke Halaman Masuk</span>
         </a>
     </x-slot>
 
@@ -47,13 +47,17 @@
         }"
         @submit="validateAndSubmit($event)">
         @csrf
+        <div class="hidden" aria-hidden="true">
+            <label for="hp_website">Website</label>
+            <input id="hp_website" type="text" name="website" value="" tabindex="-1" autocomplete="off">
+        </div>
 
         <div>
             <label for="email" class="mb-1.5 block text-label uppercase text-muted">Email Akun Pegawai</label>
             <div class="relative">
                 <x-icon name="mail" class="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-muted" />
                 <input id="email" type="email" name="email" x-model="email" @input="emailError = ''"
-                    required autofocus placeholder="nama@foodflow.test"
+                    required autofocus autocomplete="email" placeholder="nama@email.com"
                     class="h-11 w-full rounded-input border bg-white pl-10 pr-10 text-body text-ink placeholder:text-muted/60 focus:ring-2
                               {{ $hasError ? 'border-danger-text focus:border-danger-text focus:ring-danger-text/20' : 'border-line focus:border-primary focus:ring-primary/20' }}">
                 @if ($hasError)

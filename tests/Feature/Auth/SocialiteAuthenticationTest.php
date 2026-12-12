@@ -139,7 +139,7 @@ class SocialiteAuthenticationTest extends TestCase
         $loginPage->assertSee('Ya, Ajukan Akun Sekarang');
     }
 
-    public function test_google_callback_shows_pending_request_notice_when_account_request_already_exists(): void
+    public function test_google_callback_returns_uniform_unregistered_notice_even_when_account_request_exists(): void
     {
         AccountRequest::factory()->create([
             'email' => 'menunggu@gmail.com',
@@ -160,12 +160,12 @@ class SocialiteAuthenticationTest extends TestCase
 
         $response->assertRedirect();
         $this->assertStringStartsWith(route('login').'?google_notice=', (string) $response->headers->get('Location'));
-        $this->assertTrue((bool) session('google_unauthorized.has_pending_request'));
+        $this->assertFalse((bool) session('google_unauthorized.has_pending_request'));
 
         $loginPage = $this->followRedirects($response);
-        $loginPage->assertSee('Pengajuan Akun Sedang Diproses');
+        $loginPage->assertSee('Akun Google Belum Dibuat');
         $loginPage->assertSee('menunggu@gmail.com');
-        $loginPage->assertDontSee('Ya, Ajukan Akun Sekarang');
+        $loginPage->assertDontSee('Pengajuan Akun Sedang Diproses');
     }
 
     public function test_google_callback_rejects_inactive_user(): void
@@ -213,31 +213,25 @@ class SocialiteAuthenticationTest extends TestCase
         $this->assertNotSame('strict', strtolower((string) config('session.same_site')));
     }
 
-    public function test_google_callback_falls_back_to_stateless_when_state_mismatch_occurs(): void
+    public function test_google_callback_rejects_state_mismatch_without_stateless_fallback(): void
     {
-        $user = User::factory()->create([
+        User::factory()->create([
             'email' => 'owner@foodflow.test',
             'status' => 'aktif',
             'role' => 'owner',
         ]);
 
-        $googleUser = Mockery::mock(SocialiteUser::class);
-        $googleUser->shouldReceive('getId')->andReturn('owner-google-id');
-        $googleUser->shouldReceive('getEmail')->andReturn('owner@foodflow.test');
-        $googleUser->shouldReceive('getAvatar')->andReturn(null);
-
         $provider = Mockery::mock('Laravel\Socialite\Two\GoogleProvider');
-        // First stateful call throws InvalidStateException
         $provider->shouldReceive('user')->once()->andThrow(new InvalidStateException);
-        // Fallback to stateless
-        $provider->shouldReceive('stateless')->once()->andReturnSelf();
-        $provider->shouldReceive('user')->once()->andReturn($googleUser);
+        $provider->shouldNotReceive('stateless');
 
         Socialite::shouldReceive('driver')->with('google')->andReturn($provider);
 
         $response = $this->get(route('auth.google.callback'));
 
-        $response->assertRedirect(route('owner.dashboard'));
-        $this->assertAuthenticatedAs($user);
+        $response->assertRedirect();
+        $this->assertStringStartsWith(route('login').'?google_notice=', (string) $response->headers->get('Location'));
+        $response->assertSessionHasErrors('email');
+        $this->assertGuest();
     }
 }

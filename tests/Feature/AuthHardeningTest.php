@@ -1,0 +1,240 @@
+<?php
+
+namespace Tests\Feature;
+
+use App\Enums\UserRole;
+use App\Enums\UserStatus;
+use App\Models\AccountRequest;
+use App\Models\PasswordResetRequest;
+use App\Models\User;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Hash;
+use Laravel\Socialite\Contracts\Provider as SocialiteProvider;
+use Laravel\Socialite\Facades\Socialite;
+use Laravel\Socialite\Two\InvalidStateException;
+use Laravel\Socialite\Two\User as SocialiteUser;
+use Mockery;
+use Tests\TestCase;
+
+class AuthHardeningTest extends TestCase
+{
+    use RefreshDatabase;
+
+    private function createAdmin(): User
+    {
+        return User::factory()->create([
+            'role' => UserRole::Admin,
+            'status' => UserStatus::Aktif,
+            'password' => Hash::make('AdminStrong123'),
+        ]);
+    }
+
+    public function test_admin_create_user_rejects_weak_password_and_password_containing_email(): void
+    {
+        $admin = $this->createAdmin();
+
+        // Terlalu pendek (< 10)
+        $this->actingAs($admin)->post(route('admin.users.store'), [
+            'name' => 'Budi Santoso',
+            'email' => 'budi.santoso@example.com',
+            'password' => 'Budi1234',
+            'password_confirmation' => 'Budi1234',
+            'role' => UserRole::Gudang->value,
+        ])->assertSessionHasErrors('password');
+
+        // Tidak punya huruf besar
+        $this->actingAs($admin)->post(route('admin.users.store'), [
+            'name' => 'Budi Santoso',
+            'email' => 'budi.santoso@example.com',
+            'password' => 'rahasia12345',
+            'password_confirmation' => 'rahasia12345',
+            'role' => UserRole::Gudang->value,
+        ])->assertSessionHasErrors('password');
+
+        // Mengandung bagian lokal email
+        $this->actingAs($admin)->post(route('admin.users.store'), [
+            'name' => 'Budi Santoso',
+            'email' => 'budisantoso@example.com',
+            'password' => 'Budisantoso99',
+            'password_confirmation' => 'Budisantoso99',
+            'role' => UserRole::Gudang->value,
+        ])->assertSessionHasErrors('password');
+
+        // Password kuat diterima
+        $this->actingAs($admin)->post(route('admin.users.store'), [
+            'name' => 'Budi Santoso',
+            'email' => 'budisantoso@example.com',
+            'password' => 'KateringAman2026',
+            'password_confirmation' => 'KateringAman2026',
+            'role' => UserRole::Gudang->value,
+        ])->assertSessionHasNoErrors();
+
+        $this->assertDatabaseHas('users', [
+            'email' => 'budisantoso@example.com',
+        ]);
+    }
+
+    public function test_login_still_allows_existing_account_without_leaking_password_policy(): void
+    {
+        $user = User::factory()->create([
+            'email' => 'legacy.staff@example.com',
+            'password' => Hash::make('short1'),
+            'role' => UserRole::Produksi,
+            'status' => UserStatus::Aktif,
+        ]);
+
+        $response = $this->post(route('login'), [
+            'email' => 'legacy.staff@example.com',
+            'password' => 'short1',
+        ]);
+
+        $response->assertRedirect(route($user->getDashboardRoute()));
+        $this->assertAuthenticatedAs($user);
+    }
+
+    public function test_public_account_request_blocks_admin_role_and_validates_name_phone_and_honeypot(): void
+    {
+        // Form publik tidak menampilkan opsi role admin
+        $this->get(route('account-request.create'))
+            ->assertOk()
+            ->assertDontSee('value="admin"', false)
+            ->assertSee('Kembali ke Halaman Masuk')
+            ->assertSee('placeholder="nama@email.com"', false);
+
+        // Submit role admin ditolak
+        $this->post(route('account-request.store'), [
+            'name' => 'Andi Pratama',
+            'email' => 'andi@example.com',
+            'requested_role' => UserRole::Admin->value,
+            'phone' => '081234567890',
+        ])->assertSessionHasErrors('requested_role');
+
+        // Nama 1 huruf ditolak
+        $this->post(route('account-request.store'), [
+            'name' => 'A',
+            'email' => 'andi@example.com',
+            'requested_role' => UserRole::Gudang->value,
+            'phone' => '081234567890',
+        ])->assertSessionHasErrors('name');
+
+        // Telepon berisi huruf ditolak
+        $this->post(route('account-request.store'), [
+            'name' => 'Andi Pratama',
+            'email' => 'andi@example.com',
+            'requested_role' => UserRole::Gudang->value,
+            'phone' => '0812abc67890',
+        ])->assertSessionHasErrors('phone');
+
+        // Honeypot terisi ditolak
+        $this->post(route('account-request.store'), [
+            'name' => 'Andi Pratama',
+            'email' => 'andi@example.com',
+            'requested_role' => UserRole::Gudang->value,
+            'phone' => '081234567890',
+            'website' => 'https://spam-bot.example',
+        ])->assertSessionHasErrors('website');
+
+        $this->assertSame(0, AccountRequest::count());
+    }
+
+    public function test_forgot_password_honeypot_silently_ignores_bot_without_creating_request(): void
+    {
+        User::factory()->create([
+            'email' => 'staf.dapur@example.com',
+            'role' => UserRole::Produksi,
+            'status' => UserStatus::Aktif,
+        ]);
+
+        $response = $this->post(route('password.email'), [
+            'email' => 'staf.dapur@example.com',
+            'website' => 'http://bot.invalid',
+        ]);
+
+        $response->assertRedirect();
+        $response->assertSessionHas('status');
+        $this->assertSame(0, PasswordResetRequest::count());
+    }
+
+    public function test_google_sso_rejects_invalid_state_without_stateless_fallback(): void
+    {
+        $provider = Mockery::mock(SocialiteProvider::class);
+        $provider->shouldReceive('user')->once()->andThrow(new InvalidStateException);
+        $provider->shouldNotReceive('stateless');
+
+        Socialite::shouldReceive('driver')->with('google')->once()->andReturn($provider);
+
+        $response = $this->get(route('auth.google.callback'));
+
+        $response->assertRedirect();
+        $this->assertGuest();
+        $response->assertSessionHasErrors('email');
+    }
+
+    public function test_google_sso_rejects_unverified_email_and_conflicting_google_id(): void
+    {
+        $unverifiedGoogleUser = new SocialiteUser;
+        $unverifiedGoogleUser->id = 'google-unverified-1';
+        $unverifiedGoogleUser->email = 'unverified@example.com';
+        $unverifiedGoogleUser->name = 'Unverified User';
+        $unverifiedGoogleUser->user = ['email_verified' => false];
+
+        $provider1 = Mockery::mock(SocialiteProvider::class);
+        $provider1->shouldReceive('user')->once()->andReturn($unverifiedGoogleUser);
+        Socialite::shouldReceive('driver')->with('google')->once()->andReturn($provider1);
+
+        $this->get(route('auth.google.callback'))
+            ->assertRedirect()
+            ->assertSessionHasErrors('email');
+        $this->assertGuest();
+
+        // Akun sudah punya google_id berbeda tidak boleh ditimpa
+        User::factory()->create([
+            'email' => 'bound@example.com',
+            'google_id' => 'google-original-id',
+            'role' => UserRole::Gudang,
+            'status' => UserStatus::Aktif,
+        ]);
+
+        $conflictingGoogleUser = new SocialiteUser;
+        $conflictingGoogleUser->id = 'google-attacker-id';
+        $conflictingGoogleUser->email = 'bound@example.com';
+        $conflictingGoogleUser->name = 'Bound User';
+        $conflictingGoogleUser->user = ['email_verified' => true];
+
+        $provider2 = Mockery::mock(SocialiteProvider::class);
+        $provider2->shouldReceive('user')->once()->andReturn($conflictingGoogleUser);
+        Socialite::shouldReceive('driver')->with('google')->once()->andReturn($provider2);
+
+        $this->get(route('auth.google.callback'))
+            ->assertRedirect()
+            ->assertSessionHasErrors('email');
+        $this->assertGuest();
+        $this->assertDatabaseHas('users', [
+            'email' => 'bound@example.com',
+            'google_id' => 'google-original-id',
+        ]);
+    }
+
+    public function test_login_page_has_clean_ux_copy_autocomplete_and_no_duplicate_error(): void
+    {
+        $this->get(route('login'))
+            ->assertOk()
+            ->assertSee('Lupa Kata Sandi?')
+            ->assertSee('autocomplete="email"', false)
+            ->assertSee('autocomplete="current-password"', false)
+            ->assertSee('placeholder="nama@email.com"', false)
+            ->assertDontSee('admin@foodflow.test');
+
+        $response = $this->followingRedirects()->post(route('login'), [
+            'email' => 'nobody@example.com',
+            'password' => 'WrongPassword123',
+        ]);
+
+        $content = $response->getContent();
+        $this->assertSame(
+            1,
+            substr_count($content, 'Email atau kata sandi tidak sesuai'),
+            'Pesan error login gagal hanya boleh tampil sekali (banner atas), tidak dobel di bawah field email.'
+        );
+    }
+}

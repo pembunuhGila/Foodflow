@@ -31,6 +31,11 @@ class PasswordResetLinkController extends Controller
      */
     public function store(Request $request): RedirectResponse
     {
+        // Honeypot anti-bot: jika kolom tersembunyi terisi, kembalikan respons seragam tanpa memproses ke DB
+        if (filled($request->input('website'))) {
+            return back()->with('status', 'Jika alamat email tersebut terdaftar di sistem, permintaan pemulihan kata sandi telah diteruskan kepada Admin.');
+        }
+
         $request->validate([
             'email' => ['required', 'string', 'email'],
         ], [

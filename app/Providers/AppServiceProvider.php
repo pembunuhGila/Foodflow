@@ -25,10 +25,10 @@ class AppServiceProvider extends ServiceProvider
      */
     public function boot(): void
     {
-        // Standar validasi password aplikasi: Minimal 8 karakter, wajib kombinasi huruf dan angka
+        // Standar validasi password aplikasi: Minimal 10 karakter, huruf besar & kecil, dan angka
         Password::defaults(function () {
-            return Password::min(8)
-                ->letters()
+            return Password::min(10)
+                ->mixedCase()
                 ->numbers();
         });
 

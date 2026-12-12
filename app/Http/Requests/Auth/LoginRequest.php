@@ -55,7 +55,7 @@ class LoginRequest extends FormRequest
     {
         return [
             'email.required' => 'Alamat email wajib diisi.',
-            'email.email' => 'Format alamat email tidak valid. Contoh: nama@foodflow.test.',
+            'email.email' => 'Format alamat email tidak valid. Contoh: nama@email.com.',
             'password.required' => 'Kata sandi wajib diisi.',
         ];
     }

@@ -39,7 +39,8 @@ class StoreAccountRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'name' => ['required', 'string', 'max:255'],
+            'website' => ['nullable', 'max:0'],
+            'name' => ['required', 'string', 'min:3', 'max:255', "regex:/^[\\p{L}\\s.'-]+$/u"],
             'email' => [
                 'required',
                 'string',
@@ -58,10 +59,9 @@ class StoreAccountRequest extends FormRequest
                 Rule::in([
                     UserRole::Gudang->value,
                     UserRole::Produksi->value,
-                    UserRole::Admin->value,
                 ]),
             ],
-            'phone' => ['nullable', 'string', 'max:30'],
+            'phone' => ['nullable', 'string', 'max:20', 'regex:/^(\+62|62|0)[0-9\s-]{7,16}$/'],
             'notes' => ['nullable', 'string', 'max:500'],
         ];
     }
@@ -74,12 +74,16 @@ class StoreAccountRequest extends FormRequest
     public function messages(): array
     {
         return [
+            'website.max' => 'Permintaan tidak valid.',
             'name.required' => 'Nama lengkap wajib diisi.',
+            'name.min' => 'Nama lengkap minimal 3 karakter.',
+            'name.regex' => 'Nama lengkap hanya boleh berisi huruf, spasi, titik, tanda petik, atau tanda hubung.',
             'email.required' => 'Alamat email wajib diisi.',
             'email.email' => 'Format alamat email tidak valid.',
             'email.unique' => 'Email ini sudah terdaftar di sistem atau masih memiliki pengajuan akun yang menunggu persetujuan Admin.',
             'requested_role.required' => 'Silakan pilih peran/departemen yang dibutuhkan.',
-            'requested_role.in' => 'Peran yang dipilih tidak valid untuk pengajuan staf operasional.',
+            'requested_role.in' => 'Peran yang dipilih tidak tersedia pada formulir pengajuan publik.',
+            'phone.regex' => 'Format nomor telepon tidak valid. Gunakan angka yang diawali 0, 62, atau +62 (8–15 digit).',
         ];
     }
 
