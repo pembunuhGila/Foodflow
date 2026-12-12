@@ -178,15 +178,18 @@
                     <x-input-error :messages="$errors->get('minimum_stock')" class="mt-1" />
                 </div>
 
-                <!-- Stok saat ini -->
+                <!-- Stok saat ini (read-only demi audit trail mutasi) -->
                 <div>
-                    <x-input-label for="current_stock" value="Saldo Stok Saat Ini" />
-                    <x-text-input type="number" step="0.01" min="0" name="current_stock" id="current_stock" :value="old('current_stock', $ingredient->current_stock)" class="mt-1.5 block w-full" />
+                    <x-input-label for="current_stock_display" value="Saldo Stok Saat Ini (Read-Only)" />
+                    <input type="text" id="current_stock_display"
+                        value="{{ rtrim(rtrim(number_format((float) ($ingredient->current_stock ?? 0), 2, ',', '.'), '0'), ',') }} {{ $ingredient->unit }}"
+                        readonly disabled
+                        class="mt-1.5 block w-full cursor-not-allowed rounded-input border border-line bg-slate-100 px-3 py-2.5 text-body font-semibold text-slate-600">
                     <p class="mt-1 text-small text-muted">
-                        Perubahan saldo di sini otomatis dicatat sebagai mutasi <strong>Penyesuaian (Adjustment)</strong> di Kartu Stok. Untuk audit opname lengkap dengan alasan, gunakan
-                        <a href="{{ route('stock-adjustments.create', ['ingredient_id' => $ingredient->id]) }}" class="font-medium text-primary hover:underline">Penyesuaian Stok / Opname</a>.
+                        Saldo stok tidak dapat diubah langsung di sini demi menjaga keutuhan jejak audit. Gunakan
+                        <a href="{{ route('stock-adjustments.create', ['ingredient_id' => $ingredient->id]) }}" class="font-medium text-primary hover:underline">Penyesuaian Stok / Opname</a>
+                        atau Penerimaan Bahan.
                     </p>
-                    <x-input-error :messages="$errors->get('current_stock')" class="mt-1" />
                 </div>
 
                 <!-- Estimasi Harga Satuan -->

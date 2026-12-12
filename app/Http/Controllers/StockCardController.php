@@ -42,6 +42,43 @@ class StockCardController extends Controller
 
         $transactions = $query->paginate(20)->withQueryString();
 
+        // Hitung saldo berjalan (running balance) per transaksi berdasarkan saldo akhir bahan baku
+        $runningBalances = [];
+        $pageIngredientIds = $transactions->getCollection()->pluck('ingredient_id')->unique()->filter()->values();
+
+        if ($pageIngredientIds->isNotEmpty()) {
+            $currentStocks = Ingredient::whereIn('id', $pageIngredientIds)
+                ->pluck('current_stock', 'id')
+                ->map(fn ($v) => (float) $v);
+
+            $allTxForIngredients = IngredientStockTransaction::query()
+                ->whereIn('ingredient_id', $pageIngredientIds)
+                ->orderBy('transaction_date')
+                ->orderBy('id')
+                ->get(['id', 'ingredient_id', 'transaction_type', 'quantity']);
+
+            $signedDelta = static function (IngredientStockTransaction $tx): float {
+                $type = strtolower((string) $tx->transaction_type);
+                $qty = (float) $tx->quantity;
+
+                return match ($type) {
+                    'in' => abs($qty),
+                    'out' => -abs($qty),
+                    default => $qty,
+                };
+            };
+
+            foreach ($allTxForIngredients->groupBy('ingredient_id') as $ingredientId => $txList) {
+                $totalDelta = (float) $txList->sum($signedDelta);
+                $running = round(((float) ($currentStocks[$ingredientId] ?? 0)) - $totalDelta, 3);
+
+                foreach ($txList as $tx) {
+                    $running = round($running + $signedDelta($tx), 3);
+                    $runningBalances[$tx->id] = $running;
+                }
+            }
+        }
+
         // Hitung running balance untuk transaksi yang ditampilkan jika filter bahan spesifik dipilih
         $selectedIngredient = null;
         if ($request->filled('ingredient_id')) {
@@ -50,6 +87,7 @@ class StockCardController extends Controller
 
         return view('stock-cards.index', [
             'transactions' => $transactions,
+            'runningBalances' => $runningBalances,
             'ingredients' => $ingredients,
             'selectedIngredient' => $selectedIngredient,
             'selectedIngredientId' => $request->input('ingredient_id'),

@@ -121,6 +121,7 @@
                             <th scope="col" class="px-3 py-3 text-right text-label uppercase text-muted">Masuk</th>
                             <th scope="col" class="px-3 py-3 text-right text-label uppercase text-muted">Keluar</th>
                             <th scope="col" class="px-3 py-3 text-right text-label uppercase text-muted">Penyesuaian</th>
+                            <th scope="col" class="px-3 py-3 text-right text-label uppercase text-muted">Saldo Berjalan</th>
                             <th scope="col" class="px-3 py-3 text-left text-label uppercase text-muted">Catatan</th>
                             <th scope="col" class="px-3 py-3 text-left text-label uppercase text-muted">Operator</th>
                         </tr>
@@ -131,6 +132,7 @@
                             $type = strtolower($tx->transaction_type);
                             $qty = (float) $tx->quantity;
                             $unit = $tx->ingredient?->unit ?? '';
+                            $balanceAfter = $runningBalances[$tx->id] ?? null;
                         @endphp
                         <tr class="transition hover:bg-primary/5">
                             <td class="whitespace-nowrap px-3 py-3 text-xs tabular-nums text-ink">{{ $tx->transaction_date?->format('d/m/Y') }}</td>
@@ -165,6 +167,9 @@
                                 -
                                 @endif
                             </td>
+                            <td class="whitespace-nowrap px-3 py-3 text-right text-xs font-semibold tabular-nums text-ink">
+                                {{ $balanceAfter !== null ? number_format((float) $balanceAfter, 2, ',', '.') . ' ' . $unit : '-' }}
+                            </td>
                             <td class="px-3 py-3 text-xs text-muted">
                                 <div class="max-w-[9.5rem] truncate" title="{{ $tx->notes ?: '-' }}">{{ $tx->notes ?: '-' }}</div>
                             </td>
@@ -174,7 +179,7 @@
                         </tr>
                         @empty
                         <tr>
-                            <td colspan="8" class="px-6 py-12 text-center text-muted">
+                            <td colspan="9" class="px-6 py-12 text-center text-muted">
                                 <p class="font-medium text-ink">Belum ada riwayat mutasi stok yang sesuai dengan filter.</p>
                                 @if ($hasFilter)
                                 <a href="{{ route('stock-cards.index') }}" class="mt-1 inline-block text-small font-medium text-primary hover:text-primary-dark">Reset filter</a>

@@ -116,6 +116,9 @@ Route::middleware(['auth'])->group(function () {
     Route::post('/ingredients', [IngredientController::class, 'store'])
         ->middleware('role:admin,gudang')
         ->name('ingredients.store');
+    Route::get('/ingredients/import/template', [IngredientController::class, 'downloadImportTemplate'])
+        ->middleware('role:admin,gudang')
+        ->name('ingredients.import.template');
     Route::post('/ingredients/import', [IngredientController::class, 'import'])
         ->middleware('role:admin,gudang')
         ->name('ingredients.import');
