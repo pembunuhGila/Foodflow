@@ -19,17 +19,55 @@
 
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Plus+Jakarta+Sans:wght@500;600;700&display=swap">
+    <link rel="preload" as="style" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Plus+Jakarta+Sans:wght@600;700&display=swap">
+    <link data-async-font rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Plus+Jakarta+Sans:wght@600;700&display=swap" media="print">
+    <noscript>
+        <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Plus+Jakarta+Sans:wght@600;700&display=swap">
+    </noscript>
 
     @vite(['resources/css/app.css', 'resources/js/app.js'])
+    <script type="speculationrules">
+        {
+            "prefetch": [
+                {
+                    "source": "document",
+                    "where": {
+                        "and": [
+                            { "href_matches": "/*" },
+                            { "not": { "href_matches": "/logout" } },
+                            { "not": { "href_matches": "/auth/*" } },
+                            { "not": { "href_matches": "/export/*" } },
+                            { "not": { "href_matches": "/owner/reports/*" } },
+                            { "not": { "selector_matches": "[download], [target='_blank'], [data-no-prefetch]" } }
+                        ]
+                    },
+                    "eagerness": "moderate"
+                }
+            ]
+        }
+    </script>
     <style>
         [x-cloak] {
             display: none !important
+        }
+
+        #ff-nav-progress {
+            position: fixed;
+            top: 0;
+            left: 0;
+            z-index: 9999;
+            height: 3px;
+            width: 0%;
+            background: linear-gradient(90deg, #2563EB 0%, #60A5FA 100%);
+            opacity: 0;
+            pointer-events: none;
+            transition: width 240ms ease-out, opacity 180ms ease-out;
         }
     </style>
 </head>
 
 <body class="min-h-screen bg-canvas font-sans antialiased text-ink">
+    <div id="ff-nav-progress" aria-hidden="true"></div>
 @php
     $user = auth()->user();
     $roleValue = $user->role instanceof \BackedEnum ? $user->role->value : (string) $user->role;

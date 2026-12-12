@@ -8,8 +8,6 @@
     $found = collect($names)->first(fn ($n) => \Illuminate\Support\Facades\Route::has($n));
     return $found ? route($found, $params) : '#';
     };
-    $hasCol = fn (string $table, string $col) => \Illuminate\Support\Facades\Schema::hasColumn($table, $col);
-    $pickCol = fn (string $table, array $options) => collect($options)->first(fn ($c) => \Illuminate\Support\Facades\Schema::hasColumn($table, $c));
     $val = fn ($s) => $s instanceof \BackedEnum ? $s->value : (string) $s;
     $pct = fn ($a, $b) => $b > 0 ? (int) min(100, round(($a / $b) * 100)) : 0;
     $fmt = fn ($v) => number_format((float) $v, 0, ',', '.');
@@ -109,41 +107,38 @@
             $menuSwatch = ['bg-primary', 'bg-secondary', 'bg-accent', 'bg-tertiary', 'bg-muted'];
 
             // ---------- Pesanan & pembelian ----------
-            $orderTable = (new \App\Models\CateringOrder)->getTable();
-            $orderDateCol = $pickCol($orderTable, ['delivery_date', 'event_date', 'order_date', 'created_at']) ?? 'created_at';
-            $ordersInPeriod = \App\Models\CateringOrder::whereDate($orderDateCol, '>=', $fromStr)->whereDate($orderDateCol, '<=', $toStr)->count();
-                $customerCount = \App\Models\Customer::count();
+            $ordersInPeriod = \App\Models\CateringOrder::whereDate('delivery_date', '>=', $fromStr)->whereDate('delivery_date', '<=', $toStr)->count();
+            $customerCount = \App\Models\Customer::count();
 
-                $poTable = (new \App\Models\PurchaseOrder)->getTable();
-                $poAmountCol = $pickCol($poTable, ['total_amount', 'grand_total', 'total_price', 'total']);
-                $poDateCol = $pickCol($poTable, ['order_date', 'po_date', 'created_at']) ?? 'created_at';
-                $poCancelled = $enumMatch(\App\Enums\PurchaseOrderStatus::class, '/cancel|batal/i');
-                $poDone = $enumMatch(\App\Enums\PurchaseOrderStatus::class, '/draft|cancel|complete|received|selesai|batal/i');
-                $poQuery = fn () => \App\Models\PurchaseOrder::query()
-                ->whereDate($poDateCol, '>=', $fromStr)->whereDate($poDateCol, '<=', $toStr)
-                    ->when($poCancelled, fn ($q) => $q->whereNotIn('status', $poCancelled));
-                    $poValue = $poAmountCol ? (float) $poQuery()->sum($poAmountCol) : null;
-                    $poInPeriod = $poQuery()->count();
-                    $poActive = \App\Models\PurchaseOrder::query()->whereNotIn('status', $poDone)->count();
+            $poCancelled = $enumMatch(\App\Enums\PurchaseOrderStatus::class, '/cancel|batal/i');
+            $poDone = $enumMatch(\App\Enums\PurchaseOrderStatus::class, '/draft|cancel|complete|received|selesai|batal/i');
+            $poValue = null;
+            $poInPeriod = \App\Models\PurchaseOrder::query()
+                ->whereDate('order_date', '>=', $fromStr)
+                ->whereDate('order_date', '<=', $toStr)
+                ->when($poCancelled, fn ($q) => $q->whereNotIn('status', $poCancelled))
+                ->count();
+            $poActive = \App\Models\PurchaseOrder::query()->whereNotIn('status', $poDone)->count();
 
-                    // ---------- Gudang ----------
-                    $ingredients = fn () => \App\Models\Ingredient::query()->where('is_active', true);
-                    $ingredientTotal = $ingredients()->count();
-                    $ingredientSafe = $ingredients()->whereColumn('current_stock', '>', 'minimum_stock')->count();
-                    $ingredientOut = $ingredients()->where('current_stock', '<=', 0)->count();
-                        $attentionCount = $ingredients()->whereColumn('current_stock', '<=', 'minimum_stock' )->count();
-                            $lowStockItems = $ingredients()->whereColumn('current_stock', '<=', 'minimum_stock' )->orderBy('current_stock')->limit(5)->get();
-                                $stockHealth = $pct($ingredientSafe, $ingredientTotal);
+            // ---------- Gudang (1 query agregat) ----------
+            $ingredientStats = \App\Models\Ingredient::query()
+                ->where('is_active', true)
+                ->selectRaw('COUNT(*) as total_count')
+                ->selectRaw('SUM(CASE WHEN current_stock > minimum_stock THEN 1 ELSE 0 END) as safe_count')
+                ->selectRaw('SUM(CASE WHEN current_stock <= 0 THEN 1 ELSE 0 END) as out_count')
+                ->selectRaw('SUM(CASE WHEN current_stock <= minimum_stock THEN 1 ELSE 0 END) as attention_count')
+                ->first();
+            $ingredientTotal = (int) ($ingredientStats->total_count ?? 0);
+            $ingredientSafe = (int) ($ingredientStats->safe_count ?? 0);
+            $ingredientOut = (int) ($ingredientStats->out_count ?? 0);
+            $attentionCount = (int) ($ingredientStats->attention_count ?? 0);
+            $lowStockItems = \App\Models\Ingredient::query()->where('is_active', true)->whereColumn('current_stock', '<=', 'minimum_stock')->orderBy('current_stock')->limit(5)->get();
+            $stockHealth = $pct($ingredientSafe, $ingredientTotal);
 
-                                $rcTable = (new \App\Models\MaterialReceipt)->getTable();
-                                $rcDateCol = $pickCol($rcTable, ['receipt_date', 'received_at', 'received_date', 'created_at']) ?? 'created_at';
-                                $receiptsInPeriod = \App\Models\MaterialReceipt::whereDate($rcDateCol, '>=', $fromStr)->whereDate($rcDateCol, '<=', $toStr)->count();
-
-                                    $reqTable = (new \App\Models\MaterialRequest)->getTable();
-                                    $pendingRequestCount = \App\Models\MaterialRequest::query()->when(
-                                    $hasCol($reqTable, 'status'),
-                                    fn ($q) => $q->whereIn('status', ['pending', 'submitted', 'requested', 'menunggu', 'diajukan', 'waiting'])
-                                    )->count();
+            $receiptsInPeriod = \App\Models\MaterialReceipt::whereDate('receipt_date', '>=', $fromStr)->whereDate('receipt_date', '<=', $toStr)->count();
+            $pendingRequestCount = \App\Models\MaterialRequest::query()
+                ->whereIn('status', ['pending', 'submitted', 'requested', 'menunggu', 'diajukan', 'waiting'])
+                ->count();
 
                                     // ---------- Tampilan ----------
                                     $displayActual = $target > 0 ? $scheduledActual : $actual;

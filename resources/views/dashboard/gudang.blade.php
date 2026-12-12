@@ -3,35 +3,40 @@
     // ---------- Data ----------
     $today = $today ?? now();
     $r = fn (string $name, $params = []) => \Illuminate\Support\Facades\Route::has($name) ? route($name, $params) : '#';
-    $hasCol = fn (string $table, string $col) => \Illuminate\Support\Facades\Schema::hasColumn($table, $col);
-    $pickCol = fn (string $table, array $options) => collect($options)->first(fn ($c) => \Illuminate\Support\Facades\Schema::hasColumn($table, $c));
 
-    // Bahan baku (kolom is_active, current_stock, minimum_stock sudah terkonfirmasi dari query di route)
-    $activeIngredients = fn () => \App\Models\Ingredient::query()->where('is_active', true);
-    $totalIngredients = $activeIngredients()->count();
+    // Bahan baku (1 query agregat menggantikan 4 query count terpisah)
+    $ingredientStats = \App\Models\Ingredient::query()
+        ->where('is_active', true)
+        ->selectRaw('COUNT(*) as total_count')
+        ->selectRaw('SUM(CASE WHEN current_stock > minimum_stock THEN 1 ELSE 0 END) as safe_count')
+        ->selectRaw('SUM(CASE WHEN current_stock > 0 AND current_stock <= minimum_stock THEN 1 ELSE 0 END) as low_count')
+        ->selectRaw('SUM(CASE WHEN current_stock <= 0 THEN 1 ELSE 0 END) as out_count')
+        ->first();
+    $totalIngredients = (int) ($ingredientStats->total_count ?? 0);
     $stockSummary = [
-        'safe' => $activeIngredients()->whereColumn('current_stock', '>', 'minimum_stock')->count(),
-        'low'  => $activeIngredients()->where('current_stock', '>', 0)->whereColumn('current_stock', '<=', 'minimum_stock')->count(),
-        'out'  => $activeIngredients()->where('current_stock', '<=', 0)->count(),
+        'safe' => (int) ($ingredientStats->safe_count ?? 0),
+        'low'  => (int) ($ingredientStats->low_count ?? 0),
+        'out'  => (int) ($ingredientStats->out_count ?? 0),
     ];
     $attentionCount = $stockSummary['low'] + $stockSummary['out'];
-    $lowStockItems = $activeIngredients()->whereColumn('current_stock', '<=', 'minimum_stock')->orderBy('current_stock')->limit(8)->get();
+    $lowStockItems = isset($criticalIngredients)
+        ? $criticalIngredients->take(8)
+        : \App\Models\Ingredient::query()->where('is_active', true)->whereColumn('current_stock', '<=', 'minimum_stock')->orderBy('current_stock')->limit(8)->get();
 
     // Mutasi stok
     $txModel = \App\Models\IngredientStockTransaction::class;
-    $txTable = (new $txModel)->getTable();
-    $typeCol = $pickCol($txTable, ['type', 'transaction_type', 'movement_type']);
-    $qtyCol  = $pickCol($txTable, ['quantity', 'qty', 'amount']);
+    $typeCol = 'transaction_type';
+    $qtyCol  = 'quantity';
     $classify = function ($tx) use ($typeCol, $qtyCol) {
-        $raw = $typeCol ? $tx->{$typeCol} : null;
+        $raw = $tx->{$typeCol};
         $raw = $raw instanceof \BackedEnum ? $raw->value : $raw;
         $v = strtolower((string) $raw);
-        if ($v === '') return ((float) ($qtyCol ? $tx->{$qtyCol} : 0)) < 0 ? 'out' : 'in';
+        if ($v === '') return ((float) ($tx->{$qtyCol} ?? 0)) < 0 ? 'out' : 'in';
         if (preg_match('/^(in|masuk|receipt|purchase|stock_in|penerimaan)/', $v)) return 'in';
         if (preg_match('/^(out|keluar|usage|consum|production|stock_out|pengeluaran|issue)/', $v)) return 'out';
         return 'adjustment';
     };
-    $qtyOf = fn ($tx) => abs((float) ($qtyCol ? $tx->{$qtyCol} : 0));
+    $qtyOf = fn ($tx) => abs((float) ($tx->{$qtyCol} ?? 0));
 
     $weekTx = $txModel::where('created_at', '>=', $today->copy()->subDays(6)->startOfDay())->get();
     $flowChart = collect(range(6, 0))->map(function ($ago) use ($today, $weekTx, $classify, $qtyOf) {
@@ -45,18 +50,10 @@
         ];
     })->values()->all();
 
-    $txQuery = $txModel::query()->latest();
-    if (method_exists($txModel, 'ingredient')) {
-        $txQuery->with('ingredient');
-    }
-    $recentTransactions = $txQuery->limit(8)->get();
+    $recentTransactions = $txModel::query()->with('ingredient')->latest()->limit(8)->get();
 
     // Permintaan bahan dari dapur
-    $reqTable = (new \App\Models\MaterialRequest)->getTable();
-    $reqBase = fn () => \App\Models\MaterialRequest::query()->when(
-        $hasCol($reqTable, 'status'),
-        fn ($q) => $q->whereIn('status', ['pending', 'submitted', 'requested', 'menunggu', 'diajukan', 'waiting'])
-    );
+    $reqBase = fn () => \App\Models\MaterialRequest::query()->whereIn('status', ['pending', 'submitted', 'requested', 'menunggu', 'diajukan', 'waiting']);
     $pendingRequestCount = $reqBase()->count();
     $pendingRequests = $reqBase()->latest()->limit(5)->get();
 
@@ -68,9 +65,7 @@
     $incomingOrders = \App\Models\PurchaseOrder::query()->whereNotIn('status', $poDone)->latest()->limit(5)->get();
 
     // Penerimaan hari ini
-    $rcTable = (new \App\Models\MaterialReceipt)->getTable();
-    $rcDateCol = $pickCol($rcTable, ['receipt_date', 'received_at', 'received_date', 'created_at']) ?? 'created_at';
-    $todayReceiptCount = \App\Models\MaterialReceipt::whereDate($rcDateCol, $today->toDateString())->count();
+    $todayReceiptCount = \App\Models\MaterialReceipt::whereDate('receipt_date', $today->toDateString())->count();
     // ---------- Akhir data ----------
 
     $fmt = fn ($v) => rtrim(rtrim(number_format((float) $v, 2, ',', '.'), '0'), ',');
