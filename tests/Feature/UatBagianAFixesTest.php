@@ -254,6 +254,37 @@ class UatBagianAFixesTest extends TestCase
         $this->actingAs($admin)->get(route('admin.password-resets.index'))
             ->assertOk()
             ->assertSee('Google Terhubung')
-            ->assertSee('Masuk via Google');
+            ->assertSee('Masuk via Google')
+            ->assertSee('auto-generate-reset-pass');
+    }
+
+    public function test_a15_creating_ingredient_with_initial_stock_logs_saldo_awal_mutation_in_stock_card(): void
+    {
+        $admin = $this->createAdmin();
+
+        $this->actingAs($admin)->post(route('ingredients.store'), [
+            'name' => 'Garam Dapur Uji',
+            'category' => 'Bumbu',
+            'unit' => 'kg',
+            'minimum_stock' => 2,
+            'current_stock' => 7,
+            'standard_price' => 5000,
+            'is_active' => '1',
+        ])->assertRedirect(route('ingredients.index'));
+
+        $ingredient = Ingredient::where('name', 'Garam Dapur Uji')->firstOrFail();
+
+        $this->assertDatabaseHas('ingredient_stock_transactions', [
+            'ingredient_id' => $ingredient->id,
+            'transaction_type' => 'in',
+            'quantity' => 7,
+            'reference_type' => 'initial_stock',
+            'reference_id' => $ingredient->id,
+        ]);
+
+        $this->actingAs($admin)->get(route('stock-cards.index', ['ingredient_id' => $ingredient->id]))
+            ->assertOk()
+            ->assertSee('Saldo Awal pendaftaran master bahan baku.')
+            ->assertSee('7,00 kg');
     }
 }
