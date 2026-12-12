@@ -4,6 +4,8 @@ namespace Tests\Feature;
 
 use App\Enums\ProductionPlanStatus;
 use App\Enums\UserRole;
+use App\Models\CateringOrder;
+use App\Models\Customer;
 use App\Models\Ingredient;
 use App\Models\Product;
 use App\Models\ProductionPlan;
@@ -176,5 +178,122 @@ class RoleBugsFixTest extends TestCase
 
         $response->assertOk();
         $response->assertSee('item.product_id ? (parseInt(item.quantity, 10) || 0) : 0', false);
+    }
+
+    public function test_completed_production_plan_is_locked_and_cannot_be_reverted_to_draft(): void
+    {
+        $admin = User::factory()->create(['role' => UserRole::Admin]);
+        $product = Product::factory()->create(['is_active' => true]);
+
+        $plan = ProductionPlan::create([
+            'plan_number' => 'PLN-20261212-9002',
+            'plan_date' => now()->toDateString(),
+            'production_date' => now()->toDateString(),
+            'status' => ProductionPlanStatus::Completed,
+            'created_by' => $admin->id,
+        ]);
+
+        $plan->details()->create([
+            'product_id' => $product->id,
+            'planned_quantity' => 15,
+        ]);
+
+        $showResponse = $this->actingAs($admin)->get(route('production-plans.show', $plan));
+        $showResponse->assertOk();
+        $showResponse->assertDontSee('Edit Rencana');
+
+        $editResponse = $this->actingAs($admin)->get(route('production-plans.edit', $plan));
+        $editResponse->assertRedirect(route('production-plans.show', $plan));
+        $editResponse->assertSessionHas('error');
+
+        $updateResponse = $this->actingAs($admin)->put(route('production-plans.update', $plan), [
+            'plan_date' => now()->toDateString(),
+            'production_date' => now()->toDateString(),
+            'status' => ProductionPlanStatus::Draft->value,
+            'items' => [
+                [
+                    'product_id' => $product->id,
+                    'planned_quantity' => 15,
+                ],
+            ],
+        ]);
+
+        $updateResponse->assertRedirect(route('production-plans.show', $plan));
+        $updateResponse->assertSessionHas('error');
+        $this->assertSame(ProductionPlanStatus::Completed, $plan->fresh()->status);
+    }
+
+    public function test_catering_orders_status_counts_reflect_active_search_and_date_filters(): void
+    {
+        $admin = User::factory()->create(['role' => UserRole::Admin]);
+        $customerA = Customer::factory()->create(['name' => 'PT Alpha Kediri']);
+        $customerB = Customer::factory()->create(['name' => 'CV Beta Nusantara']);
+
+        CateringOrder::create([
+            'order_number' => 'ORD-20261212-7001',
+            'customer_id' => $customerA->id,
+            'order_date' => '2026-12-10',
+            'delivery_date' => '2026-12-12',
+            'status' => 'confirmed',
+            'total_amount' => 100000,
+            'created_by' => $admin->id,
+        ]);
+
+        CateringOrder::create([
+            'order_number' => 'ORD-20261212-7002',
+            'customer_id' => $customerB->id,
+            'order_date' => '2026-12-10',
+            'delivery_date' => '2026-12-15',
+            'status' => 'pending',
+            'total_amount' => 200000,
+            'created_by' => $admin->id,
+        ]);
+
+        $response = $this->actingAs($admin)->get(route('catering-orders.index', ['search' => 'Alpha']));
+        $response->assertOk();
+        $response->assertViewHas('statusCounts', function (array $counts): bool {
+            return $counts['all'] === 1 && $counts['confirmed'] === 1 && $counts['pending'] === 0;
+        });
+    }
+
+    public function test_production_and_inventory_print_reports_display_mitra_address(): void
+    {
+        $owner = User::factory()->create(['role' => UserRole::Owner]);
+
+        $prodReport = $this->actingAs($owner)->get(route('owner.reports.production'));
+        $prodReport->assertOk();
+        $prodReport->assertSee(config('mitra.address'));
+
+        $invReport = $this->actingAs($owner)->get(route('owner.reports.inventory'));
+        $invReport->assertOk();
+        $invReport->assertSee(config('mitra.address'));
+    }
+
+    public function test_product_edit_form_passes_estimated_hpp_and_renders_below_hpp_warning(): void
+    {
+        $admin = User::factory()->create(['role' => UserRole::Admin]);
+        $ingredient = Ingredient::factory()->create([
+            'name' => 'Ikan Salmon Fillet',
+            'unit' => 'kg',
+            'standard_price' => 200000,
+        ]);
+
+        $product = Product::factory()->create([
+            'name' => 'Salmon Teriyaki',
+            'unit' => 'porsi',
+            'selling_price' => 25000,
+        ]);
+
+        $product->recipeItems()->create([
+            'ingredient_id' => $ingredient->id,
+            'quantity_per_unit' => 0.2,
+            'unit' => 'kg',
+        ]);
+
+        $response = $this->actingAs($admin)->get(route('products.edit', $product));
+        $response->assertOk();
+        $response->assertSee('Estimasi HPP bahan saat ini:');
+        $response->assertSee('isBelowHpp()', false);
+        $response->assertSee('estimatedHpp: 40000', false);
     }
 }

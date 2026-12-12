@@ -107,7 +107,7 @@
                 Kembali ke Daftar
             </a>
 
-            @if ($canManage)
+            @if ($canManage && ! in_array($planStatus, ['completed', 'cancelled'], true))
             <a href="{{ route('production-plans.edit', $plan) }}"
                 class="inline-flex items-center gap-2 rounded-input bg-primary px-4 py-2.5 text-label uppercase text-white transition hover:bg-primary-dark">
                 Edit Rencana
