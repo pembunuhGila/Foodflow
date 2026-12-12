@@ -308,6 +308,13 @@
                     <p class="mt-1 text-xs text-muted">
                         Format kolom yang didukung: <code class="rounded bg-primary/5 px-1 py-0.5 text-primary">name, category, unit, minimum_stock, current_stock, price_per_unit</code> (wajib ada <code class="rounded bg-primary/5 px-1 py-0.5 text-primary">name</code> dan <code class="rounded bg-primary/5 px-1 py-0.5 text-primary">unit</code>).
                     </p>
+                    <div class="mt-2.5">
+                        <a href="{{ route('ingredients.import.template') }}" download data-no-prefetch
+                            class="inline-flex items-center gap-1.5 text-xs font-semibold text-primary hover:text-primary-dark hover:underline">
+                            <x-icon name="download" class="h-3.5 w-3.5" />
+                            <span>Unduh Template CSV (.csv)</span>
+                        </a>
+                    </div>
                 </div>
 
                 <div class="mt-4 flex items-center gap-2">

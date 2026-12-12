@@ -215,6 +215,16 @@ class CateringOrderController extends Controller
      */
     public function updateStatus(Request $request, CateringOrder $cateringOrder): RedirectResponse
     {
+        $currentStatus = $cateringOrder->status instanceof \BackedEnum
+            ? (string) $cateringOrder->status->value
+            : (string) $cateringOrder->status;
+
+        if (in_array($currentStatus, ['delivered', 'cancelled'], true)) {
+            return back()->withErrors([
+                'status' => "Pesanan {$cateringOrder->order_number} berstatus \"{$cateringOrder->status_label}\" sudah terkunci dan tidak dapat diubah lagi.",
+            ]);
+        }
+
         // Normalisasi input status jika dikirim dalam bahasa Indonesia atau lowercase
         $statusInput = strtolower(trim((string) $request->input('status')));
         $statusMap = [
@@ -239,9 +249,21 @@ class CateringOrderController extends Controller
             'status' => ['required', 'string', 'in:pending,confirmed,processing,delivered,cancelled'],
         ]);
 
+        $orderRank = ['pending' => 1, 'confirmed' => 2, 'processing' => 3, 'delivered' => 4];
+        $nextStatus = $validated['status'];
+        if (
+            $nextStatus !== 'cancelled' &&
+            isset($orderRank[$currentStatus], $orderRank[$nextStatus]) &&
+            $orderRank[$nextStatus] < $orderRank[$currentStatus]
+        ) {
+            return back()->withErrors([
+                'status' => "Status pesanan {$cateringOrder->order_number} tidak dapat dimundurkan dari \"{$cateringOrder->status_label}\".",
+            ]);
+        }
+
         $oldStatusLabel = $cateringOrder->status_label;
         $cateringOrder->update([
-            'status' => $validated['status'],
+            'status' => $nextStatus,
         ]);
 
         $newStatusLabel = $cateringOrder->fresh()->status_label;
@@ -253,8 +275,18 @@ class CateringOrderController extends Controller
      * Menampilkan formulir edit pesanan katering (FR-14 & UC-07).
      * Khusus role Admin.
      */
-    public function edit(CateringOrder $cateringOrder): View
+    public function edit(CateringOrder $cateringOrder): View|RedirectResponse
     {
+        $currentStatus = $cateringOrder->status instanceof \BackedEnum
+            ? (string) $cateringOrder->status->value
+            : (string) $cateringOrder->status;
+
+        if (in_array($currentStatus, ['delivered', 'cancelled'], true)) {
+            return redirect()
+                ->route('catering-orders.show', $cateringOrder)
+                ->withErrors(['status' => "Pesanan {$cateringOrder->order_number} berstatus \"{$cateringOrder->status_label}\" sudah terkunci dan tidak dapat diedit."]);
+        }
+
         $cateringOrder->load(['customer', 'creator', 'details.product']);
         $customers = Customer::query()->active()->orderBy('name')->get();
 
@@ -269,6 +301,16 @@ class CateringOrderController extends Controller
      */
     public function update(Request $request, CateringOrder $cateringOrder): RedirectResponse
     {
+        $currentStatus = $cateringOrder->status instanceof \BackedEnum
+            ? (string) $cateringOrder->status->value
+            : (string) $cateringOrder->status;
+
+        if (in_array($currentStatus, ['delivered', 'cancelled'], true)) {
+            return redirect()
+                ->route('catering-orders.show', $cateringOrder)
+                ->withErrors(['status' => "Pesanan {$cateringOrder->order_number} berstatus \"{$cateringOrder->status_label}\" sudah terkunci dan tidak dapat diperbarui."]);
+        }
+
         if ($request->has('delivery_date') || $request->has('notes') || $request->has('customer_id')) {
             $validated = $request->validate([
                 'customer_id' => ['sometimes', 'required', 'exists:customers,id'],
@@ -276,6 +318,18 @@ class CateringOrderController extends Controller
                 'status' => ['sometimes', 'required', 'string', 'in:pending,confirmed,processing,delivered,cancelled'],
                 'notes' => ['nullable', 'string', 'max:1000'],
             ]);
+
+            $orderRank = ['pending' => 1, 'confirmed' => 2, 'processing' => 3, 'delivered' => 4];
+            if (
+                isset($validated['status']) &&
+                $validated['status'] !== 'cancelled' &&
+                isset($orderRank[$currentStatus], $orderRank[$validated['status']]) &&
+                $orderRank[$validated['status']] < $orderRank[$currentStatus]
+            ) {
+                return back()->withErrors([
+                    'status' => "Status pesanan {$cateringOrder->order_number} tidak dapat dimundurkan dari \"{$cateringOrder->status_label}\".",
+                ])->withInput();
+            }
 
             $cateringOrder->update($validated);
 

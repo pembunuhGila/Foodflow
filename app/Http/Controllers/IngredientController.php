@@ -6,12 +6,11 @@ use App\Http\Requests\StoreIngredientRequest;
 use App\Http\Requests\UpdateIngredientRequest;
 use App\Jobs\ProcessIngredientImport;
 use App\Models\Ingredient;
-use App\Models\IngredientStockTransaction;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\View\View;
+use Symfony\Component\HttpFoundation\StreamedResponse;
 
 class IngredientController extends Controller
 {
@@ -188,45 +187,42 @@ class IngredientController extends Controller
 
     /**
      * Update the specified resource in storage.
+     * Saldo stok saat ini dikunci dari edit master agar seluruh mutasi stok tercatat beralasan lewat Kartu Stok/Penerimaan.
      */
     public function update(UpdateIngredientRequest $request, Ingredient $ingredient): RedirectResponse
     {
         $data = $request->validated();
         $data['standard_price'] = $data['standard_price'] ?? 0;
         $data['is_active'] = $request->boolean('is_active');
+        unset($data['current_stock']);
 
-        $oldStock = (float) ($ingredient->current_stock ?? 0);
-        $hasNewStock = array_key_exists('current_stock', $data) && $data['current_stock'] !== null && $data['current_stock'] !== '';
-
-        if (! $hasNewStock) {
-            unset($data['current_stock']);
-        }
-
-        $newStock = $hasNewStock ? (float) $data['current_stock'] : $oldStock;
-        $stockDiff = round($newStock - $oldStock, 3);
-
-        DB::transaction(function () use ($ingredient, $data, $oldStock, $newStock, $stockDiff, $request): void {
-            $ingredient->update($data);
-
-            if (abs($stockDiff) > 0.0001) {
-                $diffText = $stockDiff >= 0 ? "+{$stockDiff}" : (string) $stockDiff;
-
-                IngredientStockTransaction::create([
-                    'ingredient_id' => $ingredient->id,
-                    'transaction_type' => 'adjustment',
-                    'quantity' => $stockDiff,
-                    'transaction_date' => now()->toDateString(),
-                    'reference_type' => 'ingredient_edit',
-                    'reference_id' => $ingredient->id,
-                    'notes' => "Penyesuaian stok dari edit master bahan baku ({$oldStock} → {$newStock} {$ingredient->unit}, selisih {$diffText} {$ingredient->unit}).",
-                    'created_by' => $request->user()?->id,
-                ]);
-            }
-        });
+        $ingredient->update($data);
 
         return redirect()
             ->route('ingredients.index')
             ->with('success', "Bahan baku \"{$ingredient->name}\" berhasil diperbarui.");
+    }
+
+    /**
+     * Unduh berkas template CSV resmi untuk import massal bahan baku.
+     */
+    public function downloadImportTemplate(): StreamedResponse
+    {
+        $filename = 'template-import-bahan-baku.csv';
+
+        return response()->streamDownload(function (): void {
+            $output = fopen('php://output', 'w');
+            if ($output === false) {
+                return;
+            }
+            fwrite($output, "\xEF\xBB\xBF");
+            fputcsv($output, ['name', 'category', 'unit', 'minimum_stock', 'current_stock', 'price_per_unit']);
+            fputcsv($output, ['Beras Premium', 'Bahan Pokok', 'kg', '10', '25', '15000']);
+            fputcsv($output, ['Minyak Goreng', 'Bahan Pokok', 'liter', '5', '12', '18000']);
+            fclose($output);
+        }, $filename, [
+            'Content-Type' => 'text/csv; charset=UTF-8',
+        ]);
     }
 
     /**

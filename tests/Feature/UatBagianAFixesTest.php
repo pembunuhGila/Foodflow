@@ -1,0 +1,167 @@
+<?php
+
+namespace Tests\Feature;
+
+use App\Enums\PasswordResetStatus;
+use App\Enums\UserRole;
+use App\Enums\UserStatus;
+use App\Models\CateringOrder;
+use App\Models\Customer;
+use App\Models\Ingredient;
+use App\Models\IngredientStockTransaction;
+use App\Models\PasswordResetRequest;
+use App\Models\User;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Tests\TestCase;
+
+class UatBagianAFixesTest extends TestCase
+{
+    use RefreshDatabase;
+
+    private function createAdmin(): User
+    {
+        return User::factory()->create([
+            'role' => UserRole::Admin,
+            'status' => UserStatus::Aktif,
+        ]);
+    }
+
+    public function test_a11_delivered_and_cancelled_catering_orders_cannot_be_edited_or_reverted(): void
+    {
+        $admin = $this->createAdmin();
+        $customer = Customer::factory()->create();
+
+        $deliveredOrder = CateringOrder::create([
+            'order_number' => 'ORD-20261212-9001',
+            'customer_id' => $customer->id,
+            'created_by' => $admin->id,
+            'order_date' => now()->toDateString(),
+            'delivery_date' => now()->addDay()->toDateString(),
+            'status' => 'delivered',
+            'total_amount' => 310000,
+        ]);
+
+        // Halaman detail menyembunyikan tombol edit & batal
+        $this->actingAs($admin)->get(route('catering-orders.show', $deliveredOrder))
+            ->assertOk()
+            ->assertDontSee('id="btn-edit-order"', false)
+            ->assertDontSee('id="btn-cancel-order"', false)
+            ->assertSee('Pesanan selesai (terkunci)');
+
+        // Akses halaman edit ditolak (redirect ke show dengan error)
+        $this->actingAs($admin)->get(route('catering-orders.edit', $deliveredOrder))
+            ->assertRedirect(route('catering-orders.show', $deliveredOrder))
+            ->assertSessionHasErrors('status');
+
+        // Submit update status mundur ke processing ditolak
+        $this->actingAs($admin)->patch(route('catering-orders.update-status', $deliveredOrder), [
+            'status' => 'processing',
+        ])->assertSessionHasErrors('status');
+
+        $this->assertSame('delivered', $deliveredOrder->fresh()->status);
+
+        // Daftar pesanan tidak lagi memakai onchange auto-submit di input tanggal
+        $this->actingAs($admin)->get(route('catering-orders.index'))
+            ->assertOk()
+            ->assertDontSee('onchange="this.form.submit()"', false)
+            ->assertSee('Terapkan');
+    }
+
+    public function test_a08_and_a09_ingredient_edit_locks_current_stock_and_provides_csv_template(): void
+    {
+        $admin = $this->createAdmin();
+        $ingredient = Ingredient::factory()->create([
+            'name' => 'Beras Uji',
+            'unit' => 'kg',
+            'current_stock' => 20,
+            'minimum_stock' => 5,
+            'is_active' => true,
+        ]);
+
+        // Form edit tidak punya input editable current_stock
+        $this->actingAs($admin)->get(route('ingredients.edit', $ingredient))
+            ->assertOk()
+            ->assertSee('Saldo Stok Saat Ini (Read-Only)')
+            ->assertDontSee('name="current_stock"', false);
+
+        // Submit PUT mencoba ubah current_stock ke 21 -> diabaikan, stok tetap 20
+        $this->actingAs($admin)->put(route('ingredients.update', $ingredient), [
+            'name' => 'Beras Uji',
+            'category' => 'Bahan Pokok',
+            'unit' => 'kg',
+            'minimum_stock' => 5,
+            'current_stock' => 21,
+            'is_active' => '1',
+        ])->assertRedirect(route('ingredients.index'));
+
+        $this->assertEquals(20.0, (float) $ingredient->fresh()->current_stock);
+
+        // Template CSV tersedia untuk diunduh
+        $templateResponse = $this->actingAs($admin)->get(route('ingredients.import.template'));
+        $templateResponse->assertOk();
+        $content = $templateResponse->streamedContent();
+        $this->assertStringContainsString('name,category,unit,minimum_stock,current_stock,price_per_unit', $content);
+    }
+
+    public function test_a15_stock_card_displays_running_balance_column(): void
+    {
+        $admin = $this->createAdmin();
+        $ingredient = Ingredient::factory()->create([
+            'name' => 'Gula Pasir',
+            'unit' => 'kg',
+            'current_stock' => 29,
+            'is_active' => true,
+        ]);
+
+        // Saldo awal 20 -> Masuk +10 (30) -> Penyesuaian -1 (29)
+        IngredientStockTransaction::create([
+            'ingredient_id' => $ingredient->id,
+            'transaction_type' => 'in',
+            'quantity' => 10,
+            'transaction_date' => now()->subDay()->toDateString(),
+            'notes' => 'Penerimaan PO',
+            'created_by' => $admin->id,
+        ]);
+        IngredientStockTransaction::create([
+            'ingredient_id' => $ingredient->id,
+            'transaction_type' => 'adjustment',
+            'quantity' => -1,
+            'transaction_date' => now()->toDateString(),
+            'notes' => 'Opname fisik',
+            'created_by' => $admin->id,
+        ]);
+
+        $response = $this->actingAs($admin)->get(route('stock-cards.index', ['ingredient_id' => $ingredient->id]));
+        $response->assertOk();
+        $response->assertSee('Saldo Berjalan');
+        $response->assertSee('30,00 kg');
+        $response->assertSee('29,00 kg');
+    }
+
+    public function test_a19_password_reset_page_displays_validation_errors_and_random_generator(): void
+    {
+        $admin = $this->createAdmin();
+        $staff = User::factory()->create([
+            'role' => UserRole::Gudang,
+            'status' => UserStatus::Aktif,
+        ]);
+        $resetRequest = PasswordResetRequest::create([
+            'user_id' => $staff->id,
+            'email' => $staff->email,
+            'status' => PasswordResetStatus::Diajukan,
+        ]);
+
+        // Submit kata sandi lemah -> redirect dengan error yang tampil jelas di halaman
+        $response = $this->actingAs($admin)
+            ->followingRedirects()
+            ->from(route('admin.password-resets.index'))
+            ->put(route('admin.password-resets.approve', $resetRequest), [
+                'password' => 'lemah',
+                'password_confirmation' => 'lemah',
+            ]);
+
+        $response->assertOk();
+        $response->assertSee('Permintaan reset kata sandi tidak dapat diproses:');
+        $response->assertSee('Buat Kata Sandi Acak');
+    }
+}

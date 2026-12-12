@@ -41,6 +41,17 @@
 
         <x-flash-alert />
 
+        @if ($errors->any())
+        <div class="rounded-input border border-danger-text/20 bg-danger-bg p-4 text-body text-danger-text" role="alert">
+            <p class="mb-1.5 font-semibold">Permintaan reset kata sandi tidak dapat diproses:</p>
+            <ul class="list-inside list-disc space-y-1 text-small">
+                @foreach ($errors->all() as $error)
+                <li>{{ $error }}</li>
+                @endforeach
+            </ul>
+        </div>
+        @endif
+
         <!-- Filter & Search -->
         <x-filter-bar :action="route('admin.password-resets.index')" :search="$search"
             placeholder="Cari email atau nama pengguna..."
@@ -151,19 +162,59 @@
                     Masukkan kata sandi baru untuk <strong class="text-ink" x-text="selectedRequest"></strong> sesuai UC-02 Langkah 7.
                 </p>
 
-                <form :action="processAction" method="POST" novalidate class="space-y-4">
+                <form :action="processAction" method="POST" novalidate class="space-y-4"
+                    x-data="{
+                        generatedPass: '',
+                        copied: false,
+                        generateRandomPassword() {
+                            const upper = 'ABCDEFGHJKLMNPQRSTUVWXYZ';
+                            const lower = 'abcdefghijkmnopqrstuvwxyz';
+                            const digits = '23456789';
+                            const all = upper + lower + digits;
+                            let pwd = upper[Math.floor(Math.random() * upper.length)]
+                                + lower[Math.floor(Math.random() * lower.length)]
+                                + digits[Math.floor(Math.random() * digits.length)];
+                            for (let i = 0; i < 9; i++) {
+                                pwd += all[Math.floor(Math.random() * all.length)];
+                            }
+                            this.generatedPass = pwd.split('').sort(() => Math.random() - 0.5).join('');
+                            this.$refs.pwdInput.value = this.generatedPass;
+                            this.$refs.pwdConfirmInput.value = this.generatedPass;
+                            this.copied = false;
+                        }
+                    }">
                     @csrf
                     @method('PUT')
 
+                    <div class="rounded-input border border-blue-200 bg-blue-50/70 p-3 space-y-2">
+                        <div class="flex flex-wrap items-center justify-between gap-2">
+                            <span class="text-xs font-semibold text-blue-900">Generator Kata Sandi Acak</span>
+                            <button type="button" @click="generateRandomPassword()"
+                                class="rounded-lg bg-primary px-2.5 py-1 text-xs font-semibold text-white transition hover:bg-primary-dark">
+                                Buat Kata Sandi Acak
+                            </button>
+                        </div>
+                        <template x-if="generatedPass">
+                            <div class="flex items-center justify-between gap-2 rounded bg-white px-2.5 py-1.5 border border-blue-200">
+                                <code class="font-mono text-xs font-bold text-ink select-all" x-text="generatedPass"></code>
+                                <button type="button"
+                                    @click="navigator.clipboard?.writeText(generatedPass); copied = true; setTimeout(() => copied = false, 2000)"
+                                    class="text-xs font-semibold text-primary hover:underline"
+                                    x-text="copied ? 'Tersalin!' : 'Salin'"></button>
+                            </div>
+                        </template>
+                    </div>
+
                     <div>
                         <x-input-label for="approve_password" value="Kata Sandi Baru" />
-                        <x-text-input type="password" name="password" id="approve_password" required minlength="10" placeholder="Min. 10 karakter (huruf besar, kecil & angka)" class="mt-1.5 block" />
+                        <x-text-input x-ref="pwdInput" type="password" name="password" id="approve_password" required minlength="10" placeholder="Min. 10 karakter (huruf besar, kecil & angka)" class="mt-1.5 block" />
                         <p class="mt-1 text-xs text-muted">Minimal 10 karakter, terdiri dari huruf besar, huruf kecil, dan angka, serta tidak mengandung alamat email.</p>
+                        <x-input-error :messages="$errors->get('password')" class="mt-1" />
                     </div>
 
                     <div>
                         <x-input-label for="approve_password_confirmation" value="Konfirmasi Kata Sandi Baru" />
-                        <x-text-input type="password" name="password_confirmation" id="approve_password_confirmation" required minlength="10" placeholder="Ulangi kata sandi" class="mt-1.5 block" />
+                        <x-text-input x-ref="pwdConfirmInput" type="password" name="password_confirmation" id="approve_password_confirmation" required minlength="10" placeholder="Ulangi kata sandi" class="mt-1.5 block" />
                     </div>
 
                     <div>

@@ -95,24 +95,25 @@
                     <div>
                         <label for="start_date" class="mb-1.5 block text-label uppercase text-muted">Kirim Dari</label>
                         <input id="start_date" type="date" name="start_date" value="{{ $startDate }}"
-                               onchange="this.form.submit()" class="{{ $inputClass }}">
+                               class="{{ $inputClass }}">
                     </div>
 
                     <div>
                         <label for="end_date" class="mb-1.5 block text-label uppercase text-muted">Kirim Sampai</label>
                         <input id="end_date" type="date" name="end_date" value="{{ $endDate }}"
-                               onchange="this.form.submit()" class="{{ $inputClass }}">
+                               class="{{ $inputClass }}">
                     </div>
 
-                    <div class="flex items-center gap-4 xl:h-[2.625rem]">
+                    <div class="flex items-center gap-3 xl:h-[2.625rem]">
+                        <button type="submit"
+                                class="inline-flex items-center rounded-input bg-primary px-4 py-2 text-small font-medium text-white shadow-sm transition hover:bg-primary-dark">
+                            Terapkan
+                        </button>
                         @if ($hasFilter)
                         <a href="{{ route('catering-orders.index') }}" id="btn-reset-filter"
                            class="text-small font-medium text-primary hover:text-primary-dark">Reset</a>
                         @endif
                     </div>
-
-                    {{-- Enter pada kolom pencarian tetap mengirim form --}}
-                    <button type="submit" class="sr-only">Cari</button>
                 </form>
 
                 {{-- Tab status: selebar card --}}

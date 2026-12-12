@@ -110,11 +110,15 @@
                     </button>
 
                     @if ($isAdmin)
+                    @php $isOrderLocked = in_array($st, ['delivered', 'cancelled'], true); @endphp
+
+                    @if (! $isOrderLocked)
                     <a href="{{ route('catering-orders.edit', $order) }}" id="btn-edit-order"
                         class="inline-flex items-center gap-1.5 rounded-input border border-line bg-white px-3 py-1.5 text-small font-medium text-ink shadow-sm transition hover:bg-primary/5">
                         <svg class="h-3.5 w-3.5 text-muted" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15.232 5.232l3.536 3.536m-2.036-5.036a2.5 2.5 0 113.536 3.536L6.5 21.036H3v-3.572L16.732 3.732z"/></svg>
                         <span>Edit Pesanan</span>
                     </a>
+                    @endif
 
                     @if ($next)
                     <form id="next-order-form" method="POST" action="{{ route('catering-orders.update-status', $order) }}" class="inline-block">
@@ -129,7 +133,7 @@
                     </form>
                     @endif
 
-                    @if ($st !== 'cancelled')
+                    @if (! $isOrderLocked)
                     <form id="cancel-order-form" method="POST" action="{{ route('catering-orders.update-status', $order) }}" class="inline-block">
                         @csrf
                         @method('PATCH')
@@ -140,7 +144,9 @@
                         </button>
                     </form>
                     @else
-                    <span class="inline-flex items-center rounded-input bg-slate-100 px-3 py-1.5 text-small text-muted">Pesanan telah dibatalkan</span>
+                    <span class="inline-flex items-center rounded-input bg-slate-100 px-3 py-1.5 text-small text-muted">
+                        {{ $st === 'delivered' ? 'Pesanan selesai (terkunci)' : 'Pesanan telah dibatalkan (terkunci)' }}
+                    </span>
                     @endif
                     @endif
                 </div>
