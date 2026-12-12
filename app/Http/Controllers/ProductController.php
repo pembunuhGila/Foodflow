@@ -123,9 +123,12 @@ class ProductController extends Controller
      */
     public function edit(Product $product): View
     {
+        $product->load('recipeItems.ingredient');
+
         return view('products.edit', [
             'product' => $product,
             'commonUnits' => self::COMMON_UNITS,
+            'hppBreakdown' => $product->calculateHppBreakdown(),
         ]);
     }
 

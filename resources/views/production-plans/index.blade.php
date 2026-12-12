@@ -223,7 +223,9 @@
                                     <a href="{{ route('production-plans.show', $plan) }}" class="text-primary transition hover:text-primary-dark">Detail</a>
                                     <a href="{{ route('production-plans.ingredients', $plan) }}" target="_blank" class="text-primary transition hover:text-primary-dark">Lembar Bahan</a>
                                     @if ($canManage)
+                                    @if (! in_array($plan->status?->value, ['completed', 'cancelled'], true))
                                     <a href="{{ route('production-plans.edit', $plan) }}" class="text-primary transition hover:text-primary-dark">Edit</a>
+                                    @endif
                                     <form id="delete-plan-{{ $plan->id }}" method="POST" action="{{ route('production-plans.destroy', $plan) }}" class="inline-block">
                                         @csrf
                                         @method('DELETE')

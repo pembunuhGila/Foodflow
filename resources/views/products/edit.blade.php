@@ -42,6 +42,8 @@
 
     <div class="space-y-6" x-data="productForm({
         sellingPrice: {{ old('selling_price', $product->selling_price ?? 0) }},
+        estimatedHpp: {{ (float) ($hppBreakdown['hpp'] ?? 0) }},
+        hasRecipe: {{ $product->recipeItems->isNotEmpty() ? 'true' : 'false' }},
         calories: {{ old('calories', $product->calories ?? 0) }},
         protein: {{ old('protein', $product->protein ?? 0) }},
         fat: {{ old('fat', $product->fat ?? 0) }},
@@ -100,6 +102,18 @@
                                 class="{{ $inputClass }} pl-10" required>
                         </div>
                         <x-input-error :messages="$errors->get('selling_price')" class="mt-1" />
+                        @if ($product->recipeItems->isNotEmpty())
+                            <p class="mt-1.5 text-xs text-muted">
+                                Estimasi HPP bahan saat ini: <strong class="text-ink">Rp {{ number_format($hppBreakdown['hpp'], 0, ',', '.') }}</strong> / {{ $product->unit ?? 'porsi' }}
+                            </p>
+                            <div x-show="isBelowHpp()" x-cloak
+                                 class="mt-2 flex items-start gap-2 rounded-lg border border-danger-text/25 bg-danger-bg px-3 py-2 text-xs font-medium text-danger-text" role="alert">
+                                <x-icon name="alert" class="mt-0.5 h-3.5 w-3.5 shrink-0" />
+                                <span>
+                                    Peringatan: Harga jual (<strong x-text="formatRupiah(sellingPrice)"></strong>) lebih rendah dari estimasi HPP bahan (<strong x-text="formatRupiah(estimatedHpp)"></strong>), potensi rugi <strong x-text="formatRupiah(estimatedHpp - Number(sellingPrice || 0))"></strong> per {{ $product->unit ?? 'porsi' }}.
+                                </span>
+                            </div>
+                        @endif
                     </div>
 
                     <!-- Deskripsi -->
@@ -175,11 +189,22 @@
         function productForm(initData) {
             return {
                 sellingPrice: initData.sellingPrice ?? 0,
+                estimatedHpp: Number(initData.estimatedHpp || 0),
+                hasRecipe: Boolean(initData.hasRecipe),
                 calories: initData.calories ?? 0,
                 protein: initData.protein ?? 0,
                 fat: initData.fat ?? 0,
                 carbs: initData.carbs ?? 0,
                 fiber: initData.fiber ?? 0,
+
+                isBelowHpp() {
+                    const price = Number(this.sellingPrice || 0);
+                    return this.hasRecipe && this.estimatedHpp > 0 && price > 0 && price < this.estimatedHpp;
+                },
+
+                formatRupiah(val) {
+                    return 'Rp ' + Math.round(Number(val || 0)).toLocaleString('id-ID');
+                },
 
                 totalMacros() {
                     return (parseFloat(this.protein || 0) + parseFloat(this.fat || 0) + parseFloat(this.carbs || 0)).toFixed(1);

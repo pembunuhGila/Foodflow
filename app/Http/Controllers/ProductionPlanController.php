@@ -346,8 +346,14 @@ class ProductionPlanController extends Controller
     /**
      * Menampilkan formulir edit rencana produksi.
      */
-    public function edit(ProductionPlan $productionPlan): View
+    public function edit(ProductionPlan $productionPlan): View|RedirectResponse
     {
+        if (in_array($productionPlan->status, [ProductionPlanStatus::Completed, ProductionPlanStatus::Cancelled], true)) {
+            return redirect()
+                ->route('production-plans.show', $productionPlan)
+                ->with('error', 'Rencana produksi yang sudah selesai atau dibatalkan tidak dapat diubah lagi.');
+        }
+
         $productionPlan->load(['details.product', 'cateringOrder:id,order_number']);
 
         $products = Product::query()
@@ -387,6 +393,12 @@ class ProductionPlanController extends Controller
      */
     public function update(UpdateProductionPlanRequest $request, ProductionPlan $productionPlan): RedirectResponse
     {
+        if (in_array($productionPlan->status, [ProductionPlanStatus::Completed, ProductionPlanStatus::Cancelled], true)) {
+            return redirect()
+                ->route('production-plans.show', $productionPlan)
+                ->with('error', 'Rencana produksi yang sudah selesai atau dibatalkan tidak dapat diubah lagi.');
+        }
+
         $validated = $request->validated();
 
         if (
