@@ -5,6 +5,7 @@ namespace App\Models;
 use App\Enums\PurchaseOrderStatus;
 use Database\Factories\PurchaseOrderFactory;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Casts\Attribute;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -41,8 +42,6 @@ class PurchaseOrder extends Model
         'notes',
     ];
 
-    protected $dateFormat = 'Y-m-d';
-
     /**
      * Get the attributes that should be cast.
      *
@@ -50,13 +49,35 @@ class PurchaseOrder extends Model
      */
     protected function casts(): array
     {
-        // Ensure dates are stored without time component in SQLite/in-memory DB
-
         return [
             'order_date' => 'date',
             'expected_date' => 'date',
             'status' => PurchaseOrderStatus::class,
         ];
+    }
+
+    /**
+     * Simpan order_date dalam format tanggal murni Y-m-d tanpa memotong jam pada created_at/updated_at.
+     *
+     * @return Attribute<Carbon|null, mixed>
+     */
+    protected function orderDate(): Attribute
+    {
+        return Attribute::make(
+            set: fn (mixed $value): ?string => $value !== null && $value !== '' ? Carbon::parse($value)->toDateString() : null,
+        );
+    }
+
+    /**
+     * Simpan expected_date dalam format tanggal murni Y-m-d tanpa memotong jam pada created_at/updated_at.
+     *
+     * @return Attribute<Carbon|null, mixed>
+     */
+    protected function expectedDate(): Attribute
+    {
+        return Attribute::make(
+            set: fn (mixed $value): ?string => $value !== null && $value !== '' ? Carbon::parse($value)->toDateString() : null,
+        );
     }
 
     /**

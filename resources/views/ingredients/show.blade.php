@@ -78,7 +78,7 @@
             <dl class="mt-6 grid grid-cols-1 gap-4 border-t border-line pt-6 md:grid-cols-2 lg:grid-cols-3">
                 <div class="rounded-input border border-line bg-primary/5 p-4">
                     <dt class="text-label uppercase text-muted">Kategori Bahan</dt>
-                    <dd class="mt-1.5 text-body font-medium text-ink">{{ $ingredient->category ?? 'Umum / Belum Ditentukan' }}</dd>
+                    <dd class="mt-1.5 text-body font-medium text-ink">{{ $ingredient->category_label }}</dd>
                 </div>
 
                 <div class="rounded-input border border-line bg-primary/5 p-4">

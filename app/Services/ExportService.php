@@ -10,10 +10,19 @@ use App\Models\Supplier;
 use Closure;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Support\Facades\DB;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 
 class ExportService
 {
+    /**
+     * Operator LIKE yang case-insensitive lintas driver (PostgreSQL menggunakan ILIKE).
+     */
+    private function likeOperator(): string
+    {
+        return DB::getDriverName() === 'pgsql' ? 'ilike' : 'like';
+    }
+
     /**
      * Ekspor data ke format Excel / CSV yang kompatibel penuh dengan Microsoft Excel.
      * Menggunakan UTF-8 BOM agar aksen dan karakter Indonesia terbaca sempurna tanpa corrupt.
@@ -38,11 +47,11 @@ class ExportService
             fwrite($handle, "\xEF\xBB\xBF");
 
             // Header kolom
-            fputcsv($handle, $headers);
+            fputcsv($handle, $headers, ',', '"', '');
 
             // Baris data
             foreach ($rows as $row) {
-                fputcsv($handle, $row);
+                fputcsv($handle, $row, ',', '"', '');
             }
 
             fclose($handle);
@@ -65,11 +74,11 @@ class ExportService
             fwrite($handle, "\xEF\xBB\xBF");
 
             // Header kolom
-            fputcsv($handle, $headers);
+            fputcsv($handle, $headers, ',', '"', '');
 
             // Chunk reading via generator lazyById() agar memori RAM server tetap datar O(1)
             foreach ($query->lazyById(100) as $record) {
-                fputcsv($handle, $rowMapper($record));
+                fputcsv($handle, $rowMapper($record), ',', '"', '');
             }
 
             fclose($handle);
@@ -86,13 +95,14 @@ class ExportService
      */
     public function customerQuery(?string $search = null): Builder
     {
-        $query = Customer::query()->orderBy('id');
+        $query = Customer::query();
+        $like = $this->likeOperator();
 
         if ($search) {
-            $query->where(function (Builder $q) use ($search) {
-                $q->where('name', 'like', "%{$search}%")
-                    ->orWhere('phone', 'like', "%{$search}%")
-                    ->orWhere('email', 'like', "%{$search}%");
+            $query->where(function (Builder $q) use ($search, $like) {
+                $q->where('name', $like, "%{$search}%")
+                    ->orWhere('phone', $like, "%{$search}%")
+                    ->orWhere('email', $like, "%{$search}%");
             });
         }
 
@@ -151,12 +161,13 @@ class ExportService
      */
     public function ingredientQuery(?string $search = null): Builder
     {
-        $query = Ingredient::query()->orderBy('id');
+        $query = Ingredient::query();
+        $like = $this->likeOperator();
 
         if ($search) {
-            $query->where(function (Builder $q) use ($search) {
-                $q->where('name', 'like', "%{$search}%")
-                    ->orWhere('category', 'like', "%{$search}%");
+            $query->where(function (Builder $q) use ($search, $like) {
+                $q->where('name', $like, "%{$search}%")
+                    ->orWhere('category', $like, "%{$search}%");
             });
         }
 
@@ -222,12 +233,13 @@ class ExportService
      */
     public function cateringOrderQuery(?string $search = null): Builder
     {
-        $query = CateringOrder::query()->with('customer')->orderBy('id');
+        $query = CateringOrder::query()->with('customer');
+        $like = $this->likeOperator();
 
         if ($search) {
-            $query->where(function (Builder $q) use ($search) {
-                $q->where('order_number', 'like', "%{$search}%")
-                    ->orWhereHas('customer', fn ($cq) => $cq->where('name', 'like', "%{$search}%"));
+            $query->where(function (Builder $q) use ($search, $like) {
+                $q->where('order_number', $like, "%{$search}%")
+                    ->orWhereHas('customer', fn ($cq) => $cq->where('name', $like, "%{$search}%"));
             });
         }
 
@@ -284,12 +296,13 @@ class ExportService
      */
     public function supplierQuery(?string $search = null): Builder
     {
-        $query = Supplier::query()->orderBy('id');
+        $query = Supplier::query();
+        $like = $this->likeOperator();
 
         if ($search) {
-            $query->where(function (Builder $q) use ($search) {
-                $q->where('name', 'like', "%{$search}%")
-                    ->orWhere('phone', 'like', "%{$search}%");
+            $query->where(function (Builder $q) use ($search, $like) {
+                $q->where('name', $like, "%{$search}%")
+                    ->orWhere('phone', $like, "%{$search}%");
             });
         }
 
@@ -345,15 +358,22 @@ class ExportService
     /**
      * Query builder ekspor produk / menu katering.
      */
-    public function productQuery(?string $search = null): Builder
+    public function productQuery(?string $search = null, ?string $status = null): Builder
     {
-        $query = Product::query()->orderBy('id');
+        $query = Product::query();
+        $like = $this->likeOperator();
 
         if ($search) {
-            $query->where(function (Builder $q) use ($search) {
-                $q->where('name', 'like', "%{$search}%")
-                    ->orWhere('description', 'like', "%{$search}%");
+            $query->where(function (Builder $q) use ($search, $like) {
+                $q->where('name', $like, "%{$search}%")
+                    ->orWhere('description', $like, "%{$search}%");
             });
+        }
+
+        if ($status === 'active') {
+            $query->where('is_active', true);
+        } elseif ($status === 'inactive') {
+            $query->where('is_active', false);
         }
 
         return $query;
@@ -393,14 +413,14 @@ class ExportService
     /**
      * Siapkan dataset ekspor produk / menu katering.
      */
-    public function exportProducts(?string $search = null): array
+    public function exportProducts(?string $search = null, ?string $status = null): array
     {
         $headers = $this->productHeaders();
         $rows = [];
         $data = [];
 
         // Menggunakan lazyById() chunking generator untuk memetakan dataset
-        foreach ($this->productQuery($search)->lazyById(100) as $p) {
+        foreach ($this->productQuery($search, $status)->lazyById(100) as $p) {
             $rows[] = $this->mapProduct($p);
             $data[] = $p;
         }

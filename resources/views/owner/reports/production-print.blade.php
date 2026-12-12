@@ -195,7 +195,7 @@
                     <tr>
                         <td class="px-3 py-2 text-muted">{{ $index + 1 }}</td>
                         <td class="px-3 py-2 font-medium text-ink">{{ $plan->plan_number }}</td>
-                        <td class="px-3 py-2">{{ $plan->plan_date?->format('d/m/Y') }}</td>
+                        <td class="px-3 py-2">{{ ($plan->production_date ?? $plan->plan_date)?->format('d/m/Y') }}</td>
                         <td class="px-3 py-2">
                             <ul class="list-inside list-disc">
                                 @foreach ($plan->details as $d)

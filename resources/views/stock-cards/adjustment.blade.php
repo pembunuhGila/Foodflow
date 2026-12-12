@@ -67,7 +67,23 @@
                         if (this.physicalCount === '' || isNaN(this.physicalCount)) {
                             return 0;
                         }
-                        return (parseFloat(this.physicalCount) - this.currentIngredient.current_stock).toFixed(3);
+                        return Number((parseFloat(this.physicalCount) - this.currentIngredient.current_stock).toFixed(3));
+                    },
+
+                    get formattedDifference() {
+                        const val = this.difference;
+                        const formatted = new Intl.NumberFormat('id-ID', {
+                            minimumFractionDigits: 0,
+                            maximumFractionDigits: 3,
+                        }).format(val);
+                        return val > 0 ? `+${formatted}` : formatted;
+                    },
+
+                    get formattedCurrentStock() {
+                        return new Intl.NumberFormat('id-ID', {
+                            minimumFractionDigits: 0,
+                            maximumFractionDigits: 3,
+                        }).format(Number(this.currentIngredient.current_stock || 0));
                     }
                 }">
 
@@ -95,7 +111,7 @@
                     <div class="rounded-input border border-line bg-primary/5 p-4">
                         <div class="text-label uppercase text-muted">Saldo Tercatat di Sistem</div>
                         <p class="mt-1.5 text-body font-medium text-ink">
-                            <span x-text="currentIngredient.current_stock"></span>
+                            <span x-text="formattedCurrentStock"></span>
                             <span class="text-small font-normal text-muted" x-text="currentIngredient.unit"></span>
                         </p>
                     </div>
@@ -115,7 +131,7 @@
                         <div class="text-label uppercase text-muted">Selisih Penyesuaian</div>
                         <p class="mt-1.5 text-body font-semibold"
                            :class="difference > 0 ? 'text-primary' : (difference < 0 ? 'text-danger-text' : 'text-muted')">
-                            <span x-text="difference > 0 ? `+${difference}` : difference"></span>
+                            <span x-text="formattedDifference"></span>
                             <span class="text-small font-normal text-muted" x-text="currentIngredient.unit"></span>
                         </p>
                     </div>

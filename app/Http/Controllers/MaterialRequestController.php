@@ -108,9 +108,10 @@ class MaterialRequestController extends Controller
 
         $calculation = $calculator->calculateForPlan($productionPlan);
         $items = $calculation['items'] ?? [];
+        $missingRecipes = $calculation['missing_recipes'] ?? [];
 
-        if (empty($items)) {
-            return redirect()->back()->with('error', 'Tidak ada kebutuhan bahan baku terdaftar pada menu rencana produksi ini.');
+        if (! empty($missingRecipes) || empty($items)) {
+            return redirect()->back()->with('error', 'Resep menu belum lengkap. Lengkapi komposisi resep seluruh menu sebelum mengajukan permintaan bahan ke gudang.');
         }
 
         $materialRequest = DB::transaction(function () use ($productionPlan, $items, $request, $user) {

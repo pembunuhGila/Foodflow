@@ -290,6 +290,7 @@ class ProductionPlanController extends Controller
             'creator',
             'cateringOrder.customer',
             'materialRequests',
+            'details.production',
             'details.product.recipeItems.ingredient',
         ]);
 
@@ -308,6 +309,8 @@ class ProductionPlanController extends Controller
     {
         $productionPlan->load([
             'creator',
+            'materialRequests',
+            'details.production',
             'details.product.recipeItems.ingredient',
         ]);
 

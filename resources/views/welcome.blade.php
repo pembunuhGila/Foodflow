@@ -89,6 +89,9 @@ $seoSchema = [
 
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    @if (file_exists(public_path('images/hero/katering-mobile.webp')) && file_exists(public_path('images/hero/katering.webp')))
+    <link rel="preload" as="image" type="image/webp" imagesrcset="{{ asset('images/hero/katering-mobile.webp') }} 768w, {{ asset('images/hero/katering.webp') }} 1220w" imagesizes="100vw" fetchpriority="high">
+    @endif
     <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Anton&family=Inter:wght@400;500;600;700&family=Playfair+Display:ital,wght@0,700;0,800;1,700;1,800&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap">
 
     @vite(['resources/css/app.css', 'resources/js/app.js'])

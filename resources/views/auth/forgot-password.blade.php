@@ -24,14 +24,35 @@
     </div>
     @endif
 
-    <form method="POST" action="{{ route('password.email') }}" class="mt-5 space-y-4">
+    <form method="POST" action="{{ route('password.email') }}" novalidate class="mt-5 space-y-4"
+        x-data="{
+            email: @js(old('email', '')),
+            emailError: '',
+            loading: false,
+            validateAndSubmit(e) {
+                this.emailError = '';
+                const val = this.email.trim();
+                if (!val) {
+                    this.emailError = 'Alamat email wajib diisi.';
+                    e.preventDefault();
+                    return;
+                }
+                if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(val)) {
+                    this.emailError = 'Format alamat email tidak valid.';
+                    e.preventDefault();
+                    return;
+                }
+                this.loading = true;
+            }
+        }"
+        @submit="validateAndSubmit($event)">
         @csrf
 
         <div>
             <label for="email" class="mb-1.5 block text-label uppercase text-muted">Email Akun Pegawai</label>
             <div class="relative">
                 <x-icon name="mail" class="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-muted" />
-                <input id="email" type="email" name="email" value="{{ old('email') }}"
+                <input id="email" type="email" name="email" x-model="email" @input="emailError = ''"
                     required autofocus placeholder="nama@foodflow.test"
                     class="h-11 w-full rounded-input border bg-white pl-10 pr-10 text-body text-ink placeholder:text-muted/60 focus:ring-2
                               {{ $hasError ? 'border-danger-text focus:border-danger-text focus:ring-danger-text/20' : 'border-line focus:border-primary focus:ring-primary/20' }}">
@@ -39,6 +60,11 @@
                 <x-icon name="alert-circle" class="pointer-events-none absolute right-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-danger-text" />
                 @endif
             </div>
+
+            <p x-show="emailError" x-cloak class="mt-1.5 flex items-center gap-1.5 text-small text-danger-text" role="alert">
+                <x-icon name="alert-circle" class="h-3.5 w-3.5 shrink-0" />
+                <span x-text="emailError"></span>
+            </p>
 
             @if ($hasError)
             <p class="mt-1.5 flex items-center gap-1.5 text-small text-danger-text">
@@ -54,8 +80,6 @@
         </div>
 
         <button type="submit"
-            x-data="{ loading: false }"
-            @click="if ($el.form && $el.form.checkValidity()) { setTimeout(() => { loading = true }, 50) }"
             :disabled="loading"
             :class="{ 'opacity-75 cursor-wait pointer-events-none': loading }"
             class="flex h-11 w-full items-center justify-center gap-2 rounded-lg bg-primary text-sm font-semibold text-white shadow-sm transition hover:bg-primary-dark active:scale-[0.99]">

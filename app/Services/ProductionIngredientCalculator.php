@@ -2,6 +2,7 @@
 
 namespace App\Services;
 
+use App\Enums\ProductionPlanStatus;
 use App\Models\Ingredient;
 use App\Models\Product;
 use App\Models\ProductionPlan;
@@ -28,6 +29,22 @@ class ProductionIngredientCalculator
             $plan->load('details.product.recipeItems.ingredient');
         }
 
+        if (! $plan->relationLoaded('materialRequests')) {
+            $plan->load('materialRequests');
+        }
+
+        $planStatus = $plan->status instanceof ProductionPlanStatus
+            ? $plan->status->value
+            : (string) $plan->status;
+
+        $hasApprovedRequest = $plan->materialRequests->contains(function ($mr): bool {
+            $mrStatus = $mr->status instanceof \BackedEnum ? $mr->status->value : (string) $mr->status;
+
+            return strtolower($mrStatus) === 'approved';
+        });
+
+        $materialsAlreadyIssued = $hasApprovedRequest || $planStatus === ProductionPlanStatus::Completed->value;
+
         $items = $plan->details->map(function (ProductionPlanDetail $detail) {
             return [
                 'product' => $detail->product,
@@ -36,7 +53,7 @@ class ProductionIngredientCalculator
             ];
         })->all();
 
-        return $this->computeCalculations($items);
+        return $this->computeCalculations($items, $materialsAlreadyIssued);
     }
 
     /**
@@ -81,7 +98,7 @@ class ProductionIngredientCalculator
      *     missing_recipes: list<Product>
      * }
      */
-    protected function computeCalculations(array $entries): array
+    protected function computeCalculations(array $entries, bool $materialsAlreadyIssued = false): array
     {
         $ingredientsMap = [];
         $missingRecipes = [];
@@ -132,7 +149,7 @@ class ProductionIngredientCalculator
                         'ingredient' => $ingredient,
                         'ingredient_id' => $ingredient->id,
                         'ingredient_name' => $ingredient->name,
-                        'ingredient_category' => $ingredient->category ?: 'Bahan Umum',
+                        'ingredient_category' => $ingredient->category_label,
                         'unit' => $effectiveUnit,
                         'stock_unit' => $stockUnit,
                         'recipe_unit' => $recipeUnit,
@@ -176,66 +193,101 @@ class ProductionIngredientCalculator
             $isStockAvailable = ($currentStock !== null && ! $hasMismatch);
 
             if ($isStockAvailable) {
-                // 3. Proyeksi stok akhir = stok aktual - kebutuhan total
-                $projectedEndingStock = round($currentStock - $required, 3);
+                if ($materialsAlreadyIssued) {
+                    // Bahan sudah dikeluarkan oleh Gudang atau rencana telah selesai: saldo aktual adalah saldo pasca-pengeluaran
+                    $projectedEndingStock = $currentStock;
+                    $productionShortage = 0.0;
+                    $endingStockVsMinimum = round($projectedEndingStock - $minStock, 3);
 
-                // 4. Kekurangan kebutuhan produksi = max(kebutuhan total - stok aktual, 0)
-                $productionShortage = round(max($required - $currentStock, 0.0), 3);
-
-                // 5. Sisa stok akhir terhadap minimum_stock
-                $endingStockVsMinimum = round($projectedEndingStock - $minStock, 3);
-
-                // Status ketersediaan kebutuhan produksi
-                if ($currentStock < $required) {
-                    // Kondisi 1: Kebutuhan tidak terpenuhi (stok kurang)
-                    $availabilityStatus = 'shortage';
-                    $availabilityLabel = 'Kurang';
-                    $availabilityBadge = 'bg-rose-50 text-rose-800 border-rose-200';
-
-                    $endingStockStatus = 'deficit';
-                    $endingStockLabel = 'Defisit';
-                    $endingStockBadge = 'bg-rose-50 text-rose-800 border-rose-200';
-
-                    $readinessStatus = 'procurement_needed';
-                    $readinessLabel = 'Perlu Pengadaan';
-                    $readinessBadge = 'bg-rose-100 text-rose-800';
-
-                    $isSufficient = false;
-                } else {
-                    // Kebutuhan produksi terpenuhi (currentStock >= required)
-                    $availabilityStatus = 'fulfilled';
-                    $availabilityLabel = 'Terpenuhi';
+                    $availabilityStatus = 'issued';
+                    $availabilityLabel = 'Sudah Dikeluarkan';
                     $availabilityBadge = 'bg-emerald-50 text-emerald-800 border-emerald-200';
                     $isSufficient = true;
 
-                    // Evaluasi proyeksi stok akhir terhadap batas minimum
                     if ($projectedEndingStock < $minStock) {
-                        // Kondisi 2: Kebutuhan terpenuhi tetapi proyeksi stok akhir di bawah batas minimum
                         $endingStockStatus = 'below_minimum';
                         $endingStockLabel = 'Di Bawah Minimum';
                         $endingStockBadge = 'bg-amber-50 text-amber-800 border-amber-200';
-
-                        $readinessStatus = 'restock_needed';
-                        $readinessLabel = 'Kebutuhan produksi terpenuhi, tetapi restock diperlukan';
-                        $readinessBadge = 'bg-amber-100 text-amber-800';
+                        $readinessStatus = 'completed';
+                        $readinessLabel = 'Bahan Sudah Dikeluarkan';
+                        $readinessBadge = 'bg-emerald-100 text-emerald-800';
                     } elseif ($projectedEndingStock == $minStock) {
-                        // Kondisi 4: Kebutuhan terpenuhi tetapi proyeksi stok akhir tepat di batas minimum (kritis)
                         $endingStockStatus = 'at_minimum';
                         $endingStockLabel = 'Tepat di Batas Minimum';
                         $endingStockBadge = 'bg-amber-50 text-amber-800 border-amber-200';
-
-                        $readinessStatus = 'critical_minimum';
-                        $readinessLabel = 'Kebutuhan terpenuhi, stok kritis (batas minimum)';
-                        $readinessBadge = 'bg-amber-100 text-amber-800';
+                        $readinessStatus = 'completed';
+                        $readinessLabel = 'Bahan Sudah Dikeluarkan';
+                        $readinessBadge = 'bg-emerald-100 text-emerald-800';
                     } else {
-                        // Kondisi 3: Kebutuhan terpenuhi dan proyeksi stok akhir di atas minimum (Aman)
                         $endingStockStatus = 'safe';
                         $endingStockLabel = 'Aman';
                         $endingStockBadge = 'bg-emerald-50 text-emerald-800 border-emerald-200';
-
-                        $readinessStatus = 'ready';
-                        $readinessLabel = 'Siap Produksi';
+                        $readinessStatus = 'completed';
+                        $readinessLabel = 'Bahan Sudah Dikeluarkan';
                         $readinessBadge = 'bg-emerald-100 text-emerald-800';
+                    }
+                } else {
+                    // 3. Proyeksi stok akhir = stok aktual - kebutuhan total
+                    $projectedEndingStock = round($currentStock - $required, 3);
+
+                    // 4. Kekurangan kebutuhan produksi = max(kebutuhan total - stok aktual, 0)
+                    $productionShortage = round(max($required - $currentStock, 0.0), 3);
+
+                    // 5. Sisa stok akhir terhadap minimum_stock
+                    $endingStockVsMinimum = round($projectedEndingStock - $minStock, 3);
+
+                    // Status ketersediaan kebutuhan produksi
+                    if ($currentStock < $required) {
+                        // Kondisi 1: Kebutuhan tidak terpenuhi (stok kurang)
+                        $availabilityStatus = 'shortage';
+                        $availabilityLabel = 'Kurang';
+                        $availabilityBadge = 'bg-rose-50 text-rose-800 border-rose-200';
+
+                        $endingStockStatus = 'deficit';
+                        $endingStockLabel = 'Defisit';
+                        $endingStockBadge = 'bg-rose-50 text-rose-800 border-rose-200';
+
+                        $readinessStatus = 'procurement_needed';
+                        $readinessLabel = 'Perlu Pengadaan';
+                        $readinessBadge = 'bg-rose-100 text-rose-800';
+
+                        $isSufficient = false;
+                    } else {
+                        // Kebutuhan produksi terpenuhi (currentStock >= required)
+                        $availabilityStatus = 'fulfilled';
+                        $availabilityLabel = 'Terpenuhi';
+                        $availabilityBadge = 'bg-emerald-50 text-emerald-800 border-emerald-200';
+                        $isSufficient = true;
+
+                        // Evaluasi proyeksi stok akhir terhadap batas minimum
+                        if ($projectedEndingStock < $minStock) {
+                            // Kondisi 2: Kebutuhan terpenuhi tetapi proyeksi stok akhir di bawah batas minimum
+                            $endingStockStatus = 'below_minimum';
+                            $endingStockLabel = 'Di Bawah Minimum';
+                            $endingStockBadge = 'bg-amber-50 text-amber-800 border-amber-200';
+
+                            $readinessStatus = 'restock_needed';
+                            $readinessLabel = 'Kebutuhan produksi terpenuhi, tetapi restock diperlukan';
+                            $readinessBadge = 'bg-amber-100 text-amber-800';
+                        } elseif ($projectedEndingStock == $minStock) {
+                            // Kondisi 4: Kebutuhan terpenuhi tetapi proyeksi stok akhir tepat di batas minimum (kritis)
+                            $endingStockStatus = 'at_minimum';
+                            $endingStockLabel = 'Tepat di Batas Minimum';
+                            $endingStockBadge = 'bg-amber-50 text-amber-800 border-amber-200';
+
+                            $readinessStatus = 'critical_minimum';
+                            $readinessLabel = 'Kebutuhan terpenuhi, stok kritis (batas minimum)';
+                            $readinessBadge = 'bg-amber-100 text-amber-800';
+                        } else {
+                            // Kondisi 3: Kebutuhan terpenuhi dan proyeksi stok akhir di atas minimum (Aman)
+                            $endingStockStatus = 'safe';
+                            $endingStockLabel = 'Aman';
+                            $endingStockBadge = 'bg-emerald-50 text-emerald-800 border-emerald-200';
+
+                            $readinessStatus = 'ready';
+                            $readinessLabel = 'Siap Produksi';
+                            $readinessBadge = 'bg-emerald-100 text-emerald-800';
+                        }
                     }
                 }
 
@@ -334,13 +386,27 @@ class ProductionIngredientCalculator
 
         $totalIngredients = count($sortedItems);
         $shortageCount = collect($sortedItems)->where('availability_status', 'shortage')->count();
-        $fulfilledCount = collect($sortedItems)->where('availability_status', 'fulfilled')->count();
+        $fulfilledCount = collect($sortedItems)->whereIn('availability_status', ['fulfilled', 'issued'])->count();
         $unverifiedCount = collect($sortedItems)->where('availability_status', 'unverified')->count();
         $belowMinimumCount = collect($sortedItems)->whereIn('ending_stock_status', ['below_minimum', 'at_minimum'])->count();
         $safeCount = collect($sortedItems)->where('ending_stock_status', 'safe')->count();
 
-        // Status kesiapan produksi keseluruhan
-        if ($shortageCount > 0) {
+        // Status kesiapan produksi keseluruhan (menu tanpa resep wajib menandai Belum Siap)
+        if (count($missingRecipes) > 0 || $totalIngredients === 0) {
+            $overallReadiness = [
+                'status' => 'missing_recipe',
+                'label' => 'Belum Siap (Resep Belum Lengkap)',
+                'badge_color' => 'yellow',
+                'description' => 'Terdapat menu yang belum memiliki resep bahan baku sehingga kebutuhan bahan belum dapat dihitung.',
+            ];
+        } elseif ($materialsAlreadyIssued) {
+            $overallReadiness = [
+                'status' => 'completed',
+                'label' => 'Bahan Sudah Dikeluarkan',
+                'badge_color' => 'green',
+                'description' => 'Bahan baku untuk rencana ini telah dikeluarkan oleh gudang; saldo aktual mencerminkan stok pasca-pengeluaran.',
+            ];
+        } elseif ($shortageCount > 0) {
             $overallReadiness = [
                 'status' => 'procurement_needed',
                 'label' => 'Perlu Pengadaan',
@@ -364,7 +430,14 @@ class ProductionIngredientCalculator
         }
 
         // Kondisi persediaan akhir keseluruhan (dipisahkan secara tegas dari kesiapan produksi)
-        if ($shortageCount > 0) {
+        if (count($missingRecipes) > 0 || $totalIngredients === 0) {
+            $overallInventory = [
+                'status' => 'unverified',
+                'label' => 'Belum Dapat Dihitung',
+                'badge_color' => 'gray',
+                'description' => 'Lengkapi resep seluruh menu untuk memproyeksikan sisa persediaan gudang.',
+            ];
+        } elseif ($shortageCount > 0) {
             $overallInventory = [
                 'status' => 'deficit',
                 'label' => 'Defisit Stok',
@@ -409,6 +482,7 @@ class ProductionIngredientCalculator
                 'total_portions' => $totalPortions,
                 'total_menus' => count($entries),
                 'missing_recipes_count' => count($missingRecipes),
+                'materials_already_issued' => $materialsAlreadyIssued,
                 'production_readiness' => $overallReadiness,
                 'inventory_condition' => $overallInventory,
             ],

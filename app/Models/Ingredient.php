@@ -360,6 +360,16 @@ class Ingredient extends Model
     }
 
     /**
+     * Label kategori bahan baku yang konsisten di seluruh modul.
+     */
+    public function getCategoryLabelAttribute(): string
+    {
+        $category = trim((string) ($this->category ?? ''));
+
+        return $category !== '' ? $category : 'Umum';
+    }
+
+    /**
      * Harga satuan aktual bahan baku (wrapper numerik dari resolveEffectiveUnitCost).
      */
     public function getEffectiveUnitCostAttribute(): float

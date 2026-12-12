@@ -22,15 +22,25 @@
         ];
         $pt = $statusTone[$planStatus] ?? ['gray', $planStatus];
 
-        $availMap = ['fulfilled' => ['primary', 'Terpenuhi'], 'shortage' => ['danger', 'Kurang']];
+        $availMap = ['fulfilled' => ['primary', 'Terpenuhi'], 'issued' => ['primary', 'Sudah Dikeluarkan'], 'shortage' => ['danger', 'Kurang']];
         $endMap = [
             'safe' => ['primary', 'Aman'],
             'below_minimum' => ['warn', 'Di Bawah Min'],
             'at_minimum' => ['warn', 'Tepat Min'],
             'deficit' => ['danger', 'Defisit'],
         ];
-        $readyMap = ['ready' => ['primary', 'Siap Produksi'], 'procurement_needed' => ['danger', 'Perlu Pengadaan']];
-        $invMap = ['safe' => ['primary', 'Persediaan Aman'], 'restock_needed' => ['warn', 'Restock Diperlukan'], 'deficit' => ['danger', 'Defisit Stok']];
+        $readyMap = [
+            'ready' => ['primary', 'Siap Produksi'],
+            'completed' => ['primary', 'Bahan Dikeluarkan'],
+            'missing_recipe' => ['warn', 'Resep Belum Lengkap'],
+            'procurement_needed' => ['danger', 'Perlu Pengadaan'],
+        ];
+        $invMap = [
+            'safe' => ['primary', 'Persediaan Aman'],
+            'restock_needed' => ['warn', 'Restock Diperlukan'],
+            'deficit' => ['danger', 'Defisit Stok'],
+            'unverified' => ['gray', 'Belum Dapat Dihitung'],
+        ];
 
         $pendingMR = $plan->materialRequests->where('status', 'pending')->first()
             ?? $plan->materialRequests->where('status', 'Pending')->first();

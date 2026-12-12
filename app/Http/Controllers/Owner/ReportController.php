@@ -8,6 +8,7 @@ use App\Models\IngredientStockTransaction;
 use App\Models\Product;
 use App\Models\ProductionPlan;
 use App\Models\Supplier;
+use App\Services\OwnerProductionMetricsService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
 use Illuminate\View\View;
@@ -58,16 +59,20 @@ class ReportController extends Controller
     /**
      * Laporan Resmi Rekapitulasi Produksi Masak Dapur (Print Ready Layout).
      */
-    public function production(Request $request): View
+    public function production(Request $request, OwnerProductionMetricsService $metricsService): View
     {
-        $fromDate = $request->input('from_date', Carbon::now()->startOfMonth()->format('Y-m-d'));
-        $toDate = $request->input('to_date', Carbon::now()->endOfMonth()->format('Y-m-d'));
+        $timezone = (string) config('app.timezone', 'Asia/Jakarta');
+        $now = Carbon::now($timezone);
+        $fromDate = $request->input('from_date', $now->copy()->startOfMonth()->format('Y-m-d'));
+        $toDate = $request->input('to_date', $now->copy()->endOfMonth()->format('Y-m-d'));
 
         $plans = ProductionPlan::query()
             ->with(['details.product', 'details.production', 'creator'])
-            ->whereDate('plan_date', '>=', $fromDate)
-            ->whereDate('plan_date', '<=', $toDate)
-            ->orderBy('plan_date')
+            ->whereNotIn('status', $metricsService->excludedStatuses())
+            ->whereDate('production_date', '>=', $fromDate)
+            ->whereDate('production_date', '<=', $toDate)
+            ->orderBy('production_date')
+            ->orderBy('id')
             ->get();
 
         $totalPlanned = 0;
@@ -89,7 +94,7 @@ class ReportController extends Controller
             'totalPlanned' => $totalPlanned,
             'totalActual' => $totalActual,
             'achievementRate' => $achievementRate,
-            'printedAt' => Carbon::now(),
+            'printedAt' => $now,
         ]);
     }
 
