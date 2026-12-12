@@ -24,8 +24,11 @@ class ResetUserPasswordRequest extends FormRequest
      */
     public function rules(): array
     {
+        $isAuto = $this->input('mode') === 'auto';
+
         return [
-            'password' => [
+            'mode' => ['nullable', 'string', 'in:auto,manual'],
+            'password' => $isAuto ? ['nullable', 'string'] : [
                 'required',
                 'string',
                 'confirmed',
