@@ -74,9 +74,11 @@
                             {{ __('Pelanggan') }}
                         </x-nav-link>
 
+                        @if (Auth::user()->isOwner())
                         <x-nav-link :href="route('owner.nutrition.index')" :active="request()->routeIs('owner.nutrition.*')">
                             {{ __('Evaluasi Gizi') }}
                         </x-nav-link>
+                        @endif
 
                         <x-nav-link :href="route('owner.reports.index')" :active="request()->routeIs('owner.reports.*')">
                             {{ __('Laporan Eksekutif') }}
@@ -218,9 +220,11 @@
                     {{ __('Pelanggan') }}
                 </x-responsive-nav-link>
 
+                @if (Auth::user()->isOwner())
                 <x-responsive-nav-link :href="route('owner.nutrition.index')" :active="request()->routeIs('owner.nutrition.*')">
                     {{ __('Evaluasi Gizi') }}
                 </x-responsive-nav-link>
+                @endif
 
                 <x-responsive-nav-link :href="route('owner.reports.index')" :active="request()->routeIs('owner.reports.*')">
                     {{ __('Laporan Eksekutif') }}

@@ -126,9 +126,11 @@
                 <x-button variant="secondary" size="sm" :href="route('owner.reports.production')" target="_blank">
                     <x-icon name="printer" class="h-4 w-4" /> Cetak Laporan Produksi
                 </x-button>
+                @if (auth()->user()?->isOwner())
                 <x-button variant="outline" size="sm" :href="route('owner.nutrition.index')">
                     <x-icon name="heart" class="h-4 w-4" /> Evaluasi Kepatuhan Gizi
                 </x-button>
+                @endif
             </div>
         </x-card>
     </div>
