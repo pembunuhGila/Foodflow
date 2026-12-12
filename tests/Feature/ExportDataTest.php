@@ -145,4 +145,13 @@ class ExportDataTest extends TestCase
                 ->assertSee('Cetak Dokumen / Simpan PDF');
         }
     }
+
+    public function test_export_data_job_timeout_is_strictly_less_than_database_queue_retry_after(): void
+    {
+        $job = new ExportDataJob('ingredients', 'csv');
+        $retryAfter = (int) config('queue.connections.database.retry_after', 90);
+
+        $this->assertLessThan($retryAfter, $job->timeout);
+        $this->assertSame(60, $job->timeout);
+    }
 }
