@@ -265,21 +265,94 @@ class ProductionPlanController extends Controller
         $completedBatches = $monthPlans->where('status', ProductionPlanStatus::Completed)->count();
         $unplannedOrdersCount = $monthOrders->filter(fn (CateringOrder $o): bool => ! ($orderMeta[$o->id]['has_plan'] ?? false))->count();
 
-        // Susun slot hari kalender
+        // Susun slot hari kalender + payload detail ringan per tanggal untuk panel samping
         $calendarDays = [];
+        $calendarDayDetails = [];
+        $defaultSelectedDate = now()->between($startOfMonth, $endOfMonth)
+            ? now()->format('Y-m-d')
+            : $startOfMonth->format('Y-m-d');
+        $firstActiveDate = null;
+
         $cursor = $gridStart->copy();
         while ($cursor->lte($gridEnd)) {
             $dateString = $cursor->format('Y-m-d');
+            $dayPlans = $plansByDate->get($dateString, collect());
+            $dayUnplanned = $unplannedOrdersByDate->get($dateString, collect());
+
+            $dayItems = [];
+            $dayPortions = 0;
+
+            foreach ($dayUnplanned as $uOrder) {
+                $uMeta = $orderMeta[$uOrder->id] ?? [];
+                $portions = (int) ($uMeta['total_portions'] ?? 0);
+                $dayPortions += $portions;
+                $dayItems[] = [
+                    'type' => 'unplanned',
+                    'status' => 'unplanned',
+                    'code' => $uOrder->order_number,
+                    'customer' => $uOrder->customer?->name ?? 'Pelanggan',
+                    'portions' => $portions,
+                    'menu' => (string) ($uMeta['menu_summary'] ?? '-'),
+                    'status_label' => 'Belum Ada Rencana',
+                    'mr_label' => 'Belum Diajukan',
+                    'has_shortage' => (bool) ($uMeta['has_shortage'] ?? false),
+                    'shortage_count' => (int) ($uMeta['shortage_count'] ?? 0),
+                    'url' => route('production-plans.create', ['catering_order_id' => $uOrder->id]),
+                    'order_url' => route('catering-orders.show', $uOrder),
+                    'start_cooking_url' => null,
+                ];
+            }
+
+            foreach ($dayPlans as $plan) {
+                $pMeta = $planMeta[$plan->id] ?? [];
+                $portions = (int) $plan->totalPlannedQuantity();
+                $dayPortions += $portions;
+                $dayItems[] = [
+                    'type' => 'plan',
+                    'status' => $plan->status->value,
+                    'code' => $plan->plan_number,
+                    'order_code' => $plan->cateringOrder?->order_number ?? '',
+                    'customer' => $plan->cateringOrder?->customer?->name ?? 'Dapur Umum',
+                    'portions' => $portions,
+                    'menu' => $plan->details->map(fn ($d) => ($d->product?->name ?? 'Menu').' ('.(int) $d->planned_quantity.')')->take(3)->implode(', ') ?: '-',
+                    'status_label' => $plan->status->label(),
+                    'mr_label' => (string) ($pMeta['mr_status_label'] ?? 'Belum Diajukan'),
+                    'has_shortage' => (bool) ($pMeta['has_shortage'] ?? false),
+                    'shortage_count' => (int) ($pMeta['shortage_count'] ?? 0),
+                    'url' => route('production-plans.show', $plan),
+                    'order_url' => null,
+                    'start_cooking_url' => $plan->status === ProductionPlanStatus::Scheduled
+                        ? route('production-plans.start-cooking', $plan)
+                        : null,
+                ];
+            }
+
+            if ($firstActiveDate === null && $cursor->month === $month && $dayItems !== []) {
+                $firstActiveDate = $dateString;
+            }
+
+            $calendarDayDetails[$dateString] = [
+                'date_label' => $cursor->copy()->locale('id')->translatedFormat('l, d F Y'),
+                'total_portions' => $dayPortions,
+                'items' => $dayItems,
+            ];
+
             $calendarDays[] = [
                 'date' => $cursor->copy(),
                 'date_string' => $dateString,
+                'week_index' => (int) floor($gridStart->diffInDays($cursor) / 7),
                 'is_current_month' => $cursor->month === $month,
                 'is_today' => $cursor->isToday(),
                 'day_number' => $cursor->day,
-                'plans' => $plansByDate->get($dateString, collect()),
-                'unplanned_orders' => $unplannedOrdersByDate->get($dateString, collect()),
+                'total_portions' => $dayPortions,
+                'plans' => $dayPlans,
+                'unplanned_orders' => $dayUnplanned,
             ];
             $cursor->addDay();
+        }
+
+        if (empty($calendarDayDetails[$defaultSelectedDate]['items']) && $firstActiveDate !== null) {
+            $defaultSelectedDate = $firstActiveDate;
         }
 
         $prevDate = $currentDate->copy()->subMonth();
@@ -288,6 +361,8 @@ class ProductionPlanController extends Controller
         return view('production-plans.calendar', [
             'currentDate' => $currentDate,
             'calendarDays' => $calendarDays,
+            'calendarDayDetails' => $calendarDayDetails,
+            'defaultSelectedDate' => $defaultSelectedDate,
             'planMeta' => $planMeta,
             'orderMeta' => $orderMeta,
             'monthOrders' => $monthOrders,
