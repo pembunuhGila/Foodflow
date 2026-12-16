@@ -171,7 +171,7 @@ class PurchaseOrderController extends Controller
                         'order_number' => $orderNumber,
                         'order_date' => $validated['order_date'],
                         'expected_date' => $validated['expected_date'],
-                        'status' => PurchaseOrderStatus::Draft,
+                        'status' => PurchaseOrderStatus::Ordered,
                         'notes' => $validated['notes'] ?? null,
                     ]);
 
