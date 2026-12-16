@@ -113,14 +113,14 @@
                                 <div class="flex items-center justify-end gap-1.5">
                                     <!-- Detail (Admin, Gudang, Owner) -->
                                     <a href="{{ route('customers.show', $item) }}"
-                                       class="inline-flex items-center rounded-full border border-line bg-white px-2.5 py-1 text-xs font-medium text-ink shadow-sm transition hover:border-primary hover:text-primary">
+                                       class="inline-flex min-w-[4.25rem] items-center justify-center rounded-full border border-line bg-white px-2.5 py-1 text-xs font-medium text-ink shadow-sm transition hover:border-primary hover:text-primary">
                                         Detail
                                     </a>
 
                                     @if (auth()->user()->isAdmin())
                                     <!-- Edit -->
                                     <a href="{{ route('customers.edit', $item) }}"
-                                       class="inline-flex items-center rounded-full bg-primary/10 px-2.5 py-1 text-xs font-medium text-primary shadow-sm transition hover:bg-primary/20">
+                                       class="inline-flex min-w-[3.75rem] items-center justify-center rounded-full bg-primary/10 px-2.5 py-1 text-xs font-medium text-primary shadow-sm transition hover:bg-primary/20">
                                         Edit
                                     </a>
 
@@ -142,7 +142,7 @@
                                         @csrf
                                         @method('PATCH')
                                         <button type="button" @click="$dispatch('open-confirm', @js($confirmData))"
-                                            class="inline-flex items-center rounded-full border px-2.5 py-1 text-xs font-medium shadow-sm transition {{ $item->isActive() ? 'border-danger-text/20 bg-danger-bg/50 text-danger-text hover:bg-danger-bg' : 'border-success-text/20 bg-success-bg/50 text-success-text hover:bg-success-bg' }}">
+                                            class="inline-flex min-w-[6.5rem] items-center justify-center rounded-full border px-2.5 py-1 text-xs font-medium shadow-sm transition {{ $item->isActive() ? 'border-danger-text/20 bg-danger-bg/50 text-danger-text hover:bg-danger-bg' : 'border-success-text/20 bg-success-bg/50 text-success-text hover:bg-success-bg' }}">
                                             {{ $item->isActive() ? 'Nonaktifkan' : 'Aktifkan' }}
                                         </button>
                                     </form>

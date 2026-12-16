@@ -192,19 +192,22 @@
                                     @endif
                                 </td>
 
-                                <!-- Aksi (teks, bukan tombol) -->
+                                <!-- Aksi (sejajar vertikal) -->
                                 <td class="whitespace-nowrap px-6 py-4 text-right text-small font-medium">
-                                    <div class="flex items-center justify-end gap-3">
+                                    <div class="flex items-center justify-end gap-1.5">
                                         @if ($r['show'])
-                                            <a href="{{ route($r['show'], $item) }}" class="text-primary transition hover:text-primary-dark">Detail</a>
+                                            <a href="{{ route($r['show'], $item) }}"
+                                               class="inline-flex min-w-[4.25rem] items-center justify-center rounded-full border border-line bg-white px-2.5 py-1 text-xs font-medium text-ink shadow-sm transition hover:border-primary hover:text-primary">Detail</a>
                                         @endif
 
                                         @if ($canManage)
                                             @if ($r['recipe'])
-                                                <a href="{{ route($r['recipe'], $item) }}" class="text-primary transition hover:text-primary-dark">Resep</a>
+                                                <a href="{{ route($r['recipe'], $item) }}"
+                                                   class="inline-flex min-w-[4rem] items-center justify-center rounded-full bg-slate-100 px-2.5 py-1 text-xs font-medium text-slate-700 shadow-sm transition hover:bg-slate-200">Resep</a>
                                             @endif
                                             @if ($r['edit'])
-                                                <a href="{{ route($r['edit'], $item) }}" class="text-primary transition hover:text-primary-dark">Edit</a>
+                                                <a href="{{ route($r['edit'], $item) }}"
+                                                   class="inline-flex min-w-[3.75rem] items-center justify-center rounded-full bg-primary/10 px-2.5 py-1 text-xs font-medium text-primary shadow-sm transition hover:bg-primary/20">Edit</a>
                                             @endif
 
                                             @if ($r['toggle'])
@@ -225,7 +228,7 @@
                                                     @csrf
                                                     @method($toggleMethod)
                                                     <button type="button" @click="$dispatch('open-confirm', @js($toggleConfirm))"
-                                                            class="text-small font-medium transition {{ $active ? 'text-danger-text hover:underline' : 'text-primary hover:text-primary-dark' }}">
+                                                            class="inline-flex min-w-[6.5rem] items-center justify-center rounded-full border px-2.5 py-1 text-xs font-medium shadow-sm transition {{ $active ? 'border-danger-text/20 bg-danger-bg/50 text-danger-text hover:bg-danger-bg' : 'border-success-text/20 bg-success-bg/50 text-success-text hover:bg-success-bg' }}">
                                                         {{ $active ? 'Nonaktifkan' : 'Aktifkan' }}
                                                     </button>
                                                 </form>
@@ -249,7 +252,7 @@
                                                     @csrf
                                                     @method('DELETE')
                                                     <button type="button" @click="$dispatch('open-confirm', @js($deleteConfirm))"
-                                                            class="text-small font-medium text-danger-text transition hover:underline">Hapus</button>
+                                                            class="inline-flex min-w-[4rem] items-center justify-center rounded-full border border-danger-text/20 bg-white px-2.5 py-1 text-xs font-medium text-danger-text shadow-sm transition hover:bg-danger-bg">Hapus</button>
                                                 </form>
                                             @endif
                                         @endif

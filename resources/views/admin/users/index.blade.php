@@ -218,14 +218,15 @@
                                             Pulihkan
                                         </button>
                                     @else
-                                        <a href="{{ route('admin.users.edit', $userItem) }}" class="text-primary transition hover:text-primary-dark">Edit</a>
+                                        <a href="{{ route('admin.users.edit', $userItem) }}"
+                                           class="inline-flex min-w-[3.75rem] items-center justify-center rounded-full bg-primary/10 px-2.5 py-1 text-xs font-medium text-primary shadow-sm transition hover:bg-primary/20">Edit</a>
 
                                         @if (empty($userItem->google_id))
                                         <button type="button"
                                             @click="resetModalOpen = true; selectedUser = @js($userItem->name); resetAction = @js(route('admin.users.reset-password', $userItem))"
-                                            class="text-primary transition hover:text-primary-dark">Atur Ulang Sandi</button>
+                                            class="inline-flex min-w-[7.25rem] items-center justify-center rounded-full border border-line bg-white px-2.5 py-1 text-xs font-medium text-ink shadow-sm transition hover:border-primary hover:text-primary">Atur Ulang Sandi</button>
                                         @else
-                                        <span class="cursor-not-allowed text-muted" title="Akun ini terhubung dengan Google SSO; gunakan Masuk dengan Google atau putuskan tautan Google pada halaman Edit.">Google SSO</span>
+                                        <span class="inline-flex min-w-[7.25rem] cursor-not-allowed items-center justify-center rounded-full border border-line/60 bg-slate-50 px-2.5 py-1 text-xs font-medium text-muted" title="Akun ini terhubung dengan Google SSO; gunakan Masuk dengan Google atau putuskan tautan Google pada halaman Edit.">Google SSO</span>
                                         @endif
 
                                         @if ($userItem->id !== Auth::id())
@@ -246,7 +247,7 @@
                                             @csrf
                                             @method('PATCH')
                                             <button type="button" @click="$dispatch('open-confirm', @js($toggleConfirm))"
-                                                class="text-small font-medium transition {{ $userItem->isActive() ? 'text-danger-text hover:underline' : 'text-primary hover:text-primary-dark' }}">
+                                                class="inline-flex min-w-[6.5rem] items-center justify-center rounded-full border px-2.5 py-1 text-xs font-medium shadow-sm transition {{ $userItem->isActive() ? 'border-danger-text/20 bg-danger-bg/50 text-danger-text hover:bg-danger-bg' : 'border-success-text/20 bg-success-bg/50 text-success-text hover:bg-success-bg' }}">
                                                 {{ $userItem->isActive() ? 'Nonaktifkan' : 'Aktifkan' }}
                                             </button>
                                         </form>
@@ -259,12 +260,12 @@
                                                     'role' => $userItem->role?->label() ?? 'Tanpa Role',
                                                     'action' => route('admin.users.archive', $userItem),
                                                 ]); archiveModalOpen = true"
-                                                class="text-small font-medium text-danger-text transition hover:underline">
+                                                class="inline-flex min-w-[5rem] items-center justify-center rounded-full border border-danger-text/20 bg-white px-2.5 py-1 text-xs font-medium text-danger-text shadow-sm transition hover:bg-danger-bg">
                                                 Arsipkan
                                             </button>
                                         @endif
                                         @else
-                                        <span class="text-muted">(Akun Anda)</span>
+                                        <span class="inline-flex min-w-[6.5rem] items-center justify-center text-xs text-muted">(Akun Anda)</span>
                                         @endif
                                     @endif
                                 </div>
