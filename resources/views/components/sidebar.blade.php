@@ -33,6 +33,30 @@ $isActive = function (?string $name) {
     }
     return request()->routeIs(\Illuminate\Support\Str::beforeLast($name, '.') . '.*');
 };
+
+$sidebarBadges = [];
+try {
+    $sidebarBadges = \Illuminate\Support\Facades\Cache::remember("sidebar_badges:{$role}", 30, function () use ($role): array {
+        return match ($role) {
+            'admin' => [
+                'admin.account-requests.index' => \App\Models\AccountRequest::where('status', 'pending')->count(),
+                'admin.password-resets.index' => \App\Models\PasswordResetRequest::where('status', 'pending')->count(),
+            ],
+            'gudang' => [
+                'material-requests.index' => \App\Models\MaterialRequest::whereIn('status', ['pending', 'Pending', 'partially_fulfilled'])->count(),
+                'material-receipts.index' => \App\Models\MaterialReceipt::pendingConfirmation()->count(),
+            ],
+            'produksi' => [
+                'production-plans.index' => \App\Models\CateringOrder::where('status', 'confirmed')
+                    ->whereDoesntHave('productionPlans', fn ($q) => $q->where('status', '!=', \App\Enums\ProductionPlanStatus::Cancelled->value))
+                    ->count(),
+            ],
+            default => [],
+        };
+    });
+} catch (\Throwable) {
+    $sidebarBadges = [];
+}
 @endphp
 
 <aside
@@ -96,6 +120,11 @@ $isActive = function (?string $name) {
                                    : 'text-slate-300 hover:bg-slate-800/80 hover:text-white' }}">
                         <x-icon :name="$item['icon']" class="h-4 w-4 shrink-0 {{ $item['active'] ? 'text-white' : 'text-slate-400' }}" />
                         <span class="truncate">{{ $item['label'] }}</span>
+                        @if (($sidebarBadges[$item['resolved']] ?? 0) > 0)
+                            <span class="ml-auto shrink-0 rounded-full px-1.5 py-0.5 text-[10px] font-bold tabular-nums {{ $item['active'] ? 'bg-white/20 text-white' : 'bg-amber-500/20 text-amber-300' }}">
+                                {{ $sidebarBadges[$item['resolved']] > 99 ? '99+' : $sidebarBadges[$item['resolved']] }}
+                            </span>
+                        @endif
                     </a>
                     @else
                     <div class="flex cursor-not-allowed items-center gap-3 rounded-lg border border-slate-800/60 bg-slate-900/60 px-3 py-2 text-sm text-slate-500"
@@ -126,6 +155,11 @@ $isActive = function (?string $name) {
                                    : 'text-slate-300 hover:bg-slate-800/80 hover:text-white' }}">
                         <x-icon :name="$item['icon']" class="h-4 w-4 shrink-0 {{ $item['active'] ? 'text-white' : 'text-slate-400' }}" />
                         <span class="truncate">{{ $item['label'] }}</span>
+                        @if (($sidebarBadges[$item['resolved']] ?? 0) > 0)
+                            <span class="ml-auto shrink-0 rounded-full px-1.5 py-0.5 text-[10px] font-bold tabular-nums {{ $item['active'] ? 'bg-white/20 text-white' : 'bg-amber-500/20 text-amber-300' }}">
+                                {{ $sidebarBadges[$item['resolved']] > 99 ? '99+' : $sidebarBadges[$item['resolved']] }}
+                            </span>
+                        @endif
                     </a>
                     @else
                     <div class="flex cursor-not-allowed items-center gap-3 rounded-lg border border-slate-800/60 bg-slate-900/60 px-3 py-2 text-sm text-slate-500"
