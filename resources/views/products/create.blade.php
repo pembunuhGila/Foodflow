@@ -198,7 +198,7 @@
                             <template x-for="(item, index) in items" :key="index">
                                 <tr>
                                     <td class="px-4 py-3">
-                                        <select :name="`items[${index}][ingredient_id]`" x-model="item.ingredient_id" @change="onIngredientChange(index)" required class="{{ $inputClass }}">
+                                        <select :name="`items[${index}][ingredient_id]`" x-model="item.ingredient_id" @change="onIngredientChange(index)" data-searchable="Cari bahan baku..." required class="{{ $inputClass }}">
                                             <option value="">-- Pilih Bahan Baku --</option>
                                             <template x-for="ing in availableIngredients" :key="ing.id">
                                                 <option :value="String(ing.id)" x-text="`${ing.name} (${ing.unit})`" :selected="String(item.ingredient_id) === String(ing.id)"></option>

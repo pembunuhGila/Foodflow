@@ -73,7 +73,7 @@
                 <div class="mt-6 grid grid-cols-1 gap-6 md:grid-cols-2">
                     <div class="md:col-span-2">
                         <label for="catering_order_id" class="{{ $labelClass }}">Pesanan Catering <span class="text-danger-text">*</span></label>
-                        <select name="catering_order_id" id="catering_order_id" x-model="cateringOrderId" @change="onOrderSelect()" required class="{{ $inputClass }}">
+                        <select name="catering_order_id" id="catering_order_id" x-model="cateringOrderId" @change="onOrderSelect()" data-searchable="Cari nomor pesanan atau nama pelanggan..." required class="{{ $inputClass }}">
                             <option value="">-- Pilih Pesanan Catering Terkonfirmasi --</option>
                             <template x-for="ord in availableOrders" :key="ord.id">
                                 <option :value="ord.id" :selected="cateringOrderId == ord.id"

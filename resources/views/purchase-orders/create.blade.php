@@ -60,6 +60,26 @@
         </div>
         @endif
 
+        @php
+            $missingPoMasters = [];
+            if ($vendors->isEmpty()) {
+                $missingPoMasters[] = 'Supplier / Vendor aktif';
+            }
+            if ($ingredients->isEmpty()) {
+                $missingPoMasters[] = 'Bahan Baku aktif';
+            }
+            $canSubmitPo = empty($missingPoMasters);
+        @endphp
+
+        @if (!$canSubmitPo)
+        <div class="rounded-input border border-amber-300 bg-amber-50 p-4 text-body text-amber-900" role="alert">
+            <p class="font-semibold">Data Master Belum Lengkap</p>
+            <p class="mt-1 text-small">
+                Purchase Order belum dapat dibuat karena belum tersedia: <strong>{{ implode(' dan ', $missingPoMasters) }}</strong>. Lengkapi master data terlebih dahulu.
+            </p>
+        </div>
+        @endif
+
         <form method="POST" action="{{ route('purchase-orders.store') }}"
             x-data="purchaseOrderForm({
                   availableIngredients: @js($ingredients),
@@ -95,7 +115,7 @@
 
                     <div>
                         <label for="vendor_id" class="{{ $labelClass }}">Vendor / Supplier <span class="text-danger-text">*</span></label>
-                        <select name="vendor_id" id="vendor_id" required class="{{ $inputClass }}">
+                        <select name="vendor_id" id="vendor_id" data-searchable="Cari nama supplier / vendor..." required class="{{ $inputClass }}">
                             <option value="">-- Pilih Vendor --</option>
                             @foreach ($vendors as $vendor)
                             <option value="{{ $vendor->id }}" {{ old('vendor_id') == $vendor->id ? 'selected' : '' }}>{{ $vendor->name }}</option>
@@ -154,6 +174,7 @@
                                 <div class="md:col-span-4">
                                     <label :for="'po_ingredient_' + index" class="{{ $labelClass }}">Bahan Baku <span class="text-danger-text">*</span></label>
                                     <select :id="'po_ingredient_' + index" :name="'items[' + index + '][ingredient_id]'" aria-label="Pilih bahan baku PO"
+                                        data-searchable="Cari nama bahan baku..."
                                         x-model="item.ingredient_id" @change="onIngredientChange(index)" required
                                         class="{{ $inputClass }}">
                                         <option value="">-- Pilih Bahan Baku --</option>
@@ -216,7 +237,14 @@
             <!-- Tombol Aksi -->
             <div class="flex items-center justify-end gap-3">
                 <x-button variant="outline" :href="route('purchase-orders.index')">Batal</x-button>
+                @if ($canSubmitPo)
                 <x-button type="submit" id="btn-submit-po">Simpan Purchase Order</x-button>
+                @else
+                <button type="button" disabled id="btn-submit-po"
+                    class="inline-flex cursor-not-allowed items-center rounded-input bg-slate-200 px-5 py-2.5 text-small font-semibold text-slate-500">
+                    Simpan PO (Master Belum Lengkap)
+                </button>
+                @endif
             </div>
         </form>
     </div>

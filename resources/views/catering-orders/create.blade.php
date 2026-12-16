@@ -44,6 +44,26 @@
         </div>
         @endif
 
+        @php
+            $missingOrderMasters = [];
+            if ($customers->isEmpty()) {
+                $missingOrderMasters[] = 'Pelanggan aktif';
+            }
+            if ($products->isEmpty()) {
+                $missingOrderMasters[] = 'Menu makanan aktif';
+            }
+            $canSubmitOrder = empty($missingOrderMasters);
+        @endphp
+
+        @if (!$canSubmitOrder)
+        <div class="rounded-input border border-amber-300 bg-amber-50 p-4 text-body text-amber-900" role="alert">
+            <p class="font-semibold">Data Master Belum Lengkap</p>
+            <p class="mt-1 text-small">
+                Pesanan katering belum dapat dibuat karena belum tersedia: <strong>{{ implode(' dan ', $missingOrderMasters) }}</strong>. Lengkapi master data tersebut terlebih dahulu.
+            </p>
+        </div>
+        @endif
+
         <form method="POST" action="{{ route('catering-orders.store') }}" id="catering-order-form"
               novalidate
               x-data="cateringOrderForm({
@@ -69,7 +89,7 @@
                 <div class="mt-6 grid grid-cols-1 gap-6 md:grid-cols-3">
                     <div>
                         <label for="customer_id" class="{{ $labelClass }}">Pilih Pelanggan <span class="text-danger-text">*</span></label>
-                        <select name="customer_id" id="customer_id" x-model="selectedCustomerId" required class="{{ $inputClass }}">
+                        <select name="customer_id" id="customer_id" x-model="selectedCustomerId" data-searchable="Cari nama atau nomor telepon pelanggan..." required class="{{ $inputClass }}">
                             <option value="">-- Pilih Pelanggan --</option>
                             @foreach ($customers as $customer)
                             <option value="{{ $customer->id }}" {{ old('customer_id') == $customer->id ? 'selected' : '' }}>
@@ -168,6 +188,7 @@
                                 <div class="md:col-span-5">
                                     <label :for="'item_product_' + index" class="{{ $labelClass }}">Menu Makanan <span class="text-danger-text">*</span></label>
                                     <select :name="'items[' + index + '][product_id]'" :id="'item_product_' + index" aria-label="Pilih menu makanan"
+                                        data-searchable="Cari nama menu..."
                                             x-model="item.product_id" @change="onProductChange(index)" required
                                             class="{{ $inputClass }}">
                                         <option value="">-- Pilih Hidangan Makanan --</option>
@@ -231,7 +252,14 @@
             <!-- Tombol Aksi -->
             <div class="flex items-center justify-end gap-3">
                 <x-button variant="outline" :href="route('catering-orders.index')" id="btn-cancel">Batal</x-button>
+                @if ($canSubmitOrder)
                 <x-button type="submit" id="btn-submit-order">Simpan &amp; Buat Pesanan</x-button>
+                @else
+                <button type="button" disabled id="btn-submit-order"
+                    class="inline-flex cursor-not-allowed items-center rounded-input bg-slate-200 px-5 py-2.5 text-small font-semibold text-slate-500">
+                    Simpan Pesanan (Master Belum Lengkap)
+                </button>
+                @endif
             </div>
         </form>
     </div>

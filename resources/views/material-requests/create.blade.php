@@ -170,6 +170,7 @@
                                 <div class="flex-1">
                                     <select :name="'items[' + index + '][ingredient_id]'"
                                             aria-label="Pilih bahan baku"
+                                            data-searchable="Cari nama bahan baku..."
                                             x-model="item.ingredient_id"
                                             @change="updateUnit(index)"
                                             required
@@ -212,11 +213,24 @@
                     </div>
                 </div>
 
+                @if ($ingredients->isEmpty())
+                <div class="rounded-input border border-amber-300 bg-amber-50 p-4 text-small text-amber-900" role="alert">
+                    <p class="font-semibold">Belum Ada Bahan Baku Aktif</p>
+                    <p class="mt-0.5">Permintaan bahan belum dapat diajukan karena master Bahan Baku masih kosong. Minta Gudang/Admin menambahkan bahan baku terlebih dahulu.</p>
+                </div>
+                @endif
+
                 <div class="flex justify-end border-t border-line pt-5">
+                    @if ($ingredients->isNotEmpty())
                     <x-button type="submit">
                         <x-icon name="send" class="h-4 w-4" />
                         Kirim Permintaan ke Gudang
                     </x-button>
+                    @else
+                    <button type="button" disabled class="inline-flex cursor-not-allowed items-center rounded-input bg-slate-200 px-5 py-2.5 text-small font-semibold text-slate-500">
+                        Kirim Permintaan (Bahan Baku Belum Tersedia)
+                    </button>
+                    @endif
                 </div>
             </form>
         </div>
