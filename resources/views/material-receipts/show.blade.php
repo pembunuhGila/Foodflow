@@ -93,6 +93,25 @@
             </div>
         @endif
 
+        @php
+            $linkedMr = $receipt->isConfirmed() ? $receipt->purchaseOrder?->materialRequest : null;
+        @endphp
+        @if ($linkedMr && ! $linkedMr->isFulfilled() && ! $linkedMr->isRejected() && (Auth::user()->isGudang() || Auth::user()->isAdmin()))
+            @php $linkedMrCode = '#MR-' . str_pad((string) $linkedMr->id, 4, '0', STR_PAD_LEFT); @endphp
+            <div class="flex flex-col gap-3 rounded-input border border-emerald-200 bg-emerald-50 p-4 sm:flex-row sm:items-center sm:justify-between">
+                <div class="text-small text-emerald-900">
+                    <p class="font-semibold">Stok dari PO sudah masuk! Lanjutkan pengiriman sisa bahan ke Produksi.</p>
+                    <p class="mt-0.5 text-emerald-800">
+                        PO ini terkait dengan permintaan bahan <strong>{{ $linkedMrCode }}</strong> (status: {{ $linkedMr->statusLabel() }}).
+                    </p>
+                </div>
+                <a href="{{ route('material-requests.show', $linkedMr) }}"
+                   class="inline-flex shrink-0 items-center justify-center gap-1.5 rounded-lg bg-emerald-600 px-4 py-2 text-xs font-semibold text-white hover:bg-emerald-700">
+                    Lanjut Kirim Sisa Bahan ke {{ $linkedMrCode }} &rarr;
+                </a>
+            </div>
+        @endif
+
         {{-- Informasi Header & Jejak Audit --}}
         <x-card>
             <h2 class="mb-4 font-display text-h3 text-ink">Informasi Penerimaan &amp; Audit</h2>

@@ -200,6 +200,15 @@ class CateringOrderController extends Controller
 
         $totalPortions = (int) collect($validated['items'])->sum('quantity');
         $capacity = $capacityService->checkCapacity($validated['delivery_date'], $totalPortions, $order->id);
+        $wantsDirectConfirm = $request->boolean('confirm_immediately');
+
+        if ($wantsDirectConfirm && ! $capacity['exceeds']) {
+            $order->update(['status' => 'confirmed']);
+
+            return redirect()
+                ->route('catering-orders.show', $order)
+                ->with('success', "Pesanan katering {$order->order_number} berhasil dibuat dan langsung dikonfirmasi.");
+        }
 
         $redirect = redirect()
             ->route('catering-orders.show', $order)

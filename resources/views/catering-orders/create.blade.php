@@ -249,17 +249,29 @@
                 </div>
             </x-card>
 
-            <!-- Tombol Aksi -->
-            <div class="flex items-center justify-end gap-3">
-                <x-button variant="outline" :href="route('catering-orders.index')" id="btn-cancel">Batal</x-button>
-                @if ($canSubmitOrder)
-                <x-button type="submit" id="btn-submit-order">Simpan &amp; Buat Pesanan</x-button>
-                @else
-                <button type="button" disabled id="btn-submit-order"
-                    class="inline-flex cursor-not-allowed items-center rounded-input bg-slate-200 px-5 py-2.5 text-small font-semibold text-slate-500">
-                    Simpan Pesanan (Master Belum Lengkap)
-                </button>
-                @endif
+            <!-- Opsi Konfirmasi Langsung & Tombol Aksi -->
+            <div class="flex flex-col gap-4 rounded-card border border-line bg-white p-4 sm:flex-row sm:items-center sm:justify-between">
+                <label class="inline-flex cursor-pointer items-start gap-2.5 text-small text-ink">
+                    <input type="checkbox" name="confirm_immediately" value="1"
+                           {{ old('confirm_immediately') ? 'checked' : '' }}
+                           class="mt-0.5 h-4 w-4 rounded border-line text-primary focus:ring-primary/20">
+                    <span>
+                        <span class="font-semibold text-ink">Langsung Konfirmasi Pesanan (sudah deal via WhatsApp)</span>
+                        <span class="block text-xs text-muted">Jika kapasitas harian mencukupi, pesanan langsung berstatus Dikonfirmasi dan siap dijadwalkan Produksi.</span>
+                    </span>
+                </label>
+
+                <div class="flex shrink-0 items-center justify-end gap-3">
+                    <x-button variant="outline" :href="route('catering-orders.index')" id="btn-cancel">Batal</x-button>
+                    @if ($canSubmitOrder)
+                    <x-button type="submit" id="btn-submit-order">Simpan &amp; Buat Pesanan</x-button>
+                    @else
+                    <button type="button" disabled id="btn-submit-order"
+                        class="inline-flex cursor-not-allowed items-center rounded-input bg-slate-200 px-5 py-2.5 text-small font-semibold text-slate-500">
+                        Simpan Pesanan (Master Belum Lengkap)
+                    </button>
+                    @endif
+                </div>
             </div>
         </form>
     </div>
