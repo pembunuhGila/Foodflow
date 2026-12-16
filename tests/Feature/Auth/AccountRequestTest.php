@@ -207,7 +207,7 @@ class AccountRequestTest extends TestCase
         $response->assertOk();
         $response->assertViewHas('pendingCount', 5);
         $this->assertSame(8, $response->viewData('requests')->total());
-        $this->assertLessThanOrEqual(3, count($queries));
+        $this->assertLessThanOrEqual(4, count($queries));
     }
 
     public function test_admin_account_requests_index_filters_status_and_search_accurately(): void

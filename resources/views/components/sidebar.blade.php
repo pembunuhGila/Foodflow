@@ -38,10 +38,16 @@ $sidebarBadges = [];
 try {
     $sidebarBadges = \Illuminate\Support\Facades\Cache::remember("sidebar_badges:{$role}", 30, function () use ($role): array {
         return match ($role) {
-            'admin' => [
-                'admin.account-requests.index' => \App\Models\AccountRequest::where('status', 'pending')->count(),
-                'admin.password-resets.index' => \App\Models\PasswordResetRequest::where('status', 'pending')->count(),
-            ],
+            'admin' => (function (): array {
+                $row = \Illuminate\Support\Facades\DB::selectOne(
+                    "SELECT (SELECT COUNT(*) FROM account_requests WHERE status = 'pending') AS acc_pending, (SELECT COUNT(*) FROM password_reset_requests WHERE status = 'pending') AS pwd_pending"
+                );
+
+                return [
+                    'admin.account-requests.index' => (int) ($row->acc_pending ?? 0),
+                    'admin.password-resets.index' => (int) ($row->pwd_pending ?? 0),
+                ];
+            })(),
             'gudang' => [
                 'material-requests.index' => \App\Models\MaterialRequest::whereIn('status', ['pending', 'Pending', 'partially_fulfilled'])->count(),
                 'material-receipts.index' => \App\Models\MaterialReceipt::pendingConfirmation()->count(),
