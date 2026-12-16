@@ -156,6 +156,13 @@
         </div>
     </div>
 
+    @if ($activeIngredients->isEmpty())
+    <div class="rounded-input border border-amber-300 bg-amber-50 p-4 text-body text-amber-900" role="alert">
+        <p class="font-semibold">Belum Ada Bahan Baku Aktif</p>
+        <p class="mt-1 text-small">Penerimaan bahan belum dapat dicatat karena master Bahan Baku masih kosong. Tambahkan Bahan Baku aktif terlebih dahulu.</p>
+    </div>
+    @endif
+
     <form method="POST" action="{{ $action }}" class="space-y-6">
         @csrf
         @if (strtoupper($method) !== 'POST')
@@ -169,6 +176,7 @@
                 <div>
                     <x-input-label for="purchase_order_id" value="Referensi Purchase Order (Opsional)" />
                     <select id="purchase_order_id" name="purchase_order_id" x-model="poId" @change="onPoChange()"
+                            data-searchable="Cari nomor PO atau supplier..."
                             class="mt-1.5 block w-full rounded-input border-line bg-white text-body shadow-sm focus:border-primary focus:ring-primary">
                         <option value="">Penerimaan Mandiri / Langsung (Tanpa PO)</option>
                         @foreach ($purchaseOrders as $po)
@@ -182,6 +190,7 @@
                 <div>
                     <x-input-label for="supplier_id" value="Supplier (Opsional untuk Langsung)" />
                     <select id="supplier_id" name="supplier_id" x-model="supplierId"
+                            data-searchable="Cari nama supplier..."
                             :class="poId ? 'bg-slate-50' : 'bg-white'"
                             class="mt-1.5 block w-full rounded-input border-line text-body shadow-sm focus:border-primary focus:ring-primary">
                         <option value="">-- Tanpa Supplier / Pembelian Langsung --</option>
@@ -300,7 +309,13 @@
                    class="inline-flex items-center rounded-input border border-line bg-white px-4 py-2.5 text-body font-medium text-ink transition hover:bg-slate-50">
                     Batal
                 </a>
+                @if ($activeIngredients->isNotEmpty())
                 <x-button type="submit">{{ $submitLabel }}</x-button>
+                @else
+                <button type="button" disabled class="inline-flex cursor-not-allowed items-center rounded-input bg-slate-200 px-5 py-2.5 text-small font-semibold text-slate-500">
+                    {{ $submitLabel }} (Bahan Baku Belum Tersedia)
+                </button>
+                @endif
             </div>
         </x-card>
     </form>
