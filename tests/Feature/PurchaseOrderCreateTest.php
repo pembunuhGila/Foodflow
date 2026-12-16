@@ -153,7 +153,7 @@ class PurchaseOrderCreateTest extends TestCase
             'created_by' => $this->admin->id,
             'order_date' => '2026-10-17',
             'expected_date' => '2026-10-24',
-            'status' => 'draft',
+            'status' => 'ordered',
             'notes' => 'Tolong kirim sebelum jam 08.00 pagi',
         ]);
 

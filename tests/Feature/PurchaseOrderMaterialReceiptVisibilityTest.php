@@ -81,4 +81,35 @@ class PurchaseOrderMaterialReceiptVisibilityTest extends TestCase
 
         $this->assertEquals(PurchaseOrderStatus::Ordered, $po->fresh()->status);
     }
+
+    public function test_newly_created_po_starts_as_ordered_and_immediately_appears_in_material_receipts(): void
+    {
+        $gudang = User::factory()->create(['role' => UserRole::Gudang]);
+        $supplier = Supplier::factory()->create(['name' => 'PT Langsung Pesan', 'is_active' => true]);
+        $ingredient = Ingredient::factory()->create(['name' => 'Gula Pasir', 'unit' => 'kg', 'is_active' => true]);
+
+        $this->actingAs($gudang)
+            ->post(route('purchase-orders.store'), [
+                'vendor_id' => $supplier->id,
+                'order_date' => now()->toDateString(),
+                'expected_date' => now()->addDay()->toDateString(),
+                'items' => [
+                    [
+                        'ingredient_id' => $ingredient->id,
+                        'quantity' => 15,
+                        'price' => 14000,
+                    ],
+                ],
+            ])
+            ->assertRedirect();
+
+        $po = PurchaseOrder::latest('id')->firstOrFail();
+        $this->assertEquals(PurchaseOrderStatus::Ordered, $po->status);
+
+        $this->actingAs($gudang)
+            ->get(route('material-receipts.index'))
+            ->assertOk()
+            ->assertSee($po->order_number)
+            ->assertSee('PT Langsung Pesan');
+    }
 }
