@@ -10,24 +10,29 @@
         ], fn ($v) => filled($v)));
         $tabs = [
             ['label' => 'Menunggu Verifikasi', 'href' => $tabLink('pending'), 'active' => $currentStatus === 'pending'],
-            ['label' => 'Menunggu Diterima Produksi', 'href' => $tabLink('approved_waiting_delivery'), 'active' => $currentStatus === 'approved_waiting_delivery'],
-            ['label' => 'Terpenuhi Sebagian', 'href' => $tabLink('partially_fulfilled'), 'active' => $currentStatus === 'partially_fulfilled'],
-            ['label' => 'Terpenuhi', 'href' => $tabLink('fulfilled'), 'active' => in_array($currentStatus, ['fulfilled', 'approved'], true)],
-            ['label' => 'Ditolak', 'href' => $tabLink('rejected'), 'active' => $currentStatus === 'rejected'],
-            ['label' => 'Semua Status', 'href' => $tabLink('all'), 'active' => $currentStatus === 'all'],
         ];
         if ($pendingCount > 0) {
             $tabs[0]['count'] = $pendingCount;
         }
-        if (($approvedWaitingCount ?? 0) > 0) {
-            $tabs[1]['count'] = $approvedWaitingCount;
+        if (($approvedWaitingCount ?? 0) > 0 || $currentStatus === 'approved_waiting_delivery') {
+            $waitTab = ['label' => 'Menunggu Diterima Produksi', 'href' => $tabLink('approved_waiting_delivery'), 'active' => $currentStatus === 'approved_waiting_delivery'];
+            if (($approvedWaitingCount ?? 0) > 0) {
+                $waitTab['count'] = $approvedWaitingCount;
+            }
+            $tabs[] = $waitTab;
         }
+        $partialTab = ['label' => 'Terpenuhi Sebagian', 'href' => $tabLink('partially_fulfilled'), 'active' => $currentStatus === 'partially_fulfilled'];
         if (($partiallyFulfilledCount ?? 0) > 0) {
-            $tabs[2]['count'] = $partiallyFulfilledCount;
+            $partialTab['count'] = $partiallyFulfilledCount;
         }
+        $tabs[] = $partialTab;
+        $tabs[] = ['label' => 'Terpenuhi', 'href' => $tabLink('fulfilled'), 'active' => in_array($currentStatus, ['fulfilled', 'approved'], true)];
+        $rejectTab = ['label' => 'Ditolak', 'href' => $tabLink('rejected'), 'active' => $currentStatus === 'rejected'];
         if (($rejectedCount ?? 0) > 0) {
-            $tabs[4]['count'] = $rejectedCount;
+            $rejectTab['count'] = $rejectedCount;
         }
+        $tabs[] = $rejectTab;
+        $tabs[] = ['label' => 'Semua Status', 'href' => $tabLink('all'), 'active' => $currentStatus === 'all'];
     @endphp
 
     <x-page-header eyebrow="Persediaan & Bahan" :title="__('Permintaan Bahan Baku & Verifikasi Stok Keluar')"

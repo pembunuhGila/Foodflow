@@ -217,7 +217,7 @@
                         @if ($isPartiallyFulfilled)
                             Sebagian bahan telah dikirim. Gunakan form di bawah untuk mengirim sisa bahan pada Material Request yang sama setelah stok tersedia.
                         @elseif ($canIssue)
-                            Periksa stok fisik gudang. Anda dapat menyerahkan seluruh bahan sekaligus, menyerahkan sebagian, menyetujui menunggu diterima Produksi, atau menolak dengan alasan.
+                            Periksa stok fisik gudang. Anda dapat langsung mengirim seluruh bahan sekaligus, mengirim sebagian (lalu buat PO kekurangan), atau menolak dengan alasan.
                         @elseif ($isRejected)
                             Daftar bahan pada permintaan yang ditolak. Tidak ada stok keluar yang dicatat.
                         @else
@@ -313,13 +313,6 @@
                                 <button type="button" @click="rejectModalOpen = true"
                                         class="inline-flex items-center justify-center gap-2 rounded-full border border-danger-text/30 bg-white px-5 py-2.5 text-body font-medium text-danger-text transition hover:bg-danger-bg focus:outline-none focus:ring-2 focus:ring-danger-text/20">
                                     Tolak Permintaan
-                                </button>
-                            @endif
-
-                            @if ($canApproveOnly)
-                                <button type="submit" formaction="{{ route('material-requests.approve', $materialRequest) }}" formnovalidate
-                                        class="inline-flex items-center justify-center gap-2 rounded-full border border-blue-300 bg-white px-5 py-2.5 text-body font-medium text-blue-700 transition hover:bg-blue-50">
-                                    Setujui (Menunggu Diterima Produksi)
                                 </button>
                             @endif
 
