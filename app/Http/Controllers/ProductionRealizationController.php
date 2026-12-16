@@ -150,20 +150,30 @@ class ProductionRealizationController extends Controller
 
         $calculation = $this->calculator->calculateForPlan($productionPlan);
         $existingUsages = $productionPlan->materialUsages->keyBy('ingredient_id');
+        $issuedByIngredient = MaterialRequestDetail::query()
+            ->whereHas('materialRequest', fn ($q) => $q->where('production_plan_id', $productionPlan->id))
+            ->selectRaw('ingredient_id, SUM(issued_quantity) as total_issued')
+            ->groupBy('ingredient_id')
+            ->pluck('total_issued', 'ingredient_id')
+            ->map(fn ($v): float => (float) $v);
 
-        $materialUsageItems = collect($calculation['items'])->map(function (array $item) use ($existingUsages): array {
+        $materialUsageItems = collect($calculation['items'])->map(function (array $item) use ($existingUsages, $issuedByIngredient): array {
             $ingredient = $item['ingredient'];
             $existing = $existingUsages->get($ingredient->id);
             $planned = round((float) ($item['required_quantity'] ?? 0), 3);
-            $actual = $existing ? round((float) $existing->actual_quantity, 3) : $planned;
+            $issued = round((float) ($issuedByIngredient->get($ingredient->id) ?? 0.0), 3);
+            $defaultActual = $issued > 0 ? min($planned, $issued) : $planned;
+            $actual = $existing ? round((float) $existing->actual_quantity, 3) : $defaultActual;
+            $defaultRemaining = $issued > 0 ? max(0.0, round($issued - $actual, 3)) : 0.0;
 
             return [
                 'ingredient_id' => $ingredient->id,
                 'ingredient_name' => $ingredient->name,
                 'unit' => $item['unit'] ?? $ingredient->unit,
                 'planned_quantity' => $planned,
+                'issued_quantity' => $issued,
                 'actual_quantity' => $actual,
-                'remaining_quantity' => $existing ? round((float) $existing->remaining_quantity, 3) : 0.0,
+                'remaining_quantity' => $existing ? round((float) $existing->remaining_quantity, 3) : $defaultRemaining,
                 'waste_quantity' => $existing ? round((float) $existing->waste_quantity, 3) : 0.0,
                 'return_status' => $existing?->return_status ?? 'none',
                 'notes' => $existing?->notes ?? '',
@@ -287,12 +297,18 @@ class ProductionRealizationController extends Controller
                     $noteText = trim((string) ($usageItem['notes'] ?? ''));
                     $needsReview = false;
 
-                    if ($issuedQty > 0 && $actualQty > ($issuedQty + 0.0001)) {
+                    $exceedsActualOnly = $issuedQty > 0 && $actualQty > ($issuedQty + 0.0001);
+                    $exceedsTotal = $issuedQty > 0 && ($actualQty + $remainingQty) > ($issuedQty + 0.0001);
+
+                    if ($exceedsActualOnly || $exceedsTotal) {
                         if ($noteText === '') {
                             $ingName = $ingredient?->name ?? 'Bahan #'.$ingredientId;
                             $unitLabel = (string) ($usageItem['unit'] ?? $ingredient?->unit ?? 'unit');
+                            $msg = $exceedsActualOnly
+                                ? "Pemakaian aktual {$ingName} ({$actualQty} {$unitLabel}) melebihi jumlah yang dikeluarkan Gudang ({$issuedQty} {$unitLabel}). Wajib mengisi catatan penjelasan."
+                                : "Total terpakai + sisa layak {$ingName} (".round($actualQty + $remainingQty, 3)." {$unitLabel}) melebihi jumlah yang dikeluarkan Gudang ({$issuedQty} {$unitLabel}). Wajib mengisi catatan penjelasan.";
                             throw ValidationException::withMessages([
-                                "material_usages.{$usageIndex}.notes" => "Pemakaian aktual {$ingName} ({$actualQty} {$unitLabel}) melebihi jumlah yang dikeluarkan Gudang ({$issuedQty} {$unitLabel}). Wajib mengisi catatan penjelasan.",
+                                "material_usages.{$usageIndex}.notes" => $msg,
                             ]);
                         }
                         $needsReview = true;

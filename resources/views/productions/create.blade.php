@@ -203,7 +203,7 @@
                 <div class="border-b border-line px-6 py-5">
                     <h2 class="text-lg font-semibold text-ink">Pemakaian Bahan Baku Aktual &amp; Sisa Layak</h2>
                     <p class="mt-0.5 text-small text-muted">
-                        Isi pemakaian riil dan sisa bahan layak pakai selama memasak. Realisasi tidak mengurangi stok gudang lagi (stok sudah dikeluarkan saat Material Request); sisa layak pakai akan menunggu konfirmasi pengembalian oleh Gudang.
+                        Isi pemakaian riil dan sisa bahan layak pakai selama memasak. Realisasi tidak mengurangi stok gudang lagi (stok sudah dikeluarkan saat Material Request); sisa layak pakai dicatat sebagai monitoring sisa bahan. Jika total terpakai + sisa melebihi jumlah yang dikeluarkan Gudang, wajib mengisi catatan penjelasan.
                     </p>
                 </div>
 
@@ -213,6 +213,7 @@
                             <tr>
                                 <th scope="col" class="px-6 py-3.5 text-left text-label uppercase text-muted">Bahan Baku</th>
                                 <th scope="col" class="px-4 py-3.5 text-right text-label uppercase text-muted">Target Resep</th>
+                                <th scope="col" class="px-4 py-3.5 text-right text-label uppercase text-muted">Dikeluarkan Gudang</th>
                                 <th scope="col" class="w-36 px-4 py-3.5 text-left text-label uppercase text-muted">Terpakai</th>
                                 <th scope="col" class="w-36 px-4 py-3.5 text-left text-label uppercase text-muted">Sisa Layak</th>
                                 <th scope="col" class="px-4 py-3.5 text-left text-label uppercase text-muted">Catatan Pemakaian</th>
@@ -220,7 +221,13 @@
                         </thead>
                         <tbody class="divide-y divide-line bg-white">
                             @foreach ($materialUsageItems as $mIdx => $mItem)
-                            <tr class="transition hover:bg-primary/5">
+                            @php
+                                $initIssued = (float) ($mItem['issued_quantity'] ?? 0);
+                                $initActual = (float) old("material_usages.{$mIdx}.actual_quantity", $mItem['actual_quantity']);
+                                $initRem = (float) old("material_usages.{$mIdx}.remaining_quantity", $mItem['remaining_quantity'] ?? 0);
+                            @endphp
+                            <tr class="transition hover:bg-primary/5"
+                                x-data="{ issued: {{ $initIssued }}, actual: {{ $initActual }}, remaining: {{ $initRem }} }">
                                 <td class="px-6 py-4">
                                     <div class="font-medium text-ink">{{ $mItem['ingredient_name'] }}</div>
                                     <div class="text-small text-muted">Satuan: {{ $mItem['unit'] }}</div>
@@ -228,11 +235,16 @@
                                     <input type="hidden" name="material_usages[{{ $mIdx }}][planned_quantity]" value="{{ $mItem['planned_quantity'] }}">
                                     <input type="hidden" name="material_usages[{{ $mIdx }}][unit]" value="{{ $mItem['unit'] }}">
                                 </td>
-                                <td class="whitespace-nowrap px-4 py-4 text-right font-medium text-ink">
+                                <td class="whitespace-nowrap px-4 py-4 text-right font-medium text-ink tabular-nums">
                                     {{ rtrim(rtrim(number_format($mItem['planned_quantity'], 3, ',', '.'), '0'), ',') }} {{ $mItem['unit'] }}
                                 </td>
+                                <td class="whitespace-nowrap px-4 py-4 text-right font-semibold tabular-nums {{ $initIssued > 0 ? 'text-primary' : 'text-muted' }}">
+                                    {{ $initIssued > 0 ? rtrim(rtrim(number_format($initIssued, 3, ',', '.'), '0'), ',') . ' ' . $mItem['unit'] : '-' }}
+                                </td>
                                 <td class="px-4 py-4">
-                                    <input type="number" step="0.001" min="0"
+                                    <input type="number" step="0.001" min="0" required
+                                           x-model.number="actual"
+                                           @input="if (issued > 0) { remaining = Math.max(0, Number((issued - (Number(actual) || 0)).toFixed(3))); }"
                                            name="material_usages[{{ $mIdx }}][actual_quantity]"
                                            aria-label="Pemakaian aktual {{ $mItem['ingredient_name'] }}"
                                            value="{{ old("material_usages.{$mIdx}.actual_quantity", rtrim(rtrim(number_format($mItem['actual_quantity'], 3, '.', ''), '0'), '.')) }}"
@@ -240,6 +252,7 @@
                                 </td>
                                 <td class="px-4 py-4">
                                     <input type="number" step="0.001" min="0"
+                                           x-model.number="remaining"
                                            name="material_usages[{{ $mIdx }}][remaining_quantity]"
                                            aria-label="Sisa layak pakai {{ $mItem['ingredient_name'] }}"
                                            value="{{ old("material_usages.{$mIdx}.remaining_quantity", rtrim(rtrim(number_format((float) ($mItem['remaining_quantity'] ?? 0), 3, '.', ''), '0'), '.')) }}"
@@ -250,8 +263,13 @@
                                            name="material_usages[{{ $mIdx }}][notes]"
                                            aria-label="Catatan pemakaian {{ $mItem['ingredient_name'] }}"
                                            value="{{ old("material_usages.{$mIdx}.notes", $mItem['notes']) }}"
-                                           placeholder="Contoh: sesuai takaran resep / sisa layak simpan"
+                                           :required="issued > 0 && ((Number(actual) || 0) + (Number(remaining) || 0)) > (issued + 0.0001)"
+                                           placeholder="Contoh: sesuai takaran resep / alasan selisih"
                                            class="{{ $inputClass }}">
+                                    <p x-show="issued > 0 && ((Number(actual) || 0) + (Number(remaining) || 0)) > (issued + 0.0001)" x-cloak
+                                       class="mt-1 text-xs font-medium text-amber-800">
+                                        Melebihi jumlah dikeluarkan Gudang — wajib isi catatan (akan ditandai Perlu Ditinjau).
+                                    </p>
                                 </td>
                             </tr>
                             @endforeach

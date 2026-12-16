@@ -43,7 +43,7 @@ class StoreProductionRealizationRequest extends FormRequest
             'material_usages' => ['nullable', 'array'],
             'material_usages.*.ingredient_id' => ['required_with:material_usages', 'integer', 'exists:ingredients,id'],
             'material_usages.*.planned_quantity' => ['nullable', 'numeric', 'min:0'],
-            'material_usages.*.actual_quantity' => ['nullable', 'numeric', 'min:0'],
+            'material_usages.*.actual_quantity' => ['required_with:material_usages', 'numeric', 'min:0'],
             'material_usages.*.remaining_quantity' => ['nullable', 'numeric', 'min:0'],
             'material_usages.*.waste_quantity' => ['nullable', 'numeric', 'min:0'],
             'material_usages.*.unit' => ['nullable', 'string', 'max:50'],
@@ -80,6 +80,11 @@ class StoreProductionRealizationRequest extends FormRequest
             'items.*.actual_quantity.required' => 'Jumlah porsi aktual wajib diisi.',
             'items.*.actual_quantity.integer' => 'Jumlah porsi aktual harus berupa bilangan bulat.',
             'items.*.actual_quantity.min' => 'Jumlah porsi aktual tidak boleh bernilai negatif.',
+            'material_usages.*.actual_quantity.required_with' => 'Jumlah pemakaian bahan aktual wajib diisi (minimal 0).',
+            'material_usages.*.actual_quantity.numeric' => 'Jumlah pemakaian bahan aktual harus berupa angka.',
+            'material_usages.*.actual_quantity.min' => 'Jumlah pemakaian bahan aktual tidak boleh negatif.',
+            'material_usages.*.remaining_quantity.numeric' => 'Jumlah sisa layak pakai harus berupa angka.',
+            'material_usages.*.remaining_quantity.min' => 'Jumlah sisa layak pakai tidak boleh negatif.',
         ];
     }
 
