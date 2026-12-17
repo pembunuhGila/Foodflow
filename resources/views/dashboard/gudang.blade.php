@@ -68,14 +68,16 @@
 
     $recentTransactions = $txModel::query()->with('ingredient:id,name,unit')->latest()->limit(8)->get();
 
-    // Permintaan bahan dari dapur (eager load untuk cegah N+1)
-    $pendingRequests = \App\Models\MaterialRequest::query()
-        ->with(['productionPlan:id,plan_number', 'requestedBy:id,name'])
-        ->withCount('details')
-        ->whereIn('status', ['pending', 'approved_waiting_delivery', 'partially_fulfilled', 'submitted', 'requested', 'menunggu', 'diajukan', 'waiting'])
-        ->latest()
-        ->limit(5)
-        ->get();
+    // Permintaan bahan dari dapur (eager load untuk cegah N+1; lewati query jika antrean kosong)
+    $pendingRequests = $pendingRequestCount > 0
+        ? \App\Models\MaterialRequest::query()
+            ->with(['productionPlan:id,plan_number', 'requestedBy:id,name'])
+            ->withCount('details')
+            ->whereIn('status', ['pending', 'approved_waiting_delivery', 'partially_fulfilled', 'submitted', 'requested', 'menunggu', 'diajukan', 'waiting'])
+            ->latest()
+            ->limit(5)
+            ->get()
+        : collect();
 
     // Purchase order yang belum selesai (eager load vendor)
     $poDone = collect(\App\Enums\PurchaseOrderStatus::cases())
@@ -90,13 +92,15 @@
         ->get();
 
     // Penerimaan bahan dari Admin (PO maupun Langsung Tanpa PO) yang menunggu konfirmasi Gudang
-    $pendingReceipts = \App\Models\MaterialReceipt::query()
-        ->with(['purchaseOrder:id,order_number,vendor_id', 'purchaseOrder.vendor:id,name', 'supplier:id,name', 'creator:id,name'])
-        ->pendingConfirmation()
-        ->latest('receipt_date')
-        ->latest('id')
-        ->limit(6)
-        ->get();
+    $pendingReceipts = $pendingReceiptCount > 0
+        ? \App\Models\MaterialReceipt::query()
+            ->with(['purchaseOrder:id,order_number,vendor_id', 'purchaseOrder.vendor:id,name', 'supplier:id,name', 'creator:id,name'])
+            ->pendingConfirmation()
+            ->latest('receipt_date')
+            ->latest('id')
+            ->limit(6)
+            ->get()
+        : collect();
     // ---------- Akhir data ----------
 
     $fmt = fn ($v) => rtrim(rtrim(number_format((float) $v, 2, ',', '.'), '0'), ',');

@@ -48,10 +48,21 @@ try {
                     'admin.password-resets.index' => (int) ($row->pwd_pending ?? 0),
                 ];
             })(),
-            'gudang' => [
-                'material-requests.index' => \App\Models\MaterialRequest::whereIn('status', ['pending', 'Pending', 'partially_fulfilled'])->count(),
-                'material-receipts.index' => \App\Models\MaterialReceipt::pendingConfirmation()->count(),
-            ],
+            'gudang' => (function (): array {
+                $pendingReceiptVals = \App\Enums\MaterialReceiptStatus::pendingValues();
+                $pendingReceiptIn = implode(',', array_fill(0, count($pendingReceiptVals), '?'));
+                $row = \Illuminate\Support\Facades\DB::selectOne(
+                    "SELECT
+                        (SELECT COUNT(*) FROM material_requests WHERE deleted_at IS NULL AND status IN ('pending', 'Pending', 'partially_fulfilled')) AS mr_pending,
+                        (SELECT COUNT(*) FROM material_receipts WHERE deleted_at IS NULL AND status IN ({$pendingReceiptIn})) AS rc_pending",
+                    $pendingReceiptVals
+                );
+
+                return [
+                    'material-requests.index' => (int) ($row->mr_pending ?? 0),
+                    'material-receipts.index' => (int) ($row->rc_pending ?? 0),
+                ];
+            })(),
             'produksi' => [
                 'production-plans.index' => \App\Models\CateringOrder::where('status', 'confirmed')
                     ->whereDoesntHave('productionPlans', fn ($q) => $q->where('status', '!=', \App\Enums\ProductionPlanStatus::Cancelled->value))

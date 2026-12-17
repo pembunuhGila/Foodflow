@@ -39,7 +39,23 @@
             (SELECT COUNT(*) FROM users WHERE deleted_at IS NULL) AS user_total,
             (SELECT COUNT(*) FROM users WHERE deleted_at IS NULL AND status = ?) AS user_active,
             (SELECT COUNT(*) FROM password_reset_requests WHERE deleted_at IS NULL AND status = ?) AS pending_reset_count,
-            (SELECT COUNT(*) FROM account_requests WHERE deleted_at IS NULL AND status = ?) AS pending_account_request_count",
+            (SELECT COUNT(*) FROM account_requests WHERE deleted_at IS NULL AND status = ?) AS pending_account_request_count,
+            (SELECT COUNT(*) FROM production_plans WHERE deleted_at IS NULL AND production_date >= ? AND production_date <= ? AND status IN ('scheduled', 'in_progress', 'completed')) AS plans_today,
+            (SELECT COUNT(*) FROM production_plans WHERE deleted_at IS NULL AND production_date >= ? AND production_date <= ? AND status = 'completed') AS plans_done_today,
+            (SELECT COALESCE(SUM(ppd.planned_quantity), 0)
+                FROM production_plan_details ppd
+                INNER JOIN production_plans pp ON pp.id = ppd.production_plan_id
+                WHERE pp.deleted_at IS NULL
+                  AND pp.production_date >= ? AND pp.production_date <= ?
+                  AND pp.status IN ('scheduled', 'in_progress', 'completed')) AS today_target,
+            (SELECT COALESCE(SUM(pr.actual_quantity), 0)
+                FROM productions pr
+                INNER JOIN production_plan_details ppd ON ppd.id = pr.production_plan_detail_id
+                INNER JOIN production_plans pp ON pp.id = ppd.production_plan_id
+                WHERE pr.deleted_at IS NULL
+                  AND pp.deleted_at IS NULL
+                  AND pp.production_date >= ? AND pp.production_date <= ?
+                  AND pp.status IN ('scheduled', 'in_progress', 'completed')) AS today_actual",
         array_merge(
             [
                 $todayStr, $todayEnd,
@@ -54,6 +70,10 @@
                 \App\Enums\UserStatus::Aktif->value,
                 \App\Enums\PasswordResetStatus::Diajukan->value,
                 \App\Enums\AccountRequestStatus::Diajukan->value,
+                $todayStr, $todayEnd,
+                $todayStr, $todayEnd,
+                $todayStr, $todayEnd,
+                $todayStr, $todayEnd,
             ]
         )
     );
@@ -74,21 +94,10 @@
     $userActive = (int) ($kpis->user_active ?? 0);
     $pendingResetCount = (int) ($kpis->pending_reset_count ?? 0);
     $pendingAccountRequestCount = (int) ($kpis->pending_account_request_count ?? 0);
-
-    // ---------- Produksi hari ini (sargable range + lean select untuk hindari N+1) ----------
-    $todayPlans = \App\Models\ProductionPlan::query()
-        ->select(['id', 'status', 'production_date'])
-        ->with([
-            'details:id,production_plan_id,planned_quantity',
-            'details.production:id,production_plan_detail_id,actual_quantity',
-        ])
-        ->whereBetween('production_date', [$todayStr, $todayEnd])
-        ->whereIn('status', ['scheduled', 'in_progress', 'completed'])
-        ->get();
-    $todayTarget = (int) $todayPlans->sum(fn ($p) => $p->totalPlannedQuantity());
-    $todayActual = (int) $todayPlans->sum(fn ($p) => $p->totalActualQuantity());
-    $plansToday = $todayPlans->count();
-    $plansDoneToday = $todayPlans->filter(fn ($p) => $val($p->status) === 'completed')->count();
+    $plansToday = (int) ($kpis->plans_today ?? 0);
+    $plansDoneToday = (int) ($kpis->plans_done_today ?? 0);
+    $todayTarget = (int) ($kpis->today_target ?? 0);
+    $todayActual = (int) ($kpis->today_actual ?? 0);
 
     $actionTotal = $pendingRequestCount + $pendingReceiptCount + $pendingResetCount + $pendingAccountRequestCount + $attentionCount + $draftPlanCount;
 
