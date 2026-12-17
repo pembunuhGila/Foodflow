@@ -150,6 +150,9 @@ class ProductionRealizationController extends Controller
 
         $calculation = $this->calculator->calculateForPlan($productionPlan);
         $existingUsages = $productionPlan->materialUsages->keyBy('ingredient_id');
+        $actualPortionsByDetailId = $productionPlan->details->mapWithKeys(
+            fn ($detail): array => [$detail->id => (int) ($detail->production?->actual_quantity ?? 0)]
+        );
         $issuedByIngredient = MaterialRequestDetail::query()
             ->whereHas('materialRequest', fn ($q) => $q->where('production_plan_id', $productionPlan->id))
             ->selectRaw('ingredient_id, SUM(issued_quantity) as total_issued')
@@ -157,14 +160,41 @@ class ProductionRealizationController extends Controller
             ->pluck('total_issued', 'ingredient_id')
             ->map(fn ($v): float => (float) $v);
 
-        $materialUsageItems = collect($calculation['items'])->map(function (array $item) use ($existingUsages, $issuedByIngredient): array {
+        $materialUsageItems = collect($calculation['items'])->map(function (array $item) use ($existingUsages, $issuedByIngredient, $actualPortionsByDetailId): array {
             $ingredient = $item['ingredient'];
             $existing = $existingUsages->get($ingredient->id);
             $planned = round((float) ($item['required_quantity'] ?? 0), 3);
             $issued = round((float) ($issuedByIngredient->get($ingredient->id) ?? 0.0), 3);
-            $defaultActual = $issued > 0 ? min($planned, $issued) : $planned;
-            $actual = $existing ? round((float) $existing->actual_quantity, 3) : $defaultActual;
-            $defaultRemaining = $issued > 0 ? max(0.0, round($issued - $actual, 3)) : 0.0;
+
+            $detailRates = [];
+            foreach ($item['menu_breakdown'] ?? [] as $breakdown) {
+                $detailId = (int) ($breakdown['detail_id'] ?? 0);
+                $plannedPortions = (float) ($breakdown['planned_quantity'] ?? 0);
+                $subtotalQty = (float) ($breakdown['subtotal_quantity'] ?? 0);
+
+                if ($detailId > 0 && $plannedPortions > 0) {
+                    $detailRates[$detailId] = round(($detailRates[$detailId] ?? 0.0) + ($subtotalQty / $plannedPortions), 6);
+                }
+            }
+
+            $autoForCurrentPortions = 0.0;
+            foreach ($detailRates as $detailId => $rate) {
+                $autoForCurrentPortions += ((int) ($actualPortionsByDetailId->get($detailId) ?? 0)) * $rate;
+            }
+            $autoForCurrentPortions = round($autoForCurrentPortions, 3);
+
+            if ($existing) {
+                $actual = round((float) $existing->actual_quantity, 3);
+                $manualDelta = round($actual - $autoForCurrentPortions, 3);
+                $remaining = round((float) $existing->remaining_quantity, 3);
+                $expectedAutoRemaining = $issued > 0 ? max(0.0, round($issued - $actual, 3)) : 0.0;
+                $remainingManual = $issued > 0 && abs($remaining - $expectedAutoRemaining) > 0.0001;
+            } else {
+                $actual = $autoForCurrentPortions;
+                $manualDelta = 0.0;
+                $remaining = $issued > 0 ? max(0.0, round($issued - $actual, 3)) : 0.0;
+                $remainingManual = false;
+            }
 
             return [
                 'ingredient_id' => $ingredient->id,
@@ -173,7 +203,11 @@ class ProductionRealizationController extends Controller
                 'planned_quantity' => $planned,
                 'issued_quantity' => $issued,
                 'actual_quantity' => $actual,
-                'remaining_quantity' => $existing ? round((float) $existing->remaining_quantity, 3) : $defaultRemaining,
+                'auto_quantity' => $autoForCurrentPortions,
+                'manual_delta' => $manualDelta,
+                'detail_rates' => $detailRates,
+                'remaining_quantity' => $remaining,
+                'remaining_manual' => $remainingManual,
                 'waste_quantity' => $existing ? round((float) $existing->waste_quantity, 3) : 0.0,
                 'return_status' => $existing?->return_status ?? 'none',
                 'notes' => $existing?->notes ?? '',

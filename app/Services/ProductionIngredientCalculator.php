@@ -53,6 +53,7 @@ class ProductionIngredientCalculator
 
         $items = $plan->details->map(function (ProductionPlanDetail $detail) {
             return [
+                'detail_id' => $detail->id,
                 'product' => $detail->product,
                 'product_id' => $detail->product_id,
                 'product_name_snapshot' => $detail->product_name_snapshot,
@@ -185,6 +186,7 @@ class ProductionIngredientCalculator
 
                     $ingredientsMap[$ingId]['required_quantity'] += $effectiveQty;
                     $ingredientsMap[$ingId]['menu_breakdown'][] = [
+                        'detail_id' => $entry['detail_id'] ?? null,
                         'product_id' => $entry['product_id'],
                         'product_name' => $displayProductName,
                         'planned_quantity' => $portion,
@@ -258,6 +260,7 @@ class ProductionIngredientCalculator
                 }
 
                 $ingredientsMap[$ingredient->id]['menu_breakdown'][] = [
+                    'detail_id' => $entry['detail_id'] ?? null,
                     'product_id' => $product->id,
                     'product_name' => $product->name,
                     'planned_quantity' => $portion,

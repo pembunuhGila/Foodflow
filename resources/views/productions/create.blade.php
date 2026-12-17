@@ -83,7 +83,40 @@
             </dl>
         </x-card>
 
-        <form method="POST" action="{{ route('production-plans.realization.store', $plan) }}" class="space-y-6">
+        @php
+            $hasOldRealization = old('items') !== null || old('material_usages') !== null;
+            $initialPortions = [];
+            foreach ($plan->details as $index => $detail) {
+                $currentActual = $detail->production?->actual_quantity ?? 0;
+                $portionValue = old("items.{$index}.actual_quantity", $currentActual > 0 ? $currentActual : '');
+                $initialPortions[(string) $detail->id] = $portionValue === '' ? '' : (string) $portionValue;
+            }
+
+            $initialMaterials = collect($materialUsageItems ?? [])->values()->map(function (array $mItem, int $mIdx): array {
+                $actual = round((float) old("material_usages.{$mIdx}.actual_quantity", $mItem['actual_quantity'] ?? 0), 3);
+                $remaining = round((float) old("material_usages.{$mIdx}.remaining_quantity", $mItem['remaining_quantity'] ?? 0), 3);
+
+                return [
+                    'ingredient_id' => (int) $mItem['ingredient_id'],
+                    'unit' => (string) $mItem['unit'],
+                    'issued' => round((float) ($mItem['issued_quantity'] ?? 0), 3),
+                    'planned' => round((float) ($mItem['planned_quantity'] ?? 0), 3),
+                    'rates' => (object) ($mItem['detail_rates'] ?? []),
+                    'actual' => $actual,
+                    'remaining' => $remaining,
+                    'manualDelta' => round((float) ($mItem['manual_delta'] ?? 0), 3),
+                    'remainingManual' => (bool) ($mItem['remaining_manual'] ?? false),
+                ];
+            })->all();
+        @endphp
+
+        <form method="POST" action="{{ route('production-plans.realization.store', $plan) }}"
+              class="space-y-6"
+              x-data="realizationForm({
+                  portions: @js($initialPortions),
+                  materials: @js($initialMaterials),
+                  hasOldInput: @js($hasOldRealization)
+              })">
             @csrf
 
             <!-- Parameter realisasi -->
@@ -169,7 +202,10 @@
                                 <td class="px-6 py-4">
                                     <input type="number" name="items[{{ $index }}][actual_quantity]"
                                            aria-label="Porsi aktual {{ $detail->product->name }}"
-                                           value="{{ $initialInput }}" min="0" step="1"
+                                           value="{{ $initialInput }}"
+                                           x-model="portions['{{ $detail->id }}']"
+                                           @input="recalculateMaterials()"
+                                           min="0" step="1"
                                            placeholder="{{ $detail->planned_quantity }}" required
                                            class="{{ $inputClass }} text-right @error("items.{$index}.actual_quantity") border-danger-text @enderror">
                                     @error("items.{$index}.actual_quantity")
@@ -198,13 +234,29 @@
             </x-card>
 
             @if (! empty($materialUsageItems))
-            <!-- Pemakaian Bahan Aktual (Efisiensi & Varians Biaya Masak) -->
+            <!-- Pemakaian Bahan Aktual (Otomatis Proporsional Porsi + Penyesuaian Manual) -->
             <x-card :padding="false" class="overflow-hidden">
-                <div class="border-b border-line px-6 py-5">
-                    <h2 class="text-lg font-semibold text-ink">Pemakaian Bahan Baku Aktual &amp; Sisa Layak</h2>
-                    <p class="mt-0.5 text-small text-muted">
-                        Isi pemakaian riil dan sisa bahan layak pakai selama memasak. Realisasi tidak mengurangi stok gudang lagi (stok sudah dikeluarkan saat Material Request); sisa layak pakai dicatat sebagai monitoring sisa bahan. Jika total terpakai + sisa melebihi jumlah yang dikeluarkan Gudang, wajib mengisi catatan penjelasan.
-                    </p>
+                <div class="flex flex-col gap-3 border-b border-line px-6 py-5 sm:flex-row sm:items-start sm:justify-between">
+                    <div>
+                        <div class="flex flex-wrap items-center gap-2.5">
+                            <h2 class="text-lg font-semibold text-ink">Pemakaian Bahan Baku Aktual &amp; Sisa Layak</h2>
+                            <span x-show="totalPortions() > 0" x-cloak
+                                  class="inline-flex items-center rounded-full bg-primary/10 px-2.5 py-0.5 text-xs font-medium text-primary tabular-nums">
+                                Otomatis untuk <span class="mx-1 font-semibold" x-text="totalPortions()"></span> porsi
+                            </span>
+                        </div>
+                        <p class="mt-0.5 text-small text-muted">
+                            Kolom Terpakai otomatis dihitung proporsional mengikuti <span class="font-medium text-ink">Porsi Aktual Baru</span> dan tetap dapat ditambah atau dikurangi manual; penyesuaian manual akan ikut terbawa jika porsi bertambah. Realisasi tidak mengurangi stok gudang lagi (stok sudah dikeluarkan saat Material Request).
+                        </p>
+                    </div>
+
+                    <button type="button"
+                            x-show="hasAnyManualDelta()"
+                            x-cloak
+                            @click="resetAllMaterials()"
+                            class="shrink-0 rounded-input border border-line bg-white px-3 py-1.5 text-xs font-medium text-ink transition hover:bg-primary/5">
+                        Samakan Semua dengan Resep
+                    </button>
                 </div>
 
                 <div class="overflow-x-auto">
@@ -214,7 +266,7 @@
                                 <th scope="col" class="px-6 py-3.5 text-left text-label uppercase text-muted">Bahan Baku</th>
                                 <th scope="col" class="px-4 py-3.5 text-right text-label uppercase text-muted">Target Resep</th>
                                 <th scope="col" class="px-4 py-3.5 text-right text-label uppercase text-muted">Dikeluarkan Gudang</th>
-                                <th scope="col" class="w-36 px-4 py-3.5 text-left text-label uppercase text-muted">Terpakai</th>
+                                <th scope="col" class="w-48 px-4 py-3.5 text-left text-label uppercase text-muted">Terpakai</th>
                                 <th scope="col" class="w-36 px-4 py-3.5 text-left text-label uppercase text-muted">Sisa Layak</th>
                                 <th scope="col" class="px-4 py-3.5 text-left text-label uppercase text-muted">Catatan Pemakaian</th>
                             </tr>
@@ -223,11 +275,8 @@
                             @foreach ($materialUsageItems as $mIdx => $mItem)
                             @php
                                 $initIssued = (float) ($mItem['issued_quantity'] ?? 0);
-                                $initActual = (float) old("material_usages.{$mIdx}.actual_quantity", $mItem['actual_quantity']);
-                                $initRem = (float) old("material_usages.{$mIdx}.remaining_quantity", $mItem['remaining_quantity'] ?? 0);
                             @endphp
-                            <tr class="transition hover:bg-primary/5"
-                                x-data="{ issued: {{ $initIssued }}, actual: {{ $initActual }}, remaining: {{ $initRem }} }">
+                            <tr class="transition hover:bg-primary/5">
                                 <td class="px-6 py-4">
                                     <div class="font-medium text-ink">{{ $mItem['ingredient_name'] }}</div>
                                     <div class="text-small text-muted">Satuan: {{ $mItem['unit'] }}</div>
@@ -241,32 +290,51 @@
                                 <td class="whitespace-nowrap px-4 py-4 text-right font-semibold tabular-nums {{ $initIssued > 0 ? 'text-primary' : 'text-muted' }}">
                                     {{ $initIssued > 0 ? rtrim(rtrim(number_format($initIssued, 3, ',', '.'), '0'), ',') . ' ' . $mItem['unit'] : '-' }}
                                 </td>
-                                <td class="px-4 py-4">
+                                <td class="px-4 py-4 align-top">
                                     <input type="number" step="0.001" min="0" required
-                                           x-model.number="actual"
-                                           @input="if (issued > 0) { remaining = Math.max(0, Number((issued - (Number(actual) || 0)).toFixed(3))); }"
+                                           x-model.number="materials[{{ $mIdx }}].actual"
+                                           @input="onActualInput({{ $mIdx }})"
                                            name="material_usages[{{ $mIdx }}][actual_quantity]"
                                            aria-label="Pemakaian aktual {{ $mItem['ingredient_name'] }}"
                                            value="{{ old("material_usages.{$mIdx}.actual_quantity", rtrim(rtrim(number_format($mItem['actual_quantity'], 3, '.', ''), '0'), '.')) }}"
                                            class="{{ $inputClass }} text-right">
+                                    <div class="mt-1.5 flex flex-wrap items-center justify-between gap-1 text-[11px] leading-tight text-muted">
+                                        <span>
+                                            Resep:
+                                            <span class="font-medium text-ink tabular-nums"
+                                                  x-text="formatQty(autoQtyOf({{ $mIdx }})) + ' ' + materials[{{ $mIdx }}].unit"></span>
+                                            <template x-if="Math.abs(Number(materials[{{ $mIdx }}].manualDelta) || 0) >= 0.001">
+                                                <span class="ml-1 font-medium text-primary tabular-nums"
+                                                      x-text="'(' + (materials[{{ $mIdx }}].manualDelta > 0 ? '+' : '') + formatQty(materials[{{ $mIdx }}].manualDelta) + ' manual)'"></span>
+                                            </template>
+                                        </span>
+                                        <button type="button"
+                                                x-show="Math.abs(Number(materials[{{ $mIdx }}].manualDelta) || 0) >= 0.001"
+                                                x-cloak
+                                                @click="resetMaterial({{ $mIdx }})"
+                                                class="font-medium text-primary hover:underline">
+                                            Reset
+                                        </button>
+                                    </div>
                                 </td>
-                                <td class="px-4 py-4">
+                                <td class="px-4 py-4 align-top">
                                     <input type="number" step="0.001" min="0"
-                                           x-model.number="remaining"
+                                           x-model.number="materials[{{ $mIdx }}].remaining"
+                                           @input="onRemainingInput({{ $mIdx }})"
                                            name="material_usages[{{ $mIdx }}][remaining_quantity]"
                                            aria-label="Sisa layak pakai {{ $mItem['ingredient_name'] }}"
                                            value="{{ old("material_usages.{$mIdx}.remaining_quantity", rtrim(rtrim(number_format((float) ($mItem['remaining_quantity'] ?? 0), 3, '.', ''), '0'), '.')) }}"
                                            class="{{ $inputClass }} text-right">
                                 </td>
-                                <td class="px-4 py-4">
+                                <td class="px-4 py-4 align-top">
                                     <input type="text"
                                            name="material_usages[{{ $mIdx }}][notes]"
                                            aria-label="Catatan pemakaian {{ $mItem['ingredient_name'] }}"
                                            value="{{ old("material_usages.{$mIdx}.notes", $mItem['notes']) }}"
-                                           :required="issued > 0 && ((Number(actual) || 0) + (Number(remaining) || 0)) > (issued + 0.0001)"
+                                           :required="materials[{{ $mIdx }}].issued > 0 && ((Number(materials[{{ $mIdx }}].actual) || 0) + (Number(materials[{{ $mIdx }}].remaining) || 0)) > (materials[{{ $mIdx }}].issued + 0.0001)"
                                            placeholder="Contoh: sesuai takaran resep / alasan selisih"
                                            class="{{ $inputClass }}">
-                                    <p x-show="issued > 0 && ((Number(actual) || 0) + (Number(remaining) || 0)) > (issued + 0.0001)" x-cloak
+                                    <p x-show="materials[{{ $mIdx }}].issued > 0 && ((Number(materials[{{ $mIdx }}].actual) || 0) + (Number(materials[{{ $mIdx }}].remaining) || 0)) > (materials[{{ $mIdx }}].issued + 0.0001)" x-cloak
                                        class="mt-1 text-xs font-medium text-amber-800">
                                         Melebihi jumlah dikeluarkan Gudang — wajib isi catatan (akan ditandai Perlu Ditinjau).
                                     </p>
@@ -294,4 +362,131 @@
         </form>
 
     </div>
+
+    <script>
+        function realizationForm(config) {
+            return {
+                portions: config.portions || {},
+                materials: Array.isArray(config.materials) ? config.materials : [],
+                hasOldInput: Boolean(config.hasOldInput),
+
+                init() {
+                    if (this.hasOldInput) {
+                        this.materials.forEach((row, idx) => {
+                            const autoQty = this.autoQtyOf(idx);
+                            const actual = Number(row.actual);
+                            if (!Number.isNaN(actual)) {
+                                row.manualDelta = this.round3(actual - autoQty);
+                            }
+                            if (row.issued > 0 && !Number.isNaN(actual)) {
+                                const expectedRem = Math.max(0, this.round3(row.issued - actual));
+                                row.remainingManual = Math.abs((Number(row.remaining) || 0) - expectedRem) > 0.0001;
+                            }
+                        });
+                    }
+                },
+
+                round3(value) {
+                    const num = Number(value) || 0;
+                    const sign = num < 0 ? -1 : 1;
+                    return (sign * Math.round((Math.abs(num) + Number.EPSILON) * 1000)) / 1000;
+                },
+
+                totalPortions() {
+                    return Object.values(this.portions).reduce((sum, val) => {
+                        const n = parseInt(val, 10);
+                        return sum + (Number.isFinite(n) && n > 0 ? n : 0);
+                    }, 0);
+                },
+
+                autoQtyOf(idx) {
+                    const row = this.materials[idx];
+                    if (!row || !row.rates) {
+                        return 0;
+                    }
+                    let total = 0;
+                    for (const [detailId, rate] of Object.entries(row.rates)) {
+                        const p = Number(this.portions[detailId]);
+                        const qty = Number.isFinite(p) && p > 0 ? p : 0;
+                        total += qty * (Number(rate) || 0);
+                    }
+                    return Math.max(0, this.round3(total));
+                },
+
+                recalculateMaterials() {
+                    this.materials.forEach((row, idx) => {
+                        const autoQty = this.autoQtyOf(idx);
+                        const nextActual = Math.max(0, this.round3(autoQty + (Number(row.manualDelta) || 0)));
+                        row.actual = nextActual;
+                        if (row.issued > 0 && !row.remainingManual) {
+                            row.remaining = Math.max(0, this.round3(row.issued - nextActual));
+                        }
+                    });
+                },
+
+                onActualInput(idx) {
+                    const row = this.materials[idx];
+                    if (!row) {
+                        return;
+                    }
+                    const raw = row.actual;
+                    if (raw === '' || raw === null || raw === undefined || Number.isNaN(Number(raw))) {
+                        return;
+                    }
+                    const actualNum = Math.max(0, this.round3(Number(raw)));
+                    const autoQty = this.autoQtyOf(idx);
+                    row.manualDelta = this.round3(actualNum - autoQty);
+                    if (row.issued > 0 && !row.remainingManual) {
+                        row.remaining = Math.max(0, this.round3(row.issued - actualNum));
+                    }
+                },
+
+                onRemainingInput(idx) {
+                    const row = this.materials[idx];
+                    if (!row) {
+                        return;
+                    }
+                    const raw = row.remaining;
+                    if (raw === '' || raw === null || raw === undefined || Number.isNaN(Number(raw))) {
+                        return;
+                    }
+                    if (row.issued > 0) {
+                        const expected = Math.max(0, this.round3(row.issued - (Number(row.actual) || 0)));
+                        row.remainingManual = Math.abs(Number(raw) - expected) > 0.0001;
+                    } else {
+                        row.remainingManual = Number(raw) > 0;
+                    }
+                },
+
+                resetMaterial(idx) {
+                    const row = this.materials[idx];
+                    if (!row) {
+                        return;
+                    }
+                    const autoQty = this.autoQtyOf(idx);
+                    row.manualDelta = 0;
+                    row.remainingManual = false;
+                    row.actual = autoQty;
+                    if (row.issued > 0) {
+                        row.remaining = Math.max(0, this.round3(row.issued - autoQty));
+                    } else {
+                        row.remaining = 0;
+                    }
+                },
+
+                resetAllMaterials() {
+                    this.materials.forEach((_, idx) => this.resetMaterial(idx));
+                },
+
+                hasAnyManualDelta() {
+                    return this.materials.some((row) => Math.abs(Number(row.manualDelta) || 0) >= 0.001);
+                },
+
+                formatQty(value) {
+                    const num = this.round3(value);
+                    return num.toLocaleString('id-ID', { minimumFractionDigits: 0, maximumFractionDigits: 3 });
+                },
+            };
+        }
+    </script>
 </x-app-layout>

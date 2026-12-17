@@ -2,10 +2,14 @@
 
 namespace Tests\Feature;
 
+use App\Enums\MaterialRequestStatus;
 use App\Enums\ProductionPlanStatus;
 use App\Enums\UserRole;
 use App\Models\Ingredient;
+use App\Models\MaterialRequest;
+use App\Models\MaterialRequestDetail;
 use App\Models\Product;
+use App\Models\ProductIngredient;
 use App\Models\Production;
 use App\Models\ProductionPlan;
 use App\Models\ProductionPlanDetail;
@@ -712,5 +716,146 @@ class ProductionRealizationTest extends TestCase
             'difference_quantity' => -0.1,
             'recorded_by' => $this->produksi->id,
         ]);
+    }
+
+    public function test_realization_form_initializes_zero_material_usage_when_portions_unfilled_and_provides_proportional_rates(): void
+    {
+        $beras = Ingredient::factory()->create([
+            'name' => 'Beras Proporsional Test',
+            'unit' => 'kg',
+            'current_stock' => 20,
+        ]);
+
+        ProductIngredient::create([
+            'product_id' => $this->product1->id,
+            'ingredient_id' => $beras->id,
+            'quantity_per_unit' => 100,
+            'unit' => 'g',
+        ]);
+
+        $mr = MaterialRequest::create([
+            'request_number' => 'MR-TEST-PROP-0001',
+            'production_plan_id' => $this->inProgressPlan->id,
+            'requested_by' => $this->produksi->id,
+            'request_date' => '2026-10-19',
+            'status' => MaterialRequestStatus::Fulfilled->value,
+        ]);
+
+        MaterialRequestDetail::create([
+            'material_request_id' => $mr->id,
+            'ingredient_id' => $beras->id,
+            'requested_quantity' => 5.0,
+            'issued_quantity' => 5.0,
+            'unit' => 'kg',
+        ]);
+
+        $response = $this->actingAs($this->produksi)
+            ->get(route('production-plans.realization.create', $this->inProgressPlan));
+
+        $response->assertOk();
+        $response->assertSee('realizationForm(');
+
+        $usageItems = $response->viewData('materialUsageItems');
+        $this->assertCount(1, $usageItems);
+        $this->assertSame(5.0, $usageItems[0]['planned_quantity']);
+        $this->assertSame(5.0, $usageItems[0]['issued_quantity']);
+        $this->assertSame(0.0, $usageItems[0]['actual_quantity']);
+        $this->assertSame(0.0, $usageItems[0]['auto_quantity']);
+        $this->assertSame(0.0, $usageItems[0]['manual_delta']);
+        $this->assertSame(5.0, $usageItems[0]['remaining_quantity']);
+        $this->assertEquals(0.1, $usageItems[0]['detail_rates'][$this->detail1->id]);
+    }
+
+    public function test_realization_form_preserves_manual_delta_and_auto_portion_baseline_after_partial_realization(): void
+    {
+        $beras = Ingredient::factory()->create([
+            'name' => 'Beras Delta Test',
+            'unit' => 'kg',
+            'current_stock' => 20,
+        ]);
+
+        ProductIngredient::create([
+            'product_id' => $this->product1->id,
+            'ingredient_id' => $beras->id,
+            'quantity_per_unit' => 100,
+            'unit' => 'g',
+        ]);
+
+        $mr = MaterialRequest::create([
+            'request_number' => 'MR-TEST-PROP-0002',
+            'production_plan_id' => $this->inProgressPlan->id,
+            'requested_by' => $this->produksi->id,
+            'request_date' => '2026-10-19',
+            'status' => MaterialRequestStatus::Fulfilled->value,
+        ]);
+
+        MaterialRequestDetail::create([
+            'material_request_id' => $mr->id,
+            'ingredient_id' => $beras->id,
+            'requested_quantity' => 5.0,
+            'issued_quantity' => 5.0,
+            'unit' => 'kg',
+        ]);
+
+        // Simpan tahap 1: 10 porsi (resep 1.0 kg) disesuaikan manual menjadi 1.2 kg (+0.2 kg)
+        $this->actingAs($this->produksi)
+            ->post(route('production-plans.realization.store', $this->inProgressPlan), [
+                'production_date' => '2026-10-19',
+                'items' => [
+                    ['detail_id' => $this->detail1->id, 'actual_quantity' => 10],
+                    ['detail_id' => $this->detail2->id, 'actual_quantity' => 0],
+                ],
+                'material_usages' => [
+                    [
+                        'ingredient_id' => $beras->id,
+                        'planned_quantity' => 5.0,
+                        'actual_quantity' => 1.2,
+                        'remaining_quantity' => 3.8,
+                        'unit' => 'kg',
+                        'notes' => 'Tambah 0,2 kg untuk batch awal',
+                    ],
+                ],
+            ])
+            ->assertRedirect(route('productions.index'));
+
+        $response = $this->actingAs($this->produksi)
+            ->get(route('production-plans.realization.create', $this->inProgressPlan));
+
+        $response->assertOk();
+        $usageItems = $response->viewData('materialUsageItems');
+        $this->assertCount(1, $usageItems);
+        $this->assertSame(1.0, $usageItems[0]['auto_quantity']);
+        $this->assertSame(1.2, $usageItems[0]['actual_quantity']);
+        $this->assertSame(0.2, $usageItems[0]['manual_delta']);
+        $this->assertSame(3.8, $usageItems[0]['remaining_quantity']);
+        $this->assertFalse($usageItems[0]['remaining_manual']);
+
+        // Simpan tahap 2: porsi naik ke 30 (auto 3.0 kg + manual +0.2 kg = 3.2 kg)
+        $this->actingAs($this->produksi)
+            ->post(route('production-plans.realization.store', $this->inProgressPlan), [
+                'production_date' => '2026-10-19',
+                'items' => [
+                    ['detail_id' => $this->detail1->id, 'actual_quantity' => 30],
+                    ['detail_id' => $this->detail2->id, 'actual_quantity' => 0],
+                ],
+                'material_usages' => [
+                    [
+                        'ingredient_id' => $beras->id,
+                        'planned_quantity' => 5.0,
+                        'actual_quantity' => 3.2,
+                        'remaining_quantity' => 1.8,
+                        'unit' => 'kg',
+                    ],
+                ],
+            ])
+            ->assertRedirect(route('productions.index'));
+
+        $this->assertDatabaseHas('production_material_usages', [
+            'production_plan_id' => $this->inProgressPlan->id,
+            'ingredient_id' => $beras->id,
+            'actual_quantity' => 3.2,
+            'remaining_quantity' => 1.8,
+        ]);
+        $this->assertSame(ProductionPlanStatus::InProgress, $this->inProgressPlan->fresh()->status);
     }
 }
