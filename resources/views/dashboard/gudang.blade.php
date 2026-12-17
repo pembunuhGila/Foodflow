@@ -114,7 +114,7 @@
         $pendingReceiptCount > 0
             ? ['label' => 'Penerimaan Menunggu', 'value' => number_format($pendingReceiptCount, 0, ',', '.'), 'caption' => 'Perlu konfirmasi fisik gudang', 'href' => $r('material-receipts.index', ['status' => 'pending_confirmation']), 'icon' => 'clock', 'valueClass' => 'text-warning-text']
             : ['label' => 'Penerimaan Hari Ini', 'value' => number_format($todayReceiptCount, 0, ',', '.'),  'caption' => 'Bahan terkonfirmasi hari ini', 'href' => $r('material-receipts.index', ['status' => 'confirmed']), 'icon' => 'check', 'valueClass' => 'text-primary'],
-        ['label' => 'Stok Perlu Perhatian', 'value' => number_format($attentionCount, 0, ',', '.'),    'caption' => 'Bahan menipis atau habis',          'href' => $r('stock-cards.index'),       'icon' => 'warning',   'valueClass' => $attentionCount > 0 ? 'text-danger-text' : 'text-ink'],
+        ['label' => 'Stok Perlu Perhatian', 'value' => number_format($attentionCount, 0, ',', '.'),    'caption' => 'Bahan menipis atau habis',          'href' => $r('ingredients.index', ['stock_status' => 'low_stock']), 'icon' => 'warning', 'valueClass' => $attentionCount > 0 ? 'text-danger-text' : 'text-ink'],
     ];
 
     $txTone = [

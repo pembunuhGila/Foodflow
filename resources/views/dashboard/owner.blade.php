@@ -131,7 +131,7 @@
 
             $ownerKpis = \Illuminate\Support\Facades\DB::selectOne(
                 "SELECT
-                    (SELECT COUNT(*) FROM catering_orders WHERE deleted_at IS NULL AND delivery_date >= ? AND delivery_date <= ?) AS orders_in_period,
+                    (SELECT COUNT(*) FROM catering_orders WHERE deleted_at IS NULL AND status != 'cancelled' AND delivery_date >= ? AND delivery_date <= ?) AS orders_in_period,
                     (SELECT COUNT(*) FROM customers WHERE deleted_at IS NULL) AS customer_count,
                     (SELECT COUNT(*) FROM purchase_orders WHERE deleted_at IS NULL AND order_date >= ? AND order_date <= ? AND status NOT IN ({$poCancelledIn})) AS po_in_period,
                     (SELECT COUNT(*) FROM purchase_orders WHERE deleted_at IS NULL AND status NOT IN ({$poDoneIn})) AS po_active,
@@ -175,18 +175,23 @@
                                     $productionCaption = $target > 0
                                         ? ('Pencapaian ' . $achievement . '% dari target ' . $fmt($target) . ' porsi' . ($earlyActual > 0 ? ' (+' . $fmt($earlyActual) . ' porsi realisasi awal)' : ''))
                                         : ($earlyActual > 0 ? 'Realisasi awal dari jadwal lain (target periode 0 porsi)' : 'Pencapaian 0% dari target 0 porsi');
+                                    $stockAttentionHref = $r('ingredients.index', $attentionCount > 0 ? ['stock_status' => 'low_stock'] : []);
                                     $metrics = [
                                     ['label' => 'Realisasi Produksi', 'value' => $fmt($displayActual), 'unit' => 'porsi', 'caption' => $productionCaption, 'href' => $firstRoute(['owner.production-monitoring.index']), 'icon' => 'check', 'valueClass' => 'text-primary'],
                                     ['label' => 'Pesanan Katering', 'value' => $fmt($ordersInPeriod), 'unit' => 'pesanan', 'caption' => $fmt($customerCount) . ' pelanggan terdaftar', 'href' => $r('catering-orders.index'), 'icon' => 'clipboard', 'valueClass' => 'text-ink'],
                                     $poValue !== null
                                     ? ['label' => 'Pembelian Bahan', 'value' => $rupiah($poValue), 'unit' => '', 'caption' => $fmt($poInPeriod) . ' purchase order', 'href' => $r('purchase-orders.index'), 'icon' => 'calendar', 'valueClass' => 'text-ink']
                                     : ['label' => 'Penerimaan Bahan', 'value' => $fmt($receiptsInPeriod), 'unit' => 'penerimaan', 'caption' => $fmt($poInPeriod) . ' purchase order pada periode ini', 'href' => $r('material-receipts.index'), 'icon' => 'calendar', 'valueClass' => 'text-ink'],
-                                    ['label' => 'Kesehatan Stok', 'value' => $stockHealth . '%', 'unit' => '', 'caption' => $fmt($attentionCount) . ' bahan menipis atau habis', 'href' => $firstRoute(['owner.stock-monitoring.index', 'owner.reports.index']), 'icon' => 'warning', 'valueClass' => $attentionCount > 0 ? 'text-warning-text' : 'text-success-text'],
+                                    ['label' => 'Kesehatan Stok', 'value' => $stockHealth . '%', 'unit' => '', 'caption' => $fmt($attentionCount) . ' bahan menipis atau habis', 'href' => $stockAttentionHref, 'icon' => 'warning', 'valueClass' => $attentionCount > 0 ? 'text-warning-text' : 'text-success-text'],
                                     ];
 
                                     $divisions = [
                                     [
-                                    'title' => 'Gudang', 'link' => 'Lihat detail gudang', 'href' => $firstRoute(['owner.stock-monitoring.index', 'owner.reports.index']),
+                                    'title' => 'Gudang',
+                                    'links' => [
+                                        ['label' => 'Lihat kartu stok', 'href' => $r('stock-cards.index')],
+                                        ['label' => 'Lihat bahan baku', 'href' => $stockAttentionHref],
+                                    ],
                                     'tiles' => [
                                     ['Stok habis', $fmt($ingredientOut) . ' bahan', $ingredientOut > 0 ? 'text-danger-text' : 'text-ink'],
                                     ['Stok menipis', $fmt(max(0, $attentionCount - $ingredientOut)) . ' bahan', 'text-ink'],
@@ -195,7 +200,10 @@
                                     ],
                                     ],
                                     [
-                                    'title' => 'Produksi', 'link' => 'Lihat detail produksi', 'href' => $firstRoute(['owner.production-monitoring.index']),
+                                    'title' => 'Produksi',
+                                    'links' => [
+                                        ['label' => 'Lihat detail produksi', 'href' => $firstRoute(['owner.production-monitoring.index'])],
+                                    ],
                                     'tiles' => [
                                     ['Porsi terealisasi', $fmt($displayActual), 'text-primary'],
                                     ['Pencapaian target', $achievement . '%', 'text-ink'],
@@ -204,7 +212,11 @@
                                     ],
                                     ],
                                     [
-                                    'title' => 'Pesanan dan Pengadaan', 'link' => 'Lihat pesanan', 'href' => $r('catering-orders.index'),
+                                    'title' => 'Pesanan dan Pengadaan',
+                                    'links' => [
+                                        ['label' => 'Lihat pesanan', 'href' => $r('catering-orders.index')],
+                                        ['label' => 'Lihat PO', 'href' => $r('purchase-orders.index')],
+                                    ],
                                     'tiles' => [
                                     ['Pesanan katering', $fmt($ordersInPeriod), 'text-ink'],
                                     ['Pelanggan', $fmt($customerCount), 'text-ink'],
@@ -231,7 +243,7 @@
                                                 </a>
                                                 @endforeach
                                             </nav>
-                                            <a href="{{ $firstRoute(['owner.reports.index']) }}" class="{{ $secondaryBtn }}">Laporan</a>
+                                            <a href="{{ $firstRoute(['reports.index', 'owner.reports.index']) }}" class="{{ $secondaryBtn }}">Cetak Laporan</a>
                                             <x-button :href="$firstRoute(['owner.production-monitoring.index'])">
                                                 Monitoring Produksi
                                             </x-button>
@@ -365,7 +377,11 @@
                                                         </div>
                                                         @endforeach
                                                     </div>
-                                                    <a href="{{ $d['href'] }}" class="mt-4 inline-block text-small font-medium text-primary transition hover:text-primary-dark">{{ $d['link'] }}</a>
+                                                    <div class="mt-4 flex flex-wrap items-center gap-x-4 gap-y-1">
+                                                        @foreach ($d['links'] as $link)
+                                                        <a href="{{ $link['href'] }}" class="text-small font-medium text-primary transition hover:text-primary-dark">{{ $link['label'] }}</a>
+                                                        @endforeach
+                                                    </div>
                                                 </x-card>
                                                 @endforeach
                                             </div>
@@ -378,7 +394,7 @@
                                                     <h3 class="font-display text-h3 text-ink">Stok yang perlu diperhatikan</h3>
                                                     <p class="text-small text-muted">Lima bahan dengan stok paling rendah di bawah batas minimum.</p>
                                                 </div>
-                                                <a href="{{ $firstRoute(['owner.stock-monitoring.index', 'owner.reports.index']) }}" class="text-small font-medium text-primary transition hover:text-primary-dark">Buka monitoring stok</a>
+                                                <a href="{{ $stockAttentionHref }}" class="text-small font-medium text-primary transition hover:text-primary-dark">Buka monitoring stok</a>
                                             </div>
 
                                             @if ($lowStockItems->isEmpty())

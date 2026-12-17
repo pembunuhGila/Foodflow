@@ -24,7 +24,7 @@
 
     $kpis = \Illuminate\Support\Facades\DB::selectOne(
         "SELECT
-            (SELECT COUNT(*) FROM catering_orders WHERE deleted_at IS NULL AND delivery_date >= ? AND delivery_date <= ?) AS orders_today,
+            (SELECT COUNT(*) FROM catering_orders WHERE deleted_at IS NULL AND status != 'cancelled' AND delivery_date >= ? AND delivery_date <= ?) AS orders_today,
             (SELECT COUNT(*) FROM customers WHERE deleted_at IS NULL) AS customer_count,
             (SELECT COUNT(*) FROM production_plans WHERE deleted_at IS NULL AND status IN ('scheduled', 'in_progress')) AS active_plan_count,
             (SELECT COUNT(*) FROM production_plans WHERE deleted_at IS NULL AND status = 'draft') AS draft_plan_count,
@@ -146,7 +146,7 @@
         ['label' => 'Penerimaan bahan menunggu',     'caption' => 'Menunggu konfirmasi fisik gudang',  'count' => $pendingReceiptCount,        'tone' => 'warning', 'href' => $r('material-receipts.index', ['status' => 'pending_confirmation'])],
         ['label' => 'Permintaan bahan menunggu',   'caption' => 'Perlu diverifikasi gudang',         'count' => $pendingRequestCount, 'tone' => 'warning', 'href' => $r('material-requests.index')],
         ['label' => 'Permintaan reset password',   'caption' => 'Menunggu diproses admin',            'count' => $pendingResetCount,   'tone' => 'warning', 'href' => $firstRoute(['admin.password-resets.index', 'admin.password-reset-requests.index'])],
-        ['label' => 'Stok menipis atau habis',     'caption' => 'Di bawah batas minimum',             'count' => $attentionCount,      'tone' => 'danger',  'href' => $r('stock-cards.index')],
+        ['label' => 'Stok menipis atau habis',     'caption' => 'Di bawah batas minimum',             'count' => $attentionCount,      'tone' => 'danger',  'href' => $r('ingredients.index', ['stock_status' => 'low_stock'])],
         ['label' => 'Rencana produksi draft',      'caption' => 'Belum dijadwalkan',                  'count' => $draftPlanCount,      'tone' => 'warning', 'href' => $r('production-plans.index', ['status' => 'draft'])],
     ];
 

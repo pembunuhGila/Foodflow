@@ -61,7 +61,12 @@ return [
 
     'owner' => [
         ['title' => 'Utama', 'items' => [$dashboard]],
-        ['title' => 'Pemantauan', 'items' => [$monitoring, $kartuStok, $purchaseOrder]],
+        ['title' => 'Pemantauan', 'items' => [
+            $monitoring,
+            ['label' => 'Evaluasi Gizi Menu', 'route' => ['owner.nutrition.index'], 'icon' => 'book'],
+            $kartuStok,
+            $purchaseOrder,
+        ]],
         ['title' => 'Laporan', 'items' => [$laporan]],
     ],
 
