@@ -10,7 +10,32 @@ jobs:
   deploy:
     runs-on: ubuntu-latest  # Robot berjalan di server cloud milik GitHub
     steps:
-      # Langkah: Masuk ke server EC2 via SSH dan jalankan perintah
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js untuk build frontend di GitHub Runner
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: 'npm'
+
+      - name: Build aset frontend (Vite) di runner agar tidak membebani RAM VPS
+        run: |
+          npm ci
+          npm run build
+
+      - name: Upload hasil build frontend ke VPS
+        uses: appleboy/scp-action@v0.1.7
+        with:
+          host: ${{ secrets.SERVER_IP }}
+          username: ${{ secrets.SERVER_USER }}
+          key: ${{ secrets.SSH_PRIVATE_KEY }}
+          source: "public/build/*"
+          target: "/var/www/Foodflow/public/build"
+          strip_components: 2
+          rm: true
+
+      # Langkah: Masuk ke server EC2 via SSH dan jalankan perintah deploy backend
       - name: Deploy ke Server EC2
         uses: appleboy/ssh-action@v1.2.0
         with:
@@ -26,7 +51,6 @@ jobs:
             rm -f public/sitemap.xml
             git rev-parse --short HEAD | tee storage/app/release-commit.txt
             ls -lh public/images/menu/nasi-lemak.webp public/images/menu/sate-thumb.webp
-            npm run build
             composer install --no-dev --optimize-autoloader --no-interaction
             php artisan migrate --force
             php artisan optimize:clear
@@ -41,3 +65,6 @@ jobs:
               sudo -n rm -f /etc/nginx/conf.d/gzip-performance.conf || true
               sudo -n nginx -t && sudo -n systemctl reload nginx || true
             fi
+            sudo -n nginx -t
+            sudo -n systemctl is-active --quiet nginx
+            sudo -n systemctl is-active --quiet php8.4-fpm
